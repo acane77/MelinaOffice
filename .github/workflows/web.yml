@@ -1,0 +1,101 @@
+# The web site and the VS Code extension, built on Linux and published in the version's GitHub release (the same tag
+# as Windows and macOS, tools/current-tree-version.sh, e.g. v2026.10.11-d2134d).
+# MelinaOffice-Web.zip is a stamped copy of public/ (tools/web-release.sh: VO.VERSION, sw.js, updater/web-<version>.zip).
+# MelinaOffice-VSCode.vsix is the extension (tools/package_vsix.sh), after the VB6 engine is built (make). Both names
+# stay the same in every release, so releases/latest/download/MelinaOffice-Web.zip and MelinaOffice-VSCode.vsix are
+# always the newest. This does not deploy the live site and does not change public/updater/current.json.
+# The runner has no .ui-full-tested.json, so web-release.sh warns and still packs.
+# Run by hand only: Actions ▸ Web and VS Code ▸ Run workflow (pick the branch). Running it again on the same commit
+# replaces the release's files.
+name: Web and VS Code
+
+on:
+  workflow_dispatch:
+    inputs:
+      prerelease:
+        description: Mark the release as a pre-release
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # create the release and its tag
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends zip
+
+      # .gitmodules uses an SSH URL. The runner fetches it over HTTPS. A private submodule needs this
+      # repository's token to be allowed to read it, or the SUBMODULE_TOKEN secret (a personal access token).
+      - name: VB6 engine
+        env:
+          TOKEN: ${{ secrets.SUBMODULE_TOKEN != '' && secrets.SUBMODULE_TOKEN || github.token }}
+        run: |
+          git -c "url.https://x-access-token:${TOKEN}@github.com/.insteadOf=git@github.com:" submodule update --init --recursive
+          make
+
+      - name: Version
+        id: build
+        run: echo "version=$(tools/current-tree-version.sh)" >> "$GITHUB_OUTPUT"
+
+      - name: Pack
+        env:
+          VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          mkdir -p tmp/release tmp/site
+          tools/package_vsix.sh tmp/release/MelinaOffice-VSCode.vsix
+          cp -a public/. tmp/site/
+          tools/web-release.sh tmp/site "$VERSION"
+          (cd tmp/site && zip -q -r -X ../release/MelinaOffice-Web.zip .)
+          python3 - <<'PY'
+          import zipfile
+          vsix = zipfile.ZipFile("tmp/release/MelinaOffice-VSCode.vsix")
+          names = vsix.namelist()
+          assert "extension/package.json" in names, "VSIX has no extension manifest"
+          assert any(n.endswith("vendor/vb6/vb6-engine.js") for n in names), "VSIX has no VB6 engine"
+          web = zipfile.ZipFile("tmp/release/MelinaOffice-Web.zip")
+          names = web.namelist()
+          def member(suffix):
+              hit = [n for n in names if n == suffix or n.endswith("/" + suffix)]
+              assert hit, "web zip has no " + suffix
+              return web.read(hit[0])
+          assert b"VO.VERSION = 'dev';" not in member("common/suite.js"), "web site is still stamped dev"
+          assert b"const VERSION = 'dev';" not in member("sw.js"), "service worker is still stamped dev"
+          assert any(n.endswith("vendor/vb6/vb6-engine.js") for n in names), "web zip has no VB6 engine"
+          assert any("/updater/web-" in "/" + n and n.endswith(".zip") for n in names), "web zip has no updater zip"
+          print("MelinaOffice-VSCode.vsix and MelinaOffice-Web.zip")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MelinaOffice-VSCode
+          path: tmp/release/MelinaOffice-VSCode.vsix
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MelinaOffice-Web
+          path: tmp/release/MelinaOffice-Web.zip
+          if-no-files-found: error
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.build.outputs.version }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          files="tmp/release/MelinaOffice-VSCode.vsix tmp/release/MelinaOffice-Web.zip"
+          if gh release view "$VERSION" > /dev/null 2>&1; then
+            gh release upload "$VERSION" $files --clobber
+          else
+            flag=""
+            [ "$PRERELEASE" = "true" ] && flag="--prerelease"
+            gh release create "$VERSION" $files --target "$GITHUB_SHA" --title "Melina Office $VERSION" $flag \
+              --notes-file desktop/release-notes.md   # the Windows and macOS workflows add their files to the same release
+          fi
