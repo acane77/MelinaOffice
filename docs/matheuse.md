@@ -40,7 +40,10 @@ items), Fill (Down, Right, Up, Left, Across Worksheets, Series with linear, grow
 types, Justify), Clear, Delete, Delete Sheet, Move or Copy Sheet, Find and Replace (Find All list,
 within sheet or workbook, by rows or columns, formulas, values or comments, match case or entire cell),
 Go To and Go To Special, Edit Links. Copying to and from other programs carries tab-separated text and
-HTML tables.
+HTML tables. A range copied in Excel, or a table copied in PowerPoint, also puts a picture of the
+selection on the clipboard; the paste is the table (values, and the formatting Excel stores in the
+HTML: number formats, fonts, fills, borders and alignment), and the picture is used only when the
+clipboard has no table.
 Ctrl+D and Ctrl+R fill the entire selected range, including empty destinations beyond the used
 cells, and copy formatting and translated relative formulas. A single destination cell copies
 from above or from the left; whole-row/column selections bound only the selected whole dimension.

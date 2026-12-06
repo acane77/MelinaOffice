@@ -29,6 +29,8 @@ A macro is one standard module whose public Sub has the macro's name. Other proc
 
 JavaScript is the other language. Enter runs a finished line. Shift+Enter, or a line that still has an open bracket or string, keeps the line open. A function written at the top level stays, so the next line can call it. The welcome says that if the right-click menu cannot paste, use the Paste button; that at the top level you write `x = 1` rather than `let`, `var` or `const`, which do not carry to the next line; and that JavaScript runs here as well, but the F12 console is the better place to run a JavaScript script.
 
+Pasting a range copied in Excel, or a table copied in PowerPoint, inserts a table: the cells, their text and the formatting in the clipboard HTML (bold, colour, fill, alignment, borders, merged cells). Shapes copied in PowerPoint come in as shapes when that HTML describes them. Both programs also put a picture of the selection on the clipboard; that picture is used only when the clipboard has no table and no shapes.
+
 A hyperlink is never opened from the document: Ctrl+click and Open Hyperlink show its address to copy
 (docs/suite.md, Hyperlinks); `#bookmark` links go to the bookmark.
 A table shows Word's move handle at its top left while the pointer is over it (Print and Web Layout):
@@ -649,6 +651,7 @@ compatibility results are archived with the run history rather than mixed into c
 | `js/render.js`, `js/layout.js` | Paragraph/run rendering, pagination, headers/footers, footnotes, columns, floats |
 | `js/portions.js` | How tall each line is, from what it holds (after Apache OpenOffice Writer's line portions) |
 | `js/editor.js` | contentEditable bridge: selection mapping, typing, IME, clipboard, keyboard |
+| `../common/officeclip.js` | Excel and PowerPoint clipboard: the HTML table or VML shapes, rather than the picture of the selection |
 | `js/preserve.js` | Package ownership/merges; controls and XML bindings; property/range preservation; opaque frames, compatibility alternatives and clipboard dependencies |
 | `js/preserve-drawing.js` | Property-level DrawingML/VML merges, including compatibility choices, picture effects and anchor edits |
 | `js/docx-read.js`, `js/docx-write.js`, `../common/dml.js` | `.docx` import/export, DrawingML/VML shapes, charts, themes |
