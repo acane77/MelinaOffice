@@ -3,9 +3,9 @@
 browser's credits page (About ▸ Open source licenses in the Start Center and every app).
 
   python3 tools/oss-licenses.py            write the page
-  python3 tools/oss-licenses.py --check    only check: the page lists the crates that ship, none needs copyleft
+  python3 tools/oss-licenses.py --check    only check: the page lists the crates that ship, none is under the AGPL
 
-The site: Melina Office itself (LICENSE), the fonts (public/fonts/LICENSES.txt), the proofing lists
+The site: Melina Office itself (LICENSE, GPL-3.0, with upstream Apache-2.0 in LICENSE-Apache), the fonts (public/fonts/LICENSES.txt), the proofing lists
 (public/common/dict/LICENSES.txt), the VB6 Studio Web engine (third_party/VB6; its license is kept in
 public/common/licenses/), the ECMA-376 data in public/common/opc-order.js, and the code and data derived from
 other projects (public/common/licenses/; each file says "Derived from <name> …"); their license files are read by the
@@ -15,7 +15,7 @@ macros use), on Windows (x86_64-pc-windows-gnu), Linux (x86_64-unknown-linux-gnu
 universal binary's x86_64 half has the same crates), with the license files from the
 crate's package (cargo metadata; the sources must be downloaded, as after a build), and the DLLs that ship beside the
 exe (desktop/licenses/; a crate whose package has no license file has the one from its repository in
-desktop/licenses/crates/). A shipped crate whose licence needs copyleft stops it. Identical texts are kept once. Run it
+desktop/licenses/crates/). A shipped crate under the AGPL stops it. Identical texts are kept once. Run it
 again after changing a dependency. Standard library only."""
 import hashlib, html, json, os, re, subprocess, sys
 
@@ -39,12 +39,12 @@ def shipped_crates(target):
     return {p['id']: p for p in meta['packages'] if p.get('source') and (p['name'], p['version']) in shipped}
 
 
-COPYLEFT = re.compile(r'(MPL|GPL|EUPL|CDDL|EPL|OSL|CC-BY-SA)', re.I)
+COPYLEFT = re.compile(r'AGPL', re.I)
 
 
 def without_copyleft(expr):
-    """whether an SPDX licence expression can be met without a copyleft licence: one side of an OR is enough, every
-    side of an AND is needed ("MIT OR Apache-2.0 OR LGPL-2.1-or-later" can; "MPL-2.0" can't)"""
+    """whether an SPDX licence expression can be met without the AGPL: one side of an OR is enough, every
+    side of an AND is needed ("MIT OR Apache-2.0 OR GPL-3.0-only" can; "AGPL-3.0-only" can't)"""
     tokens = re.findall(r'\(|\)|[^\s()]+', expr.replace('/', ' OR '))
     pos = 0
 
@@ -122,6 +122,8 @@ def main():
             crates[key]['platforms'].append(platform)
 
     with open(os.path.join(ROOT, 'LICENSE'), encoding='utf-8') as f:
+        gpl = keep(f.read().strip())
+    with open(os.path.join(ROOT, 'LICENSE-Apache'), encoding='utf-8') as f:
         apache = keep(f.read().strip())
     with open(os.path.join(ROOT, 'desktop', 'licenses', 'WebView2Loader.txt'), encoding='utf-8') as f:
         webview2 = keep(f.read().strip())
@@ -140,11 +142,11 @@ def main():
         return f'<section class="work{" derived" if derived else ""}"><div class="head">{head}</div>{body}</section>\n'
 
     site = ''.join([
-        work('Melina Office', 'Apache License 2.0', [('github.com/acane77/MelinaOffice', 'https://github.com/acane77/MelinaOffice')],
-             'Ecrivaine, Matheuse, Oratrice, the Start Center and everything they share, including the PDF writer, ZIP engine, metafile player, icons and clip art; and the desktop app around them. Derived from VibeOffice.work. The parts that come from the projects below say so in their files.',
-             texts_=[apache]),
+        work('Melina Office', 'GPL-3.0 and Apache-2.0', [('github.com/acane77/MelinaOffice', 'https://github.com/acane77/MelinaOffice')],
+             'Ecrivaine, Matheuse, Oratrice, the Start Center and everything they share, including the PDF writer, ZIP engine, metafile player, icons and clip art; and the desktop app around them. A derivative of VibeOffice.work. VibeOffice\'s code, including later updates taken from upstream, remains under the Apache License 2.0. Code added by Melina is under the GNU General Public License v3.0. The combined work is distributed under GPLv3, and the Apache-2.0 copyright notices, license text and NOTICE requirements are kept. The parts that come from the projects below say so in their files.',
+             texts_=[gpl, apache]),
         work('VibeOffice.work', 'Apache License 2.0', [('github.com/tcchen2026/VibeOffice', 'https://github.com/tcchen2026/VibeOffice')],
-             'The original work Melina Office is derived from, kept under the Apache License 2.0.',
+             'The original work Melina Office is derived from. Its code, including later updates taken from upstream, remains under the Apache License 2.0.',
              texts_=[apache]),
         # code and data derived from other projects: each file says "Derived from <name> …" (tests/licenses.test.mjs)
         work('Apache OpenOffice', 'Apache License 2.0', [('openoffice.org', 'https://www.openoffice.org'), ('github.com/apache/openoffice', 'https://github.com/apache/openoffice')],
@@ -198,7 +200,7 @@ def main():
 
     copyleft = sorted(f"{c['name']} {c['version']} ({c['license'] or 'no licence'})" for c in crates.values() if not without_copyleft(c['license']))
     if copyleft:
-        sys.exit('Shipped crates whose licence needs copyleft (AGENTS.md, Code from other projects): ' + ', '.join(copyleft))
+        sys.exit('Shipped crates under the AGPL (AGENTS.md, Code from other projects): ' + ', '.join(copyleft))
     if '--check' in sys.argv:
         with open(OUT, encoding='utf-8') as f:
             listed = set(re.findall(r'<b>([^<]+ \d[^<]*)</b>', f.read()))
@@ -206,7 +208,7 @@ def main():
         missing, extra = sorted(wanted - listed), sorted(listed - wanted)
         if missing or extra:
             sys.exit(f'{os.path.relpath(OUT, ROOT)} is out of date (python3 tools/oss-licenses.py): missing {missing}, not shipped {extra}')
-        print(f'{os.path.relpath(OUT, ROOT)}: lists the {len(wanted)} shipped crates; none needs a copyleft licence')
+        print(f'{os.path.relpath(OUT, ROOT)}: lists the {len(wanted)} shipped crates; none is under the AGPL')
         return
 
     names = {'windows': 'Windows', 'macos': 'macOS', 'linux': 'Linux'}
@@ -249,6 +251,8 @@ TEMPLATE = '''<!DOCTYPE html>
   h1 img { width: 32px; height: 32px; }
   h2 { margin: 26px 0 4px; font-size: 15px; }
   .intro { margin: 0 0 14px; color: var(--muted); }
+  ul.intro { padding-left: 1.4em; }
+  ul.intro li { margin: 2px 0; }
   .work { padding: 9px 0; border-top: 1px solid var(--chrome-line); }
   .work:last-child { border-bottom: 1px solid var(--chrome-line); }
   .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
@@ -266,7 +270,13 @@ TEMPLATE = '''<!DOCTYPE html>
 <body>
 <main>
   <h1><img src="icons/icon.svg" alt="">Open source licenses</h1>
-  <p class="intro">Melina Office is open source, and it is made with the open source works below.</p>
+  <p class="intro">This project (Melina Office) is a derivative work of VibeOffice. License: Mixed.</p>
+  <ul class="intro">
+    <li>Upstream / VibeOffice contributions, including the original code and later updates taken from upstream: Apache-2.0</li>
+    <li>Melina contributions: GPL-3.0</li>
+    <li>Combined distribution under GPL-3.0 (with Apache-2.0 notices retained)</li>
+  </ul>
+  <p class="intro">It is made with the open source works below.</p>
 
   <h2>The site</h2>
   <p class="intro">The files of the web pages: the apps, the Start Center and what they share.</p>

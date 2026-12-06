@@ -1,7 +1,7 @@
 // Code and data derived from other projects are credited: each file that says "Derived from <name> …" has an entry
 // for <name> on the licenses page (public/oss-licenses.html, from tools/oss-licenses.py), with its license text, and
-// each entry's files exist and say so; and the desktop app's part lists every crate that ships, none needing a
-// copyleft licence (tools/oss-licenses.py --check, where cargo is installed):  node --test tests/licenses.test.mjs
+// each entry's files exist and say so; and the desktop app's part lists every crate that ships, none under the
+// AGPL (tools/oss-licenses.py --check, where cargo is installed):  node --test tests/licenses.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -46,8 +46,8 @@ test('every "Derived from …" in the site names a work on the licenses page', (
   }
 });
 
-test('the desktop app: the page lists every crate compiled into the app and its installer, and none needs copyleft', (t) => {
+test('the desktop app: the page lists every crate compiled into the app and its installer, and none is under the AGPL', (t) => {
   try { execFileSync('cargo', ['--version'], { stdio: 'ignore' }); } catch { t.skip('no cargo'); return; }
   const out = execFileSync('python3', [path.join(root, 'tools/oss-licenses.py'), '--check'], { encoding: 'utf8' });
-  assert.match(out, /lists the \d+ shipped crates; none needs a copyleft licence/);
+  assert.match(out, /lists the \d+ shipped crates; none is under the AGPL/);
 });

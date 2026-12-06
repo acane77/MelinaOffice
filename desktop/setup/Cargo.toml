@@ -3,6 +3,7 @@ name = "melinaoffice-setup"
 version = "0.1.0"
 description = "Melina Office for Windows: the installer (melinaoffice-setup.exe), carrying the app built in ../"
 edition = "2021"
+license = "GPL-3.0-only"
 publish = false
 
 # What it calls on Windows (Known DLLs only: build.sh checks the exe's imports)

@@ -151,15 +151,21 @@ Read [AGENTS.md](AGENTS.md) for the design rules and [docs/testing.md](docs/test
 
 ## Legal
 
-**License: Apache License 2.0**, see [LICENSE](LICENSE) (see below about code from other projects).
+**License: mixed.** This project (Melina Office) is a derivative work of [VibeOffice](https://github.com/tcchen2026/VibeOffice).
+
+- Upstream / VibeOffice contributions, including the original code and later updates taken from upstream, remain under the Apache License 2.0 ([LICENSE-Apache](LICENSE-Apache)).
+- Code added by Melina in this project is under the GNU General Public License v3.0 ([LICENSE](LICENSE)).
+- The combined work is distributed under GPLv3. The Apache-2.0 copyright notices, license text and NOTICE requirements for the upstream parts are kept.
+
+Code taken from other projects stays under its own licence (see below).
 
 **Independent.** Melina Office is not affiliated with, endorsed by or sponsored by Microsoft Corporation, The Document Foundation or any other maker of office software. Microsoft, Word, Excel, PowerPoint and Office are trademarks of Microsoft Corporation, and LibreOffice is a trademark of The Document Foundation. Other names are trademarks of their owners. They appear here only to say which files Melina Office works with and which programs it was tested against. In the apps, menu, command and template names follow Office's where people know them, so the apps feel familiar.
 
 **How compatibility was built.** Melina Office reads and writes Office Open XML, the file format published as the standards ECMA-376 and ISO/IEC 29500. It is written from those standards and from the format documentation Microsoft publishes. Compatibility is checked from the outside, side by side: files from public test collections are opened, edited and saved, and the results are compared with what other programs make of the same files. LibreOffice and Microsoft Office are used in testing, as installed programs, to check that files work in both; no code from either is part of Melina Office. Melina Office was not built by examining Office's program code: no decompiling or disassembling, and no confidential documentation.
 
-**How the code is reviewed.** Melina Office is written with the help of AI coding assistants. Such tools are trained on large amounts of public code, which may include LibreOffice and other office software, and can occasionally produce code that resembles their training material. To reduce that risk, Melina Office's code is reviewed on an ongoing basis against the open-source projects it could most plausibly resemble: office suites such as LibreOffice, Apache OpenOffice, OnlyOffice and Gnumeric, and common open-source libraries. Code that matches or closely resembles work under terms Melina Office does not accept is removed and rewritten independently, from published standards and mathematics, or replaced by an equivalent under a compatible licence. Code that matches permissively licensed work is kept and credited, as its licence requires. The project's contribution rules ([AGENTS.md](AGENTS.md)) apply the same terms to all new code. The first full review was completed in October 2026.
+**How the code is reviewed.** Melina Office is written with the help of AI coding assistants. Such tools are trained on large amounts of public code, which may include LibreOffice and other office software, and can occasionally produce code that resembles their training material. To reduce that risk, Melina Office's code is reviewed on an ongoing basis against the open-source projects it could most plausibly resemble: office suites such as LibreOffice, Apache OpenOffice, OnlyOffice and Gnumeric, and common open-source libraries. Code that matches or closely resembles AGPL work is removed and rewritten independently, from published standards and mathematics, or replaced by an equivalent under another licence. Other code that is kept is credited, as its licence requires. The project's contribution rules ([AGENTS.md](AGENTS.md)) apply the same terms to all new code. The first full review was completed in October 2026.
 
-**Code from other projects.** Melina Office uses, or translates into JavaScript, only code under licences compatible with its own; that code is credited, with its licence, at [oss-licenses.html](https://acane77.github.io/melinaoffice/oss-licenses.html). If you believe something in Melina Office comes from your work without credit, please [open an issue](https://github.com/acane77/MelinaOffice/issues): we take such reports seriously and review each one.
+**Code from other projects.** Melina Office uses, or translates into JavaScript, code under licences compatible with its own, including GPL, LGPL and MPL, and credits that code with its licence at [oss-licenses.html](public/oss-licenses.html). AGPL code is not used. If you believe something in Melina Office comes from your work without credit, please [open an issue](https://github.com/acane77/MelinaOffice/issues): we take such reports seriously and review each one.
 
 **Artwork.** The icons, clip art, app icons and the sample documents are original. Nikki (暖暖), the assistant, is a sprite from [codex-pets.net](https://codex-pets.net/#/pets/nikki-bloom-poetry); her name and likeness are the copyright of Papergames (叠纸), also known as Infold, and that sprite is not licensed for commercial use. The menus and toolbars follow the general style of a classic desktop office suite; no artwork was copied from one.
 
@@ -167,4 +173,4 @@ Read [AGENTS.md](AGENTS.md) for the design rules and [docs/testing.md](docs/test
 
 ## Acknowledgements
 
-Melina Office is derived from [VibeOffice](https://github.com/tcchen2026/VibeOffice).
+Melina Office is derived from [VibeOffice](https://github.com/tcchen2026/VibeOffice). VibeOffice's code stays under the Apache License 2.0; code added here is under GPLv3; the combined work is distributed under GPLv3, with the Apache-2.0 notices kept.

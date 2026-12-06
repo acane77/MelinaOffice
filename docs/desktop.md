@@ -18,7 +18,7 @@
 | `desktop/capabilities/default.json` | `core:default` for the main window |
 | `desktop/icons/` | `icon.icns` (macOS: the app icon on Apple's grid, 16–1024 px, from `public/icons/icon.svg`), `icon.ico` (16–256 px; the exe and the installer), `ecrivaine.ico`, `matheuse.ico`, `oratrice.ico` (document icons, resources 40101–40103 in the exe, numbered after the app icon's 32512 so that stays the exe's first, from `VO.appIcon`), and `icon.png` (128 px, Linux window icon; Tauri embeds it as raw RGBA, so keep it small). All of these are rewritten by `tools/rebuild_icons.sh` |
 | `desktop/licenses/` | license texts of what ships with the app but is not a crate (`WebView2Loader.txt`, from the WebView2 SDK package), and in `crates/` those of the crates whose package has none (taken from their repositories), for `public/oss-licenses.html` |
-| `desktop/patches/option-ext/` | our own stand-in for the `option-ext` crate (MPL-2.0), which `dirs-sys` uses through Tauri: the one method it needs, Apache-2.0, put in its place by `[patch.crates-io]` in `Cargo.toml` (AGENTS.md, Code from other projects) |
+| `desktop/patches/option-ext/` | our own stand-in for the `option-ext` crate, the one method `dirs-sys` needs, put in its place by `[patch.crates-io]` in `Cargo.toml` |
 | `desktop/build.sh` | release build: the exe, the installer and the zip in `desktop/target/dist/` |
 | `.github/workflows/windows.yml` | CI, run by hand: `build.sh` on Ubuntu; the zip as the run's artifact and a GitHub release |
 | `.github/workflows/macos.yml` | CI, run by hand: `macos/build.sh` on a macOS runner, a smoke run with screenshots; the DMG in the version's GitHub release; the App Store package to App Store Connect when asked (macOS, below) |
@@ -201,7 +201,7 @@ SHA), after which `ITSAppUsesNonExemptEncryption` goes into `Info.plist`. Submit
 
 ## Linux
 
-Not supported for now (2026-10-13): no Linux release is made; Windows and macOS are the desktop app. The build below still works for development. The binary links the system's GTK 3 (LGPL-2.1-or-later), WebKitGTK (LGPL and BSD) and libsoup dynamically, which the LGPL allows (AGENTS.md, Code from other projects); the licence check below covers only the Rust crates, not these native libraries, so before a Linux release they are listed too, and what a package bundles is told apart from what it requires of the system.
+Not supported for now (2026-10-13): no Linux release is made; Windows and macOS are the desktop app. The build below still works for development. The binary links the system's GTK 3 (LGPL-2.1-or-later), WebKitGTK (LGPL and BSD) and libsoup dynamically. The licence check below covers only the Rust crates, not these native libraries, so before a Linux release they are listed too, and what a package bundles is told apart from what it requires of the system.
 
 The same crate builds for Linux against WebKitGTK 4.1, GTK 3 and libsoup 3 (`libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `libsoup-3.0-dev`):
 
@@ -221,7 +221,7 @@ Run it with a file to open: `target/x86_64-unknown-linux-gnu/release/melinaoffic
 | `MelinaOffice-Windows-x64.zip` | 5.8 MB |
 | `melinaoffice`, Linux release | 7.2 MB |
 
-Licenses: `tools/oss-licenses.py` lists every crate compiled into the app and its installer, on Windows, macOS and Linux (Linux's native GTK and WebKitGTK libraries are not crates and are not covered: Linux above; 168 today: the workspace's members and their normal dependencies all the way down, with features as the build resolves them, from `cargo tree`; not what only build scripts or Tauri's procedural macros use, such as `cssparser`, `selectors` and `dtoa-short`, MPL-2.0, which never reach the binary), with the license files from each package, and the DLL installed beside the exe (`WebView2Loader.dll`), in `public/oss-licenses.html`; run it after changing a dependency. It stops if a shipped crate's licence needs copyleft; `--check` (also in `node --test tests/licenses.test.mjs`) checks the page against the crates that ship.
+Licenses: `tools/oss-licenses.py` lists every crate compiled into the app and its installer, on Windows, macOS and Linux (Linux's native GTK and WebKitGTK libraries are not crates and are not covered: Linux above; 168 today: the workspace's members and their normal dependencies all the way down, with features as the build resolves them, from `cargo tree`; not what only build scripts or Tauri's procedural macros use, such as `cssparser`, `selectors` and `dtoa-short`, MPL-2.0, which never reach the binary), with the license files from each package, and the DLL installed beside the exe (`WebView2Loader.dll`), in `public/oss-licenses.html`; run it after changing a dependency. It stops if a shipped crate is under the AGPL; `--check` (also in `node --test tests/licenses.test.mjs`) checks the page against the crates that ship.
 
 No exe packers (UPX): antivirus flags packed exes. The largest pages are the thesaurus (`common/dict/en.thes`, 2 MB) and the two word lists (650 KB each).
 
