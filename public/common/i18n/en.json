@@ -179,6 +179,11 @@
    "matheuse/js/dialogs.js:622"
   ]
  },
+ "&All Borders": {
+  "where": [
+   "matheuse/js/app.js:613"
+  ]
+ },
  "&All caps": {
   "where": [
    "ecrivaine/js/dialogs.js:167"
@@ -513,6 +518,11 @@
   "where": [
    "ecrivaine/js/dialogs2.js:681",
    "matheuse/js/xchart.js:410"
+  ]
+ },
+ "&Bottom Border": {
+  "where": [
+   "matheuse/js/app.js:611"
   ]
  },
  "&Bottom row": {
@@ -2061,6 +2071,11 @@
    "oratrice/js/app.js:211"
   ]
  },
+ "&Left Border": {
+  "where": [
+   "matheuse/js/app.js:611"
+  ]
+ },
  "&Left column": {
   "where": [
    "matheuse/js/dialogs2.js:789",
@@ -2502,6 +2517,11 @@
    "ecrivaine/js/dialogs.js:796"
   ]
  },
+ "&No Border": {
+  "where": [
+   "matheuse/js/app.js:613"
+  ]
+ },
  "&No Fill": {
   "where": [
    "ecrivaine/js/app.js:99"
@@ -2699,6 +2719,11 @@
  "&Outlining": {
   "where": [
    "oratrice/js/commands.js:63"
+  ]
+ },
+ "&Outside Borders": {
+  "where": [
+   "matheuse/js/app.js:613"
   ]
  },
  "&Oval": {
@@ -3155,6 +3180,11 @@
  "&Right Align": {
   "where": [
    "oratrice/js/app.js:211"
+  ]
+ },
+ "&Right Border": {
+  "where": [
+   "matheuse/js/app.js:611"
   ]
  },
  "&Right align page numbers": {
@@ -3836,6 +3866,11 @@
    "ecrivaine/js/app.js:80",
    "matheuse/js/app.js:529",
    "oratrice/js/app.js:78"
+  ]
+ },
+ "&Top Border": {
+  "where": [
+   "matheuse/js/app.js:611"
   ]
  },
  "&Top row": {
@@ -8073,6 +8108,11 @@
    "ecrivaine/js/dialogs3.js:91"
   ]
  },
+ "Bottom &Double Border": {
+  "where": [
+   "matheuse/js/app.js:615"
+  ]
+ },
  "Bottom Border": {
   "where": [
    "ecrivaine/js/app.js:212",
@@ -8084,11 +8124,6 @@
  "Bottom Centered": {
   "where": [
    "oratrice/js/dialogs.js:518"
-  ]
- },
- "Bottom Double Border": {
-  "where": [
-   "matheuse/js/app.js:593"
   ]
  },
  "Bottom of page": {
@@ -13577,9 +13612,9 @@
    "oratrice/js/app.js:230"
   ]
  },
- "Draw Borders...": {
+ "Draw Borders": {
   "where": [
-   "matheuse/js/app.js:599"
+   "matheuse/js/app.js:618"
   ]
  },
  "Draw Table": {
@@ -19902,6 +19937,11 @@
    "ecrivaine/js/dialogs3.js:97"
   ]
  },
+ "Line &Color": {
+  "where": [
+   "matheuse/js/app.js:619"
+  ]
+ },
  "Line &Numbers...": {
   "where": [
    "ecrivaine/js/dialogs.js:777"
@@ -19910,6 +19950,11 @@
  "Line &Spacing...": {
   "where": [
    "oratrice/js/commands.js:100"
+  ]
+ },
+ "Line &Style": {
+  "where": [
+   "matheuse/js/app.js:620"
   ]
  },
  "Line &between": {
@@ -21247,6 +21292,11 @@
  "Moon": {
   "where": [
    "common/geometry.js:38"
+  ]
+ },
+ "Mor&e Borders...": {
+  "where": [
+   "matheuse/js/app.js:621"
   ]
  },
  "More &Functions...": {
@@ -34766,20 +34816,20 @@
    "ecrivaine/js/vb-dom-ref.js:481"
   ]
  },
+ "Thic&k Outside Borders": {
+  "where": [
+   "matheuse/js/app.js:613"
+  ]
+ },
  "Thick": {
   "where": [
    "ecrivaine/js/dialogs.js:93",
    "matheuse/js/dialogs.js:213"
   ]
  },
- "Thick Bottom Border": {
+ "Thick Botto&m Border": {
   "where": [
-   "matheuse/js/app.js:593"
-  ]
- },
- "Thick Box Border": {
-  "where": [
-   "matheuse/js/app.js:594"
+   "matheuse/js/app.js:615"
   ]
  },
  "Thick Diagonal Crosshatch": {
@@ -35655,6 +35705,11 @@
    "matheuse/js/xchart.js:410"
   ]
  },
+ "To&p and Bottom Border": {
+  "where": [
+   "matheuse/js/app.js:615"
+  ]
+ },
  "To&p:": {
   "where": [
    "ecrivaine/js/dialogs3.js:73"
@@ -35819,19 +35874,14 @@
    "ecrivaine/js/drawing.js:686"
   ]
  },
- "Top and Bottom Border": {
+ "Top and Do&uble Bottom Border": {
   "where": [
-   "matheuse/js/app.js:593"
+   "matheuse/js/app.js:616"
   ]
  },
- "Top and Double Bottom Border": {
+ "Top and Th&ick Bottom Border": {
   "where": [
-   "matheuse/js/app.js:594"
-  ]
- },
- "Top and Thick Bottom Border": {
-  "where": [
-   "matheuse/js/app.js:593"
+   "matheuse/js/app.js:616"
   ]
  },
  "Top of page (Header)": {
