@@ -193,8 +193,10 @@ still applies. Copying into a deck with a different definition for the same styl
 definition its own stable ID. All 183 links in the 54 affected corpus decks now survive (2026-11-04).
 
 Table fills and borders keep their theme colour and colour transforms rather than saving the resolved
-RGB value. A border button sets that edge of the whole cell selection. The line between two cells is
-stored on both, so the selection keeps one line. A border-width edit preserves its colour; choosing a different explicit colour replaces it.
+RGB value. A border button sets that edge of the whole cell selection. The Borders menu is a grouped
+list; an item whose edges are already on the selection is shown in the look's selected colour. Inside
+Horizontal and Inside Vertical set only those internal edges. The line between two cells is stored on
+both, so the selection keeps one line. A border-width edit preserves its colour; choosing a different explicit colour replaces it.
 Retained table colours follow theme changes in the renderer, and survive copies, history and drafts.
 The eight affected public corpus decks now have zero of the 5,492 scheme-to-RGB conversions measured
 before this fix (2026-11-04).

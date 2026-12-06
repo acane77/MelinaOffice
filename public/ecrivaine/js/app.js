@@ -209,23 +209,39 @@
   }
   A.applyFontColor = (c) => E.formatRun({ color: c === 'auto' ? undefined : c }, 'Font Color');
   const BORDER_ITEMS = [
-    ['outside', 'bordersOut', 'Outside Border'], ['all', 'bordersAll', 'All Borders'], ['top', 'bordersTop', 'Top Border'], ['bottom', 'bordersBottom', 'Bottom Border'],
-    ['left', 'bordersLeft', 'Left Border'], ['right', 'bordersRight', 'Right Border'], ['insideH', 'bordersInH', 'Inside Horizontal Border'], ['insideV', 'bordersInV', 'Inside Vertical Border'],
-    ['inside', 'bordersIn', 'Inside Border'], ['diagDown', 'bordersDiagDown', 'Diagonal Down Border'], ['diagUp', 'bordersDiagUp', 'Diagonal Up Border'], ['hline', 'hline', 'Horizontal Line'], ['none', 'bordersNone', 'No Border'],
+    ['bottom', 'bordersBottom', 'Bottom Border'], ['top', 'bordersTop', 'Top Border'], ['left', 'bordersLeft', 'Left Border'], ['right', 'bordersRight', 'Right Border'],
+    ['none', 'bordersNone', 'No Border'], ['all', 'bordersAll', 'All Borders'], ['outside', 'bordersOut', 'Outside Border'], ['inside', 'bordersIn', 'Inside Border'],
+    ['insideH', 'bordersInH', 'Inside Horizontal Border'], ['insideV', 'bordersInV', 'Inside Vertical Border'],
+    ['diagDown', 'bordersDiagDown', 'Diagonal Down Border'], ['diagUp', 'bordersDiagUp', 'Diagonal Up Border'], ['hline', 'hline', 'Horizontal Line'],
   ];
   A.BORDER_ITEMS = BORDER_ITEMS;
+  /** the borders the menu would act on are already there: table cells when a click would format cells, otherwise the selected paragraphs */
+  function borderChecked(k) {
+    if (L.tables && L.tables.inTable() && (E.cellSel || L.tables.wholeCellsSelected())) return !!L.tables.borderOn(k);
+    if (k === 'hline' || k === 'insideV' || k === 'diagDown' || k === 'diagUp') return false;
+    const paras = E.selectedParas();
+    if (!paras.length) return false;
+    const hasSide = (p, side) => { const s = p.pPr && p.pPr.borders && p.pPr.borders[side]; return !!(s && s.val && s.val !== 'nil'); };
+    const box = ['top', 'bottom', 'left', 'right'];
+    if (k === 'none') return paras.every((p) => box.every((s) => !hasSide(p, s)) && !hasSide(p, 'between'));
+    if (k === 'outside') return paras.every((p) => box.every((s) => hasSide(p, s)));
+    if (k === 'all') return paras.every((p) => box.every((s) => hasSide(p, s)) && hasSide(p, 'between'));
+    if (k === 'inside' || k === 'insideH') return paras.every((p) => hasSide(p, 'between'));
+    if (box.includes(k)) return paras.every((p) => hasSide(p, k));
+    return false;
+  }
   function bordersDD(r) {
-    ui.openMenu([{
-      custom: (close) => {
-        const g = h('div', { class: 'border-grid' });
-        for (const [k, ic, n] of BORDER_ITEMS) {
-          const b = h('button', { type: 'button', 'data-tip': n, 'aria-label': n, html: L.icons.get(ic) });
-          b.addEventListener('click', () => { close(); A.lastBorder = k; A.applyBorder(k); ui.refresh(); });
-          g.appendChild(b);
-        }
-        return g;
-      },
-    }], r, { cls: 'grid-menu' });
+    const item = (k) => {
+      const b = BORDER_ITEMS.find((x) => x[0] === k);
+      return { label: b[2], icon: b[1], checked: () => borderChecked(k), run: () => { A.lastBorder = k; A.applyBorder(k); ui.refresh(); } };
+    };
+    ui.openMenu([
+      item('bottom'), item('top'), item('left'), item('right'), '-',
+      item('none'), item('all'), item('outside'), item('inside'), '-',
+      item('insideH'), item('insideV'), item('diagDown'), item('diagUp'), '-',
+      item('hline'), '-',
+      'drawTable', 'gridlines', 'bordersDlg',
+    ], r, { cls: 'border-menu' });
   }
   A.borderPen = { val: 'single', sz: 0.5, color: 'auto' };
   /** toolbar border button: paragraphs or table cells */

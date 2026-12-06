@@ -75,8 +75,9 @@ Licences for the word lists are in `public/common/dict/LICENSES.txt`.
   of a page, and Word 2013+ justified text may squeeze spaces by up to 20% to fit a word on a line.
   Adjacent paragraphs with the same borders and the same left and right indents share one box: the
   rule is drawn only under the last of them, so the blank lines in front of a horizontal line stay
-  blank lines. A border button uses one choice for the whole selection. In a table, the line between
-  two cells is one edge, written on both cells, and the heavier line is the one drawn.
+  blank lines. A border button uses one choice for the whole selection. The Borders menu is a grouped
+  list; an item whose edges are already on the selection is shown in the look's selected colour. In a
+  table, the line between two cells is one edge, written on both cells, and the heavier line is the one drawn.
 - Measured in Word 2016's prints of test documents (2026-11-06): an empty paragraph that only holds a section break,
   the next section going on continuously on the same paper, takes no room at all, neither its line (however large its
   mark) nor its spacing, in every compatibility mode; spacing collapses across a continuous section break as between
