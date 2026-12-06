@@ -1554,6 +1554,15 @@ addEventListener('resize',fit);fit();show(0);<\/script></body></html>`], { type:
     const cell = c && c.sh.tbl.rows[c.r0] && c.sh.tbl.rows[c.r0].cells[c.c0];
     return cell ? (cell.tx && cell.tx.vert) || 'horz' : null;
   };
+  function anchorAt(t, r, q) {
+    if (!t || r < 0 || q < 0 || r >= t.rows.length || q >= t.cols.length) return null;
+    let cell = t.rows[r].cells[q];
+    if (!cell) return null;
+    while (r > 0 && t.rows[r].cells[q] && t.rows[r].cells[q].vm) r--;
+    cell = t.rows[r].cells[q];
+    while (q > 0 && cell && cell.hm) { q--; cell = t.rows[r].cells[q]; }
+    return cell ? { cell, r, q } : null;
+  }
   A.tableBorders = function (kind) {
     const c = tableCtx();
     if (!c) return;
@@ -1563,16 +1572,37 @@ addEventListener('resize',fit);fit();show(0);<\/script></body></html>`], { type:
     if (snap) TE.detach();
     L.hist.push(L.N('Borders'));
     const t = c.sh.tbl;
+    const seen = new Set();
+    const opp = { t: 'b', b: 't', l: 'r', r: 'l' };
     for (let r = c.r0; r <= c.r1; r++) for (let q = c.c0; q <= c.c1; q++) {
-      const cell = t.rows[r].cells[q];
+      const a = anchorAt(t, r, q);
+      if (!a || seen.has(a.cell)) continue;
+      seen.add(a.cell);
+      const cell = a.cell;
+      const rs = cell.rs || 1, gs = cell.gs || 1;
       cell.bd = cell.bd || {};
-      const edge = { t: r === c.r0, b: r === c.r1, l: q === c.c0, r: q === c.c1 };
+      const perim = { t: a.r === c.r0, b: a.r + rs - 1 === c.r1, l: a.q === c.c0, r: a.q + gs - 1 === c.c1 };
+      const inside = {
+        t: a.r > c.r0 && a.r <= c.r1,
+        b: a.r + rs - 1 < c.r1 && a.r + rs - 1 >= c.r0,
+        l: a.q > c.c0 && a.q <= c.c1,
+        r: a.q + gs - 1 < c.c1 && a.q + gs - 1 >= c.c0,
+      };
       for (const side of ['l', 'r', 't', 'b']) {
         let on;
-        if (kind === 'all') on = true; else if (kind === 'none') on = false;
-        else if (kind === 'out') on = edge[side] ? true : undefined; else if (kind === 'in') on = !edge[side] ? true : undefined;
-        else on = kind === side && edge[side] ? true : undefined;
-        if (on === true) cell.bd[side] = L.clone(b); else if (on === false) cell.bd[side] = L.clone(none);
+        if (kind === 'all' || kind === 'none') on = kind === 'all';
+        else if (kind === 'out') on = perim[side] ? true : undefined;
+        else if (kind === 'in') on = inside[side] ? true : undefined;
+        else on = kind === side && perim[side] ? true : undefined;
+        if (on === undefined) continue;
+        const val = L.clone(on ? b : none);
+        cell.bd[side] = val;
+        let nr = a.r, nq = a.q;
+        if (side === 't') nr = a.r - 1; else if (side === 'b') nr = a.r + rs; else if (side === 'l') nq = a.q - 1; else nq = a.q + gs;
+        if (nr < c.r0 || nr > c.r1 || nq < c.c0 || nq > c.c1) {
+          const nb = anchorAt(t, nr, nq);
+          if (nb && nb.cell !== cell) { nb.cell.bd = nb.cell.bd || {}; nb.cell.bd[opp[side]] = L.clone(val); }
+        }
       }
     }
     E.render({ keepEdit: false });

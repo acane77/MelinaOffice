@@ -233,17 +233,24 @@
     if (L.tables && L.tables.inTable() && (E.cellSel || L.tables.wholeCellsSelected())) { L.tables.applyBorder(k); return; }
     if (k === 'hline') { A.insertHorizontalLine(); return; }
     const b = Object.assign({}, A.borderPen);
+    const paras = E.selectedParas();
+    const hasSide = (p, side) => { const s = p.pPr && p.pPr.borders && p.pPr.borders[side]; return !!(s && s.val && s.val !== 'nil'); };
+    const box = ['top', 'bottom', 'left', 'right'];
+    /* one decision for the whole selection: mixed paragraphs all gain the line, and the button removes it only when every paragraph already has it */
+    let on = true;
+    if (k === 'none') on = false;
+    else if (k === 'outside' || k === 'all') on = !paras.every((p) => box.every((s) => hasSide(p, s)) && (k !== 'all' || hasSide(p, 'between')));
+    else if (k === 'inside' || k === 'insideH') on = !paras.every((p) => hasSide(p, 'between'));
+    else if (k === 'insideV') return;
+    else if (box.includes(k)) on = !paras.every((p) => hasSide(p, k));
+    else return;
     E.formatPara((pPr) => {
+      if (k === 'none') { pPr.borders = undefined; return; }
       const cur = Object.assign({}, pPr.borders || {});
-      const set = (side, on) => { if (on) cur[side] = Object.assign({ space: side === 'left' || side === 'right' ? 4 : 1 }, b); else delete cur[side]; };
-      const has = (side) => !!(cur[side] && cur[side].val && cur[side].val !== 'nil');
-      switch (k) {
-        case 'none': pPr.borders = undefined; return;
-        case 'outside': case 'all': { const on = !(has('top') && has('bottom') && has('left') && has('right')); ['top', 'bottom', 'left', 'right'].forEach((s) => set(s, on)); if (k === 'all') set('between', on); break; }
-        case 'inside': case 'insideH': set('between', !has('between')); break;
-        case 'insideV': break;
-        default: if (['top', 'bottom', 'left', 'right'].includes(k)) set(k, !has(k));
-      }
+      const set = (side, want) => { if (want) cur[side] = Object.assign({ space: side === 'left' || side === 'right' ? 4 : 1 }, b); else delete cur[side]; };
+      if (k === 'outside' || k === 'all') { box.forEach((s) => set(s, on)); if (k === 'all') set('between', on); }
+      else if (k === 'inside' || k === 'insideH') set('between', on);
+      else set(k, on);
       pPr.borders = Object.keys(cur).length ? cur : undefined;
     }, L.N('Borders'));
   };

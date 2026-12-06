@@ -221,6 +221,15 @@
     return `${L.round(width, 2)}px ${style} ${c || '#000'}`;
   };
   R.hasBorder = (b) => !!(b && b.val && b.val !== 'nil' && b.val !== 'none');
+  /* Word draws one line on a shared edge. A heavier style wins; the same weight keeps the cell above or to the left. */
+  const BORDER_RANK = { hair: 1, dotted: 2, dotDotDash: 3, dotDash: 4, dashed: 5, dashSmallGap: 5, single: 6, wave: 6, threeDEmboss: 6, threeDEngrave: 6, outset: 6, inset: 6, thick: 12, double: 13, triple: 13, doubleWave: 13, thinThickSmallGap: 13, thickThinSmallGap: 13, thinThickMediumGap: 13, thickThinMediumGap: 13, thinThickLargeGap: 13, thickThinLargeGap: 13 };
+  R.borderRank = (b) => (!b || !b.val || b.val === 'nil' || b.val === 'none' ? 0 : (BORDER_RANK[b.val] != null ? BORDER_RANK[b.val] : 6) * 1000 + (b.sz || 0.5) * 10);
+  R.borderWins = (aboveOrLeft, belowOrRight) => {
+    const wa = R.borderRank(aboveOrLeft), wb = R.borderRank(belowOrRight);
+    if (!wa && !wb) return null;
+    if (wb > wa) return belowOrRight;
+    return aboveOrLeft || belowOrRight;
+  };
   /* Browsers snap border widths to whole device pixels (a 0.5pt rule becomes 1px at 100%), so each table
      row grows by a fraction of a pixel; over a long table that is enough to push rows to another page.
      snapPx(w): the width the browser really draws for a w px border (measured once per width and DPR). */

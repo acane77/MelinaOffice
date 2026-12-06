@@ -7,7 +7,7 @@ import vm from 'node:vm';
 
 function node() {
   const n = {
-    style: {}, dataset: {}, children: [], className: '', lastChild: null,
+    style: {}, dataset: {}, children: [], childNodes: [], className: '', lastChild: null,
     classList: { add() {}, remove() {}, contains: () => false },
     appendChild(c) { this.children.push(c); this.lastChild = c; return c; },
     querySelector: () => null,
@@ -53,6 +53,18 @@ test('blank lines in front of a bottom rule do not each draw the rule', () => {
   assert.equal(ruled(css(b, a, c)), false);
   assert.equal(ruled(css(c, b, after)), true);
   assert.equal(ruled(css(after, c, null)), false);
+});
+
+test('a shared edge keeps the heavier line, and a tie keeps the first', () => {
+  const thin = { val: 'single', sz: 0.5, color: 'auto' };
+  const thick = { val: 'thick', sz: 2.25, color: 'auto' };
+  const red = { val: 'single', sz: 0.5, color: 'FF0000' };
+  const blue = { val: 'single', sz: 0.5, color: '0000FF' };
+  assert.equal(R.borderWins(thin, thick), thick);
+  assert.equal(R.borderWins(thick, thin), thick);
+  assert.equal(R.borderWins(null, thin), thin);
+  assert.equal(R.borderWins(red, blue).color, 'FF0000');
+  assert.equal(R.borderWins({ val: 'nil' }, null), null);
 });
 
 test('a different left indent keeps its own bottom rule', () => {

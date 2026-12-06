@@ -580,6 +580,29 @@
       const style = b.dash && b.dash !== 'solid' ? (/dot/i.test(b.dash) && !/dash/i.test(b.dash) ? 'dotted' : 'dashed') : 'solid';
       return `${L.round(w, 2)}px ${style} ${L.color.rgba(R.col(b.c, design), b.a)}`;
     };
+    /* one line per shared edge. A heavier line wins; the same weight keeps the cell above or to the left. */
+    const rank = (b) => {
+      if (!b || b.t === 'none' || !b.c) return 0;
+      const st = b.dash && b.dash !== 'solid' ? (/dot/i.test(b.dash) && !/dash/i.test(b.dash) ? 2 : 5) : (b.w >= 2.25 ? 12 : b.w >= 1.5 ? 11 : 6);
+      return st * 1000 + (b.w == null ? 1 : b.w) * 10;
+    };
+    const wins = (a, b) => { const wa = rank(a), wb = rank(b); if (!wa && !wb) return null; if (wb > wa) return b; return a || b; };
+    const shown = (r, c) => {
+      if (r < 0 || c < 0 || r >= t.rows.length || c >= t.cols.length) return null;
+      let cell = t.rows[r].cells[c];
+      if (!cell) return null;
+      while (r > 0 && t.rows[r].cells[c] && t.rows[r].cells[c].vm) r--;
+      cell = t.rows[r].cells[c];
+      while (c > 0 && cell && cell.hm) { c--; cell = t.rows[r].cells[c]; }
+      return cell || null;
+    };
+    const paintCache = new Map();
+    const bdOf = (cell) => {
+      if (!cell) return {};
+      let bd = paintCache.get(cell);
+      if (!bd) { bd = (L.properties.cellPaint(cell, design).bd) || {}; paintCache.set(cell, bd); }
+      return bd;
+    };
     t.rows.forEach((row, ri) => {
       const tr = h('tr');
       tr.style.height = L.round(row.h, 2) + 'px';
@@ -596,8 +619,13 @@
         td.style.verticalAlign = cell.tx && cell.tx.anchor === 'ctr' ? 'middle' : cell.tx && cell.tx.anchor === 'b' ? 'bottom' : 'top';
         const paint = L.properties.cellPaint(cell, design);
         td.style.background = R.fillCSS(paint.fill, design);
-        const bd = paint.bd;
-        td.style.borderLeft = bdCSS(bd.l); td.style.borderRight = bdCSS(bd.r); td.style.borderTop = bdCSS(bd.t); td.style.borderBottom = bdCSS(bd.b);
+        const bd = paint.bd || {};
+        paintCache.set(cell, bd);
+        const up = shown(ri - 1, ci), down = shown(ri + (cell.rs || 1), ci), leftN = shown(ri, ci - 1), rightN = shown(ri, ci + (cell.gs || 1));
+        td.style.borderTop = bdCSS(wins(up && up !== cell ? bdOf(up).b : null, bd.t));
+        td.style.borderBottom = bdCSS(wins(bd.b, down && down !== cell ? bdOf(down).t : null));
+        td.style.borderLeft = bdCSS(wins(leftN && leftN !== cell ? bdOf(leftN).r : null, bd.l));
+        td.style.borderRight = bdCSS(wins(bd.r, rightN && rightN !== cell ? bdOf(rightN).l : null));
         const tx = cell.tx || L.txt.body();
         if (tx.vert && tx.vert !== 'horz') {
           const w = t.cols.slice(ci, ci + (cell.gs || 1)).reduce((a, b) => a + b, 0);

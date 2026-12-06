@@ -583,6 +583,33 @@
     if (!T.inTable()) { E.formatPara((pPr) => { pPr.shd = fill ? { val: 'clear', fill, color: 'auto' } : undefined; }, L.N('Shading')); return; }
     forCells(L.N('Shading'), (c) => { if (fill) c.tcPr.shd = { val: 'clear', fill, color: 'auto' }; else delete c.tcPr.shd; });
   };
+  /* the visible cell covering (r, c), walking a vertical merge up to its restart */
+  function visibleAt(map, r, c) {
+    if (!map || r < 0 || r >= map.length || c < 0) return null;
+    const m0 = map[r].find((x) => c >= x.c0 && c < x.c0 + x.span);
+    if (!m0) return null;
+    if (!m0.hidden) return m0;
+    for (let k = r - 1; k >= 0; k--) {
+      const up = map[k].find((x) => x.c0 === m0.c0);
+      if (!up) return null;
+      if (!up.hidden) return up;
+    }
+    return null;
+  }
+  /** write the same line on the outside neighbour's facing side, so the shared edge is one line */
+  T.shareOutside = function (map, selected, p, side, val) {
+    if (!val || side === 'tl2br' || side === 'tr2bl') return;
+    let nb = null;
+    if (side === 'top') nb = visibleAt(map, p.r - 1, p.c0);
+    else if (side === 'bottom') nb = visibleAt(map, p.r1 + 1, p.c0);
+    else if (side === 'left') nb = visibleAt(map, p.r, p.c0 - 1);
+    else if (side === 'right') nb = visibleAt(map, p.r, p.c1 + 1);
+    if (!nb || selected.has(nb.cell)) return;
+    const opp = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' }[side];
+    const bd = Object.assign({}, nb.cell.tcPr.borders || {});
+    bd[opp] = Object.assign({}, val);
+    nb.cell.tcPr.borders = bd;
+  };
   /** border buttons applied to the selected cells */
   T.applyBorder = function (k) {
     const rg = T.range();
@@ -627,12 +654,10 @@
         c.tcPr.borders = Object.keys(bd).length ? bd : undefined;
         if (!c.tcPr.borders) delete c.tcPr.borders;
       }
-      /* neighbours share edges: clear the facing side so the new border shows */
-      if (k !== 'none') for (const [c, p] of pos) {
+      for (const [c, p] of pos) {
         const e = edgesFor(p);
-        if (e.right && p.c1 + 1 < t.grid.length) { const nb = map[p.r].find((m) => m.c0 === p.c1 + 1); if (nb && !pos.has(nb.cell) && nb.cell.tcPr.borders && nb.cell.tcPr.borders.left) delete nb.cell.tcPr.borders.left; }
-        if (e.bottom && map[p.r1 + 1]) { const nb = map[p.r1 + 1].find((m) => m.c0 === p.c0); if (nb && !pos.has(nb.cell) && nb.cell.tcPr.borders && nb.cell.tcPr.borders.top) delete nb.cell.tcPr.borders.top; }
-        void c;
+        const bd = c.tcPr.borders || {};
+        for (const s in e) if (e[s] && bd[s]) T.shareOutside(map, pos, p, s, bd[s]);
       }
       return E.sel;
     });
