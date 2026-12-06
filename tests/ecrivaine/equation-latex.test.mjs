@@ -68,8 +68,8 @@ const sandbox = {
   document: { createElementNS: (_ns, tag) => mkel(tag) },
 };
 vm.createContext(sandbox);
-vm.runInContext(fs.readFileSync(new URL('../../public/ecrivaine/js/omml.js', import.meta.url), 'utf8'), sandbox);
-vm.runInContext(fs.readFileSync(new URL('../../public/ecrivaine/js/latexprev.js', import.meta.url), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(new URL('../../public/common/omml.js', import.meta.url), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(new URL('../../public/common/latexprev.js', import.meta.url), 'utf8'), sandbox);
 
 const BINOM = '<m:oMathPara><m:oMath><m:sSup><m:sSupPr><m:ctrlPr><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr></m:ctrlPr></m:sSupPr><m:e><m:d><m:dPr><m:ctrlPr><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr></m:ctrlPr></m:dPr><m:e><m:r><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr><m:t>1+x</m:t></m:r></m:e></m:d></m:e><m:sup><m:r><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr><m:t>n</m:t></m:r></m:sup></m:sSup><m:r><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr><m:t>=1+</m:t></m:r><m:f><m:fPr><m:ctrlPr><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr></m:ctrlPr></m:fPr><m:num><m:r><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr><m:t>nx</m:t></m:r></m:num><m:den><m:r><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr><m:t>1!</m:t></m:r></m:den></m:f><m:r><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr><m:t>+</m:t></m:r><m:f><m:fPr><m:ctrlPr><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr></m:ctrlPr></m:fPr><m:num><m:r><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr><m:t>n</m:t></m:r><m:d><m:dPr><m:ctrlPr><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr></m:ctrlPr></m:dPr><m:e><m:r><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr><m:t>n-1</m:t></m:r></m:e></m:d><m:sSup><m:sSupPr><m:ctrlPr><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr></m:ctrlPr></m:sSupPr><m:e><m:r><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr><m:t>x</m:t></m:r></m:e><m:sup><m:r><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr><m:t>2</m:t></m:r></m:sup></m:sSup></m:num><m:den><m:r><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr><m:t>2!</m:t></m:r></m:den></m:f><m:r><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr><m:t>+\u2026</m:t></m:r></m:oMath></m:oMathPara>';
 const EXPECTED = '\\left(1+x\\right)^{n}=1+\\frac{nx}{1!}+\\frac{n\\left(n-1\\right)x^{2}}{2!}+\\ldots';
@@ -156,4 +156,44 @@ test('Justification is m:jc on a display equation and is left off an inline one'
   const inline = '<m:oMath><m:r><m:t>x</m:t></m:r></m:oMath>';
   assert.equal(L.omml.setJc(inline, 'left'), inline);
   assert.equal(L.omml.jcOf(inline), 'centerGroup');
+});
+
+test('Word shows Display and Inline; PowerPoint keeps Justification without that switch', () => {
+  const menu = L.omml.equationMenu;
+  assert.equal(menu({ display: false, justified: true }).showDisplay, true);
+  assert.equal(menu({ display: false, justified: true }).justifyEnabled, false);
+  assert.equal(menu({ display: true, justified: true }).justifyEnabled, true);
+  assert.equal(menu({ display: true, justified: false }).justifyEnabled, false);
+  assert.equal(menu({ box: true, display: false, justified: true }).showDisplay, false);
+  assert.equal(menu({ box: true, display: false, justified: true }).justifyEnabled, true);
+  assert.equal(menu({ box: true, display: false, justified: false }).justifyEnabled, false);
+  const inline = '<m:oMath><m:r><m:t>x</m:t></m:r></m:oMath>';
+  const wrapped = L.omml.setJc(L.omml.asDisplay(inline), 'right');
+  assert.equal(L.omml.jcOf(wrapped), 'right');
+  assert.match(wrapped, /^<m:oMathPara/);
+  const frag = '<a14:m xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main">' + inline + '</a14:m>';
+  assert.equal(L.omml.mathRoot(frag), inline);
+  const drawn = L.omml.drawingMath(wrapped, 'x', '<a:rPr/>');
+  assert.match(drawn, /<a14:m>/);
+  assert.match(drawn, /<m:jc m:val="right"\/>/);
+  assert.match(drawn, /<mc:Fallback><a:r><a:rPr\/><a:t>x<\/a:t><\/a:r><\/mc:Fallback>/);
+});
+
+test('Centered as Group centers one equation and keeps a numbered group aligned', () => {
+  const center = L.omml.place('centerGroup', { justified: true, withText: false, numbered: false, paraAlign: 'justify' });
+  assert.equal(center.align, 'center');
+  assert.equal(center.group, false);
+  assert.equal(center.paraAlign, 'center');
+  const numbered = L.omml.place('centerGroup', { justified: true, withText: false, numbered: true, paraAlign: 'justify' });
+  assert.equal(numbered.group, true);
+  assert.equal(numbered.align, 'center');
+  const each = L.omml.place('center', { justified: true, withText: false, numbered: false, paraAlign: 'justify' });
+  assert.equal(each.each, true);
+  const left = L.omml.place('left', { justified: true, withText: false, numbered: false, paraAlign: 'justify' });
+  assert.equal(left.align, 'left');
+  assert.equal(left.paraAlign, 'left');
+  const beside = L.omml.place('centerGroup', { justified: true, withText: true, numbered: false, paraAlign: 'justify' });
+  assert.equal(beside.breakLine, true);
+  assert.equal(beside.group, false);
+  assert.equal(beside.paraAlign, null);
 });

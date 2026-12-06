@@ -70,7 +70,7 @@
           'taskPane', 'slidesPane', { label: '&Toolbars', sub: ['tb_standard', 'tb_formatting', 'tb_drawing', 'tb_outlining', 'tb_picture', 'tb_tables', 'tb_wordart', 'tb_vbForm', '-', 'customize'] }, 'ruler', 'gridGuides', '-', 'headerFooter', '-', 'zoomDlg', '-', 'vbIde', 'runForm'],
       },
       {
-        label: '&Insert', items: ['newSlide', 'duplicateSlide', '-', 'insertSlideNumber', 'insertDateTime', 'insertSymbol', '-', 'slidesFromFiles', 'slidesFromOutline', '-',
+        label: '&Insert', items: ['newSlide', 'duplicateSlide', '-', 'insertSlideNumber', 'insertDateTime', 'insertSymbol', 'insertEquation', '-', 'slidesFromFiles', 'slidesFromOutline', '-',
           { label: '&Picture', icon: 'picture', sub: ['insertClipArt', 'insertPicture', 'photoAlbum', '-', { label: '&AutoShapes', icon: 'autoshapes', run: () => openAutoShapes() }, 'insertWordArt'] },
           'insertDiagram', 'textBox', 'insertMedia', 'insertChart', 'insertTable', '-', 'hyperlink'],
       },
@@ -1994,7 +1994,11 @@ addEventListener('resize',fit);fit();show(0);<\/script></body></html>`], { type:
     ui.contextMenu(e, items);
   };
   A.contextSlide = (e) => ui.contextMenu(e, ['cut', 'copy', 'paste', '-', 'ruler', 'gridGuides', '-', 'slideDesign', 'slideLayout', 'background', '-', 'transitionPane', 'newSlide']);
-  A.contextText = (e) => ui.contextMenu(e, ['cut', 'copy', 'paste', '-', 'fontDlg', 'bulletsDlg', 'lineSpacing', '-', ...(L.dlg.linkAtCaret() ? [{ label: '&Edit Hyperlink...', cmd: 'hyperlink' }, 'removeHyperlink'] : ['hyperlink']), '-', { label: 'Exit Edit Text', run: () => { const id = TE.target().sh.id; TE.end(); E.select([id]); } }]);
+  A.contextText = (e) => {
+    const hit = L.te.mathFrom && L.te.mathFrom(e.target);
+    const eq = hit && L.dlg.equationItems ? L.dlg.equationItems(hit) : [];
+    ui.contextMenu(e, [...eq, 'cut', 'copy', 'paste', '-', 'fontDlg', 'bulletsDlg', 'lineSpacing', '-', ...(L.dlg.linkAtCaret() ? [{ label: '&Edit Hyperlink...', cmd: 'hyperlink' }, 'removeHyperlink'] : ['hyperlink']), '-', { label: 'Exit Edit Text', run: () => { const id = TE.target().sh.id; TE.end(); E.select([id]); } }]);
+  };
   A.contextThumb = (e) => ui.contextMenu(e, ['cut', 'copy', 'paste', '-', 'newSlide', 'deleteSlide', 'duplicateSlide', '-', 'slideDesign', 'slideLayout', 'background', 'transitionPane', '-', 'hideSlide']);
 
   /* ================= keyboard ================= */

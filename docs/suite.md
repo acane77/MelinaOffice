@@ -90,6 +90,7 @@ One copy of everything the three apps share; a change here is a change in every 
 | `charts.js` | chart model, SVG renderer, chart data dialog | all |
 | `chart-read.js`, `chart-draw.js` | charts read from files: the model (groups, primary and secondary axes, markers, labels, blanks, layout, 3-D) and its drawing, with hooks for the app's DrawingML readers and paints | all |
 | `numfmt.js` | Excel number formats | all |
+| `omml.js`, `latexprev.js` | Office Math: OMML to MathML and to LaTeX, the LaTeX editor's preview and the OMML it writes back, and the shared equation placement (Left, Right, Centered, Centered as Group) | Ecrivaine, Oratrice |
 | `dml.js` | DrawingML helpers | Ecrivaine, Matheuse |
 | `spell.js` | spelling engine: word lists (`dict/`), checking, suggestions, custom dictionary, Ignore All; AutoCorrect's replacement list | all |
 | `dialogs.js` | the dialogs the apps share, each with an app adapter: Symbol (`ui.symbolDialog`), Insert Hyperlink (`ui.hyperlinkDialog`, `ui.completeAddress`), Spelling (`ui.spellingDialog`, the app walks its text), AutoCorrect's entries (`ui.autocorrectEntries`), Print (`ui.printDialog`), Properties (`ui.propertiesDialog`) | all |

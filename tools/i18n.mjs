@@ -38,7 +38,7 @@ const catalogFile = path.join(PUB, 'common/i18n/en.json');
 const SKIP = new Set(['oss-licenses.js', 'common/crypto.js', 'common/sha.js', 'common/zip.js', 'common/xml.js', 'common/opc.js', 'common/opc-order.js',
   'common/numfmt.js', 'common/dml.js', 'common/metafile.js', 'common/pdf.js', 'common/icons.js', 'common/i18n.js', 'sw.js',
   'ecrivaine/js/docx-read.js', 'ecrivaine/js/docx-write.js', 'ecrivaine/js/rtf.js', 'ecrivaine/js/htmlio.js', 'ecrivaine/js/markdown.js', 'ecrivaine/js/mdio.js',
-  'ecrivaine/js/omml.js', 'ecrivaine/js/preserve.js', 'ecrivaine/js/preserve-drawing.js', 'ecrivaine/js/dmodel.js',
+  'common/omml.js', 'common/latexprev.js', 'ecrivaine/js/preserve.js', 'ecrivaine/js/preserve-drawing.js', 'ecrivaine/js/dmodel.js',
   'matheuse/js/formula.js', 'matheuse/js/calc.js', 'matheuse/js/fn-core.js', 'matheuse/js/fn-lookup.js', 'matheuse/js/fn-stat.js', 'matheuse/js/fn-fin.js',
   'matheuse/js/fn-eng.js', 'matheuse/js/xlsx-read.js', 'matheuse/js/xlsx-write.js', 'matheuse/js/xml.js', 'matheuse/js/xmlss.js', 'matheuse/js/extensions.js', 'matheuse/js/preserve.js',
   'oratrice/js/pptx-read.js', 'oratrice/js/pptx-write.js', 'oratrice/js/preserve.js', 'oratrice/js/properties.js', 'oratrice/js/smartart-io.js']);

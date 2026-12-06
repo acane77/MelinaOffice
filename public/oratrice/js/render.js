@@ -233,6 +233,18 @@
     parts.forEach((t, i) => { if (i) el.appendChild(h('br')); if (t) el.appendChild(document.createTextNode(t)); });
   }
   const mathTrees = new WeakMap();
+  function mathXmlOf(r) {
+    if (r.omml) return r.omml;
+    return L.omml && r.keep && r.keep.math ? L.omml.mathRoot(r.keep.math.xml) : '';
+  }
+  function otherText(p) {
+    let text = '';
+    for (const r of p.rs) if (r.fld !== 'math') text += r.t || '';
+    return text;
+  }
+  /* the same tests Ecrivaine uses: a lone equation, or one with only its number */
+  function mathLine(p) { return otherText(p).replace(/[\s()[\]0-9.,:;\-–]/g, '').length === 0; }
+  function mathNumbered(p) { return mathLine(p) && /\d/.test(otherText(p)); }
   function appendMath(el, fragment) {
     let root = mathTrees.get(fragment);
     if (!root) { root = L.opc.parse(fragment.xml); mathTrees.set(fragment, root); }
@@ -311,6 +323,42 @@
       } else {
         for (const r of p.rs) {
           const rp = L.style.run(ps, r);
+          if (r.fld === 'math') {
+            const sp = h('span', { class: 'r math' });
+            const ownM = L.txt.runProps(r);
+            if (Object.keys(ownM).length) sp.dataset.r = JSON.stringify(ownM);
+            sp.dataset.fld = 'math';
+            sp.dataset.mt = r.t || '';
+            if (r.omml) sp.dataset.omml = r.omml;
+            sp.contentEditable = 'false';
+            R.runStyle(sp, rp, design, ctx, scale);
+            const xml = mathXmlOf(r);
+            let mres = null;
+            if (xml && L.omml) { try { mres = L.omml.toMathML(xml); } catch (e) { mres = null; } }
+            if (mres && mres.math) {
+              sp.classList.add('mml');
+              const withText = !!(mres.display && !mathLine(p));
+              let each = false;
+              if (mres.display && L.omml.place) {
+                sp.classList.add('mpara');
+                const pjc = ALIGN[ps.algn] || 'left';
+                const place = L.omml.place(mres.jc || 'centerGroup', { justified: pjc === 'justify', withText, numbered: mathNumbered(p), paraAlign: pjc });
+                if (place.breakLine) sp.classList.add('mbreak');
+                if (place.group) el.classList.add('eq-group');
+                each = place.each;
+                sp.style.textAlign = place.align;
+                sp.style.textAlignLast = place.align;
+                if (place.paraAlign) { el.style.textAlign = place.paraAlign; el.style.textAlignLast = place.paraAlign; }
+              }
+              const mm = mres.math.cloneNode(true);
+              if (each && mm.querySelector('mtable')) sp.classList.add('jc-each');
+              if (withText) { mm.removeAttribute('display'); mm.style.fontSize = L.round(size(rp.sz || 18), 2) + 'px'; }
+              sp.appendChild(mm);
+            } else if (r.keep && r.keep.math) appendMath(sp, r.keep.math);
+            else appendText(sp, r.t || '');
+            el.appendChild(sp);
+            continue;
+          }
           const own = L.txt.runProps(r);
           const latin = L.style.font(rp.font, design);
           const ea = L.style.fontEA(rp.fontEA, design);
@@ -318,7 +366,7 @@
           const zh = L.chineseLang(r.lang) || L.chineseDoc(ctx && ctx.pres);
           const parts = !r.fld && ea && L.fontKey(latin) !== L.fontKey(ea) && L.hasEAText(raw, zh) ? L.splitEA(raw, zh) : null;
           const emit = (text, face, eaFace) => {
-            const sp = h('span', { class: 'r' });
+            const sp = h('span', { class: 'r' + (el.classList.contains('eq-group') ? ' eqnum' : '') });
             if (Object.keys(own).length) sp.dataset.r = JSON.stringify(own);
             if (r.fld) { sp.dataset.fld = r.fld; sp.contentEditable = 'false'; }
             const draw = Object.assign({}, rp, { font: face });
@@ -365,6 +413,7 @@
     if (tx.anchorCtr) inner.style.alignSelf = 'center';
     if (tx.cols > 1) { inner.style.columnCount = tx.cols; inner.style.columnGap = L.round(tx.colGap || 0, 2) + 'px'; }
     R.paragraphs(sh, tx, design, ctx, inner, opts);
+    if (L.omml && L.omml.fit) L.omml.fit(inner, bw);
     outer.appendChild(inner);
     return outer;
   };

@@ -267,8 +267,10 @@ Licences for the word lists are in `public/common/dict/LICENSES.txt`.
   stored, otherwise LaTeX derived from the OMML). Update writes that LaTeX back as OMML and stays
   disabled while the LaTeX has a syntax error. The same menu has Change to Inline on a display
   equation and Change to Display on an inline one: the OMML is wrapped or unwrapped, and what was
-  not edited is kept. Justification (Left, Right, Centered, Centered as Group) is on that menu for a
-  display equation whose paragraph is justified, and is grey otherwise. The choice is saved as `m:jc`
+  not edited is kept. A text box offers the same Change to Display and Change to Inline.
+  Justification (Left, Right, Centered, Centered as Group) is on that menu for a
+  display equation whose paragraph is justified, in the body and in a text box, and is grey otherwise.
+  The choice is saved as `m:jc`
   on the math paragraph; when it is omitted, Word's Centered as Group is used. Left, Right and Centered
   place the equation that way. Centered as Group centers one equation, centers a group of equations
   that stay aligned with each other, and puts an equation number on the right margin. A display
@@ -662,8 +664,7 @@ compatibility results are archived with the run history rather than mixed into c
 | `js/tables.js` | Tables and Borders toolbar, table styles, draw/erase, merge/split, sort, formulas |
 | `js/drawing.js`, `js/drawtool.js`, `../common/geometry.js`, `../common/charts.js`, `../common/chart-read.js`, `../common/chart-draw.js`, `../common/numfmt.js`, `../common/metafile.js`, `../common/clipart.js` | Pictures, AutoShapes, LettersArt (WordArt) and text boxes bent by a warp (drawn from their laid-out lines as Oratrice bends text: docs/oratrice.md), diagrams, charts (read and drawn as Oratrice and Matheuse do), WMF/EMF, clip art |
 | `js/autocorrect.js`, `../common/spell.js`, `js/spell.js` | AutoCorrect, AutoFormat as you type, AutoText; the shared spelling engine and Ecrivaine's Spelling and Grammar (offline) |
-| `js/omml.js` | Office Math (OMML) to MathML, and OMML to LaTeX for the equation editor |
-| `js/latexprev.js` | LaTeX preview, and the OMML written when an equation is updated |
+| `../common/omml.js`, `../common/latexprev.js` | Office Math (OMML) to MathML and to LaTeX, the equation editor's preview and the OMML it writes, and the shared placement of a justified equation (also used by Oratrice) |
 | `../common/dict/` | Spelling word lists, thesaurus, licences (shared with Matheuse) |
 | `js/outline.js`, `js/rulers.js`, `js/panes.js` | Outline view, rulers, task panes (Research/Thesaurus, Clip Art, Styles…; Picture, Drawing or Table Tools for a selected object, Header & Footer Tools while one is edited, docs/suite.md), Document Map, thumbnails, Print Preview, Reading Layout |
 | `js/mailmerge.js`, `js/templates.js` | Mail Merge wizard and toolbar, document templates |
