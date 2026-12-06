@@ -86,7 +86,8 @@
   };
 
   /* ------------------------------------------------------------ borders */
-  const BW = { hair: 1, thin: 1, dotted: 1, dashed: 1, dashDot: 1, dashDotDot: 1, medium: 2, mediumDashed: 2, mediumDashDot: 2, mediumDashDotDot: 2, slantDashDot: 2, thick: 3, double: 3 };
+  /* thick is 2px, the same band as medium. The stored style stays thick. */
+  const BW = { hair: 1, thin: 1, dotted: 1, dashed: 1, dashDot: 1, dashDotDot: 1, medium: 2, mediumDashed: 2, mediumDashDot: 2, mediumDashDotDot: 2, slantDashDot: 2, thick: 2, double: 3 };
   const DASH = { hair: [1, 1], dotted: [1, 2], dashed: [3, 1], dashDot: [8, 3, 3, 3], dashDotDot: [8, 3, 3, 3, 3, 3], mediumDashed: [8, 3], mediumDashDot: [8, 3, 3, 3], mediumDashDotDot: [8, 3, 3, 3, 3, 3], slantDashDot: [10, 2, 4, 2] };
   RD.borderWidth = (b) => (b ? BW[b.style] || 1 : 0);
   /** draw a horizontal (h) or vertical edge line centred on (x1,y1)-(x2,y2) */

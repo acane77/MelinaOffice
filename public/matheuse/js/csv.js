@@ -447,7 +447,7 @@
     for (let c = 0; c <= lastC; c++) html += `<col style="width:${M.colPx(sh, c)}px">`;
     html += '</colgroup>';
     const cssColor = (c, d) => M.colorHex(wb, c, d);
-    const bcss = (b) => (b && b.style ? `${b.style === 'thick' ? 3 : b.style === 'medium' || /^medium/.test(b.style) ? 2 : b.style === 'double' ? 3 : 1}px ${b.style === 'double' ? 'double' : /dash|dot/i.test(b.style) ? (/dot/i.test(b.style) ? 'dotted' : 'dashed') : 'solid'} ${cssColor(b.color, '#000000')}` : '');
+    const bcss = (b) => (b && b.style ? `${b.style === 'thick' || b.style === 'medium' || /^medium/.test(b.style) ? 2 : b.style === 'double' ? 3 : 1}px ${b.style === 'double' ? 'double' : /dash|dot/i.test(b.style) ? (/dot/i.test(b.style) ? 'dotted' : 'dashed') : 'solid'} ${cssColor(b.color, '#000000')}` : '');
     for (let r = 0; r <= lastR; r++) {
       const hpx = M.ptToPx(M.rowPt(sh, r));
       if (!hpx) continue;

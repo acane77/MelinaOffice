@@ -87,7 +87,7 @@ tab names one face, as Excel's does. The toolbar Font box does not: an East Asia
 cell font, and a Latin family changes only the Latin characters, leaving the East Asian face as a second
 run in the cell. Rows and columns have height, width, AutoFit, Hide and Unhide; sheets have rename, hide, background and tab colour,
 AutoFormat (the sixteen Excel 2003 table formats), Conditional Formatting (three conditions, cell value
-or formula), Style (Normal, Comma, Currency, Percent and your own). The Borders menu lists Bottom, Top, Left and Right, then No Border, All Borders, Outside Borders and Thick Outside Borders, then the double and thick bottom presets. Line Color and Line Style set the line the next preset draws; a preset whose name says double or thick keeps that line, and the colour still follows. More Borders opens Format Cells on the Border tab.
+or formula), Style (Normal, Comma, Currency, Percent and your own). The Borders menu lists Bottom, Top, Left and Right, then No Border, All Borders, Outside Borders and Thick Outside Borders, then the double and thick bottom presets. Line Color and Line Style set the line the next preset draws. A preset whose name says double or thick keeps that line, and every thick line is drawn 2px. The colour still follows. More Borders opens Format Cells on the Border tab.
 
 **Tools.** Spelling (offline, English U.S. and U.K.), Error Checking, Protection (sheet and workbook,
 with passwords), Goal Seek, Scenarios (with summary report), Formula Auditing (trace precedents,

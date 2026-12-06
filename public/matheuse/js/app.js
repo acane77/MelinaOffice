@@ -1035,7 +1035,7 @@
     O.format(sh(), G().ranges(), { font: { color: hex ? M.rgb(hex) : undefined } }, 'Font Color');
     G().paint();
   };
-  /* the pen from the Borders menu: edges that do not name a weight use its style; double and thick keep theirs; the colour follows either way */
+  /* the pen from the Borders menu: edges that do not name a weight use its style; double and thick keep theirs. The colour follows either way. A thick line is drawn at 2px (js/render.js). */
   function penLine(style) {
     const line = { style: style || A.borderPen.style || 'thin' };
     if (A.borderPen.color) line.color = A.borderPen.color;
