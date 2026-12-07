@@ -769,7 +769,7 @@
 [data-look="ribbon2010"] .dlg.is-opening, [data-look="ribbon2010"] .dlg.is-closing { transform-origin: 50% 45%; }
 [data-look="ribbon2010"] .dlg.is-opening { animation: win7-open 250ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 [data-look="ribbon2010"] .dlg.is-closing { animation: win7-close 300ms cubic-bezier(0.16, 1, 0.3, 1) both; pointer-events: none; }
-[data-look="ribbon2010"] .dlg::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: 7px; opacity: .6; background: linear-gradient(transparent 20%, #ffffffb3 40%, transparent 41%), linear-gradient(to right, #ffffff66, #0000001a, #ffffff33), #4580c450; box-shadow: inset 0 0 0 1px #fffd; }
+[data-look="ribbon2010"] .dlg::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: 7px; opacity: .6; background: #4580c450; box-shadow: inset 0 0 0 1px #fffd; }
 [data-look="ribbon2010"] .dlg-title { position: relative; z-index: 1; box-sizing: content-box; height: 21px; flex-shrink: 0; margin: 0; padding: 3px 5px 3px 10px; background: var(--w7-stripes); background-attachment: fixed; border: 0; border-top-left-radius: 8px; border-top-right-radius: 7px; color: #000; font: 11px/13.75px "Microsoft Yahei UI", "Segoe UI", system-ui, var(--ui-cjk, sans-serif); box-shadow: inset 0 1px 0 #fffd, inset 1px 0 0 #fffd, inset -1px 0 0 #fffd; }
 [data-look="ribbon2010"] .dlg-ttl { overflow: visible; text-shadow: 0 0 12px #fff, 0 0 5px #fff !important; }
 [data-look="ribbon2010"] .dlg-title > .dlg-x { margin-right: 2px; height: 21px; min-height: 19px; min-width: 29px; margin-top: -8px; padding: 0; position: relative; border: 1px solid #000000b3; border-radius: 0; box-shadow: inset 0 0 0 1px #fffa; background: none; }
@@ -1002,6 +1002,46 @@
   border: 1px solid #b6babf; border-radius: 10px; padding: 4px;
   background: rgba(234, 237, 241, .75); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
   box-shadow: none;
+}
+/* Finder column. The rows are the ribbon's gold buttons: hover glass, pressed gold, a selected row stays the flat gold.
+   The stripes are painted once, on the window. The title and the column add no fill of their own. */
+[data-look="ribbon2010"] .dlg.dlg-sidebar { background: var(--w7-stripes); }
+[data-look="ribbon2010"] .dlg.dlg-sidebar > .dlg-title,
+[data-look="ribbon2010"] .dlg-split { background: transparent; }
+[data-look="ribbon2010"] .dlg.dlg-sidebar .tabs-side-glass {
+  border: 0; border-radius: 0; padding: 8px; background: transparent; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+[data-look="ribbon2010"] .dlg.dlg-sidebar .dlg-pane :is(.dlg-body, .dlg-foot) { margin-left: 0; }
+[data-look="ribbon2010"] .dlg-sidebar .tab::before,
+[data-look="ribbon2010"] .dlg-sidebar .tab::after { content: none; }
+[data-look="ribbon2010"] .dlg-sidebar .tab,
+[data-look="ribbon2010"] .dlg-sidebar .tab:hover,
+[data-look="ribbon2010"] .dlg-sidebar .tab:focus,
+[data-look="ribbon2010"] .dlg-sidebar .tab.on,
+[data-look="ribbon2010"] .dlg-sidebar .tab.on:hover,
+[data-look="ribbon2010"] .dlg-sidebar .tab.on:focus,
+[data-look="ribbon2010"] .dlg-sidebar .tab.on:focus-visible {
+  border: 1px solid transparent; border-radius: 3px; background: transparent; box-shadow: none; color: inherit; text-shadow: 0 0 9px #fff, 0 0 5px #fff, 0 0 2px #fff;
+}
+[data-look="ribbon2010"] .dlg-sidebar .tab:hover:not(.on),
+[data-look="ribbon2010"] .dlg-sidebar .tab:hover:not(.on):not(:disabled) {
+  border: 1px solid #f1ca58; border-bottom-color: #f6d74b;
+  background: linear-gradient(#fdf9e8 0%, #fdeeb3 8%, #fde38a 40%, #fde48c 48%, #fdf4c6 78%, #fdfdeb 100%);
+  box-shadow: none; color: inherit;
+}
+[data-look="ribbon2010"] .dlg-sidebar .tab.on,
+[data-look="ribbon2010"] .dlg-sidebar .tab.on:hover,
+[data-look="ribbon2010"] .dlg-sidebar .tab.on:focus,
+[data-look="ribbon2010"] .dlg-sidebar .tab.on:active,
+[data-look="ribbon2010"] .dlg-sidebar .tab.on:focus-visible {
+  border: 1px solid #F1C43F; background: #fdeeb3; box-shadow: none; color: inherit;
+}
+[data-look="ribbon2010"] .dlg-sidebar .tab:active:not(.on),
+[data-look="ribbon2010"] .dlg-sidebar .tab:active:not(.on):not(:disabled) {
+  border-color: #c2762b; border-bottom-color: #c29e47;
+  background: linear-gradient(#f3c25f, #f8cf6e 2px, #fddd81 5px, #fddd81 calc(100% - 2px), #f6ce6f);
+  box-shadow: inset 0 1px 2px rgba(140, 72, 8, .40); color: inherit;
 }
 [data-look="ribbon2010"] .tabs.tabs-side .tabs-head { gap: 2px; }
 [data-look="ribbon2010"] .tabs.tabs-side .tab,
@@ -1633,6 +1673,37 @@
 :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab.on:active {
   border: 0; background: var(--gg-down); box-shadow: none; color: inherit;
 }
+/* Finder column on a sidebar window: the same plates, inset from the glass edge. */
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab::before,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab::after { content: none; }
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tabs-head { gap: 2px; }
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab.on,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab:hover,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab:hover:not(.on),
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab:hover:not(.on):not(:disabled),
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab:focus,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab.on:hover,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab.on:focus,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab.on:focus-visible {
+  border: 0; border-radius: 6px; background: transparent; box-shadow: none; color: inherit;
+}
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab:hover:not(.on),
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab:hover:not(.on):not(:disabled) {
+  background: var(--gg-hover); box-shadow: none; color: inherit;
+}
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab.on,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab.on:hover,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab.on:focus,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab.on:focus-visible {
+  background: var(--gg-on); box-shadow: none; color: inherit;
+}
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab:active,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab:active:not(.on),
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab:active:not(.on):not(:disabled),
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab.on:active {
+  border: 0; border-radius: 6px; background: var(--gg-down); box-shadow: none; color: inherit;
+}
 
 /* document window: traffic lights, centred title, the copied open and close motion */
 [data-look="goldengate"] .dlg {
@@ -1678,6 +1749,28 @@
 [data-look="goldengate"] .dlg.toolbox > .dlg-title::after { content: none; }
 [data-look="goldengate"] .dlg-body,
 [data-look="goldengate"] .dlg-foot { margin: 0; background: #fff; border: 0; box-shadow: none; }
+/* the whole window is the frost. The title bar is not drawn: its caption is hidden and the close light sits on the sidebar. */
+[data-look="goldengate"] .dlg.dlg-sidebar {
+  background: rgba(217, 217, 217, 0.73);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+}
+[data-look="goldengate"] .dlg.dlg-sidebar > .dlg-title {
+  position: absolute; z-index: 3; top: 0; left: 0; width: 196px; height: 36px; box-sizing: border-box;
+  margin: 0; padding: 12px 0 0 14px; background: transparent; border-radius: 0; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+[data-look="goldengate"] .dlg.dlg-sidebar .dlg-ttl,
+[data-look="goldengate"] .dlg.dlg-sidebar .dlg-x.dlg-help { display: none; }
+[data-look="goldengate"] .dlg.dlg-sidebar .tabs-side-glass {
+  border: 0; border-radius: 0; padding: 40px 8px 8px;
+  background: transparent; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+[data-look="goldengate"] .dlg.dlg-sidebar .dlg-pane,
+[data-look="goldengate"] .dlg.dlg-sidebar :is(.dlg-body, .dlg-foot) { background: #fff; }
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg.dlg-sidebar .tabs.tabs-side .tabs-body {
+  padding-top: 30px; padding-left: 30px;
+}
 [data-look="goldengate"] .dlg > .dlg-foot:not(:empty),
 [data-look="goldengate"] .dlg > .dlg-body:last-child,
 [data-look="goldengate"] .dlg > .dlg-body:has(+ .dlg-foot:empty) { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
@@ -2059,6 +2152,7 @@
 @media (prefers-reduced-transparency: reduce) {
   [data-look="goldengate"] .gg-menu-glass,
   [data-look="goldengate"] .tabs.tabs-side .tabs-side-glass,
+  [data-look="goldengate"] .dlg.dlg-sidebar,
   [data-look="goldengate"] .rb-pop,
   [data-look="goldengate"] .rb-panel,
   [data-look="goldengate"] .rb-tabs,
@@ -2068,7 +2162,8 @@
   }
   [data-look="goldengate"] .rb-panel { background: var(--gg-glass); }
   [data-look="goldengate"] .gg-menu-glass,
-  [data-look="goldengate"] .tabs.tabs-side .tabs-side-glass { background: #f0f0f0; }
+  [data-look="goldengate"] .tabs.tabs-side .tabs-side-glass,
+  [data-look="goldengate"] .dlg.dlg-sidebar { background: #f0f0f0; }
   [data-look="goldengate"] :is(.minibar, .toast, .tooltip, .scout-balloon) { background: #f6f6f6; }
 }
 
@@ -2664,6 +2759,24 @@
 [data-look="goldengatedark"] .dlg.toolbox > .dlg-title::after { content: none; }
 [data-look="goldengatedark"] .dlg-body,
 [data-look="goldengatedark"] .dlg-foot { margin: 0; background: #1E1E1E; border: 0; box-shadow: none; }
+[data-look="goldengatedark"] .dlg.dlg-sidebar {
+  background: rgba(44, 44, 46, 0.80);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+}
+[data-look="goldengatedark"] .dlg.dlg-sidebar > .dlg-title {
+  position: absolute; z-index: 3; top: 0; left: 0; width: 196px; height: 36px; box-sizing: border-box;
+  margin: 0; padding: 12px 0 0 14px; background: transparent; border-radius: 0; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+[data-look="goldengatedark"] .dlg.dlg-sidebar .dlg-ttl,
+[data-look="goldengatedark"] .dlg.dlg-sidebar .dlg-x.dlg-help { display: none; }
+[data-look="goldengatedark"] .dlg.dlg-sidebar .tabs-side-glass {
+  border: 0; border-radius: 0; padding: 40px 8px 8px;
+  background: transparent; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+[data-look="goldengatedark"] .dlg.dlg-sidebar .dlg-pane,
+[data-look="goldengatedark"] .dlg.dlg-sidebar :is(.dlg-body, .dlg-foot) { background: #1E1E1E; }
 [data-look="goldengatedark"] .dlg > .dlg-foot:not(:empty),
 [data-look="goldengatedark"] .dlg > .dlg-body:last-child,
 [data-look="goldengatedark"] .dlg > .dlg-body:has(+ .dlg-foot:empty) { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
@@ -3045,6 +3158,7 @@
 @media (prefers-reduced-transparency: reduce) {
   [data-look="goldengatedark"] .gg-menu-glass,
   [data-look="goldengatedark"] .tabs.tabs-side .tabs-side-glass,
+  [data-look="goldengatedark"] .dlg.dlg-sidebar,
   [data-look="goldengatedark"] .rb-pop,
   [data-look="goldengatedark"] .rb-panel,
   [data-look="goldengatedark"] .rb-tabs,
@@ -3054,7 +3168,8 @@
   }
   [data-look="goldengatedark"] .rb-panel { background: var(--gg-glass); }
   [data-look="goldengatedark"] .gg-menu-glass,
-  [data-look="goldengatedark"] .tabs.tabs-side .tabs-side-glass { background: #2C2C2C; }
+  [data-look="goldengatedark"] .tabs.tabs-side .tabs-side-glass,
+  [data-look="goldengatedark"] .dlg.dlg-sidebar { background: #2C2C2C; }
   [data-look="goldengatedark"] :is(.minibar, .toast, .tooltip, .scout-balloon) { background: #2C2C2C; }
 }
 
@@ -3973,6 +4088,24 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] .tabs.tabs-s
 [data-look="vscodegg"] .dlg.toolbox > .dlg-title::after { content: none; }
 [data-look="vscodegg"] .dlg-body,
 [data-look="vscodegg"] .dlg-foot { margin: 0; background: var(--vsc-editor); border: 0; box-shadow: none; }
+[data-look="vscodegg"] .dlg.dlg-sidebar {
+  background: var(--gg-menu-fill);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+}
+[data-look="vscodegg"] .dlg.dlg-sidebar > .dlg-title {
+  position: absolute; z-index: 3; top: 0; left: 0; width: 196px; height: 36px; box-sizing: border-box;
+  margin: 0; padding: 12px 0 0 14px; background: transparent; border-radius: 0; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+[data-look="vscodegg"] .dlg.dlg-sidebar .dlg-ttl,
+[data-look="vscodegg"] .dlg.dlg-sidebar .dlg-x.dlg-help { display: none; }
+[data-look="vscodegg"] .dlg.dlg-sidebar .tabs-side-glass {
+  border: 0; border-radius: 0; padding: 40px 8px 8px;
+  background: transparent; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+[data-look="vscodegg"] .dlg.dlg-sidebar .dlg-pane,
+[data-look="vscodegg"] .dlg.dlg-sidebar :is(.dlg-body, .dlg-foot) { background: var(--vsc-editor); }
 [data-look="vscodegg"] .dlg > .dlg-foot:not(:empty),
 [data-look="vscodegg"] .dlg > .dlg-body:last-child,
 [data-look="vscodegg"] .dlg > .dlg-body:has(+ .dlg-foot:empty) { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
@@ -4348,6 +4481,7 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] .tabs.tabs-s
 @media (prefers-reduced-transparency: reduce) {
   [data-look="vscodegg"] .gg-menu-glass,
   [data-look="vscodegg"] .tabs.tabs-side .tabs-side-glass,
+  [data-look="vscodegg"] .dlg.dlg-sidebar,
   [data-look="vscodegg"] .rb-pop,
   [data-look="vscodegg"] .rb-panel,
   [data-look="vscodegg"] .rb-tabs,
@@ -4357,7 +4491,8 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] .tabs.tabs-s
   }
   [data-look="vscodegg"] .rb-panel { background: var(--gg-glass); }
   [data-look="vscodegg"] .gg-menu-glass,
-  [data-look="vscodegg"] .tabs.tabs-side .tabs-side-glass { background: var(--gg-solid); }
+  [data-look="vscodegg"] .tabs.tabs-side .tabs-side-glass,
+  [data-look="vscodegg"] .dlg.dlg-sidebar { background: var(--gg-solid); }
   [data-look="vscodegg"] :is(.minibar, .toast, .tooltip, .scout-balloon) { background: var(--gg-solid-bar); }
 }
 

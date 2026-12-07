@@ -624,6 +624,59 @@ html:not([data-look="win7"]):not([data-look="ribbon2010"]):not([data-look="xp"])
   background: transparent; box-shadow: none; min-height: 300px; max-height: min(70vh, 520px);
   overflow: auto; position: static; z-index: auto;
 }
+/* Finder column: the list is the window's left edge, the pages and buttons the right column.
+   A side list that was not handed to a sidebar window keeps the card above. */
+.dlg.dlg-sidebar { overflow: hidden; }
+.dlg-split { display: flex; flex: 1 1 auto; min-height: 0; align-items: stretch; }
+.dlg-pane { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.dlg-sidebar .dlg-body { flex: 1 1 auto; min-height: 0; padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.dlg-sidebar .tabs.tabs-side { flex: 1 1 auto; min-height: 0; gap: 0; }
+.dlg-sidebar .tabs.tabs-side .tabs-body {
+  flex: 1 1 auto; max-height: min(70vh, 520px); margin: 0; padding: 8px 12px 6px;
+  border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+.dlg-sidebar .tabs-side-glass {
+  flex: 0 0 196px; width: 196px; max-width: 196px; max-height: none; align-self: stretch;
+  box-sizing: border-box; margin: 0; padding: 8px 8px; border: 0; border-radius: 0;
+  background: var(--group-bg); box-shadow: none; overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.dlg-sidebar .tabs-head {
+  flex: 1 1 auto; display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap;
+  gap: 2px; width: auto; max-width: none; margin: 0; padding: 0; min-height: 0;
+  overflow: auto; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+.dlg-sidebar .tab,
+.dlg-sidebar .tab.on,
+.dlg-sidebar .tab:hover,
+.dlg-sidebar .tab:hover:not(.on),
+.dlg-sidebar .tab:hover:not(.on):not(:disabled),
+.dlg-sidebar .tab:active,
+.dlg-sidebar .tab:active:not(.on),
+.dlg-sidebar .tab:active:not(.on):not(:disabled),
+.dlg-sidebar .tab:focus,
+.dlg-sidebar .tab.on:hover,
+.dlg-sidebar .tab.on:focus,
+.dlg-sidebar .tab.on:active,
+.dlg-sidebar .tab.on:focus-visible {
+  position: static; top: auto; display: block; width: 100%; min-width: 0; height: auto; min-height: 28px;
+  margin: 0 !important; padding: 4px 10px; border: 0; border-radius: 6px; background: transparent;
+  box-shadow: none; color: var(--ink); font-family: var(--ui-font); font-size: var(--ui-size);
+  font-weight: 400; line-height: 1.25; text-align: left; white-space: nowrap; z-index: auto; animation: none;
+}
+.dlg-sidebar .tab:hover:not(.on),
+.dlg-sidebar .tab:hover:not(.on):not(:disabled) {
+  background: var(--surface); box-shadow: none; color: var(--ink);
+}
+.dlg-sidebar .tab.on,
+.dlg-sidebar .tab.on:hover,
+.dlg-sidebar .tab.on:focus,
+.dlg-sidebar .tab.on:active,
+.dlg-sidebar .tab.on:focus-visible {
+  background: var(--surface); box-shadow: none; color: var(--ink);
+}
+.dlg-sidebar .tab::before,
+.dlg-sidebar .tab::after { content: none; }
 .cpk { display: inline-flex; align-items: center; gap: 4px; height: 21px; min-width: 120px; padding: 0 4px; border: 1px solid var(--field-border); background: var(--surface); cursor: default; }
 .cpk-sw { width: 26px; height: 11px; border: 1px solid var(--swatch-line); flex: none; background: var(--surface); }
 .cpk-sw.none { background: repeating-linear-gradient(45deg, #fff 0 3px, #ddd 3px 6px); }

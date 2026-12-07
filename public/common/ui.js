@@ -1297,6 +1297,9 @@
     const body = h('div', { class: 'dlg-body' });
     if (opts.body) body.appendChild(opts.body);
     const foot = h('div', { class: 'dlg-foot' });
+    /* a sidebar window, and only when the body is the side list: the glass column is the window's
+       left edge (Finder), and the pages and buttons stay in the right column. */
+    const sideList = opts.sidebar && opts.body && opts.body.classList && opts.body.classList.contains('tabs-side') ? opts.body : null;
     let result;
     const done = new Promise((res) => { result = res; });
     const buttonList = opts.isToolBoxWindow ? [] : (opts.buttons || [{ label: 'OK', primary: true }]);
@@ -1309,7 +1312,10 @@
       foot.appendChild(el);
       return el;
     });
-    dlg.append(titleBar, body, foot);
+    if (sideList) {
+      dlg.classList.add('dlg-sidebar');
+      dlg.append(titleBar, h('div', { class: 'dlg-split' }, sideList.querySelector('.tabs-side-glass'), h('div', { class: 'dlg-pane' }, body, foot)));
+    } else dlg.append(titleBar, body, foot);
     overlay.appendChild(dlg);
     (document.fullscreenElement || document.body).appendChild(overlay);   // over a slide show, which is full screen
     fitTabs(dlg);

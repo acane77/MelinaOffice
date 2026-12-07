@@ -987,7 +987,7 @@
       setTimeout(() => p2.focus(), 0);
       return true;
     };
-    ui.dialog({ title: 'Options', body: tabs, width: 640, buttons: [{ label: 'OK', primary: true, onClick: () => { L.hist.limit = undo.get(); L.pres.props.author = user.value; L.app.saveOpts(); L.app.applyOpts(); if (look) look.apply(); applyPw(); } }, { label: 'Cancel', onClick: () => { L.app.loadOpts(); } }] });
+    ui.dialog({ title: 'Options', sidebar: true, body: tabs, width: 640, buttons: [{ label: 'OK', primary: true, onClick: () => { L.hist.limit = undo.get(); L.pres.props.author = user.value; L.app.saveOpts(); L.app.applyOpts(); if (look) look.apply(); applyPw(); } }, { label: 'Cancel', onClick: () => { L.app.loadOpts(); } }] });
   };
 
   /* ---------- AutoCorrect ---------- */
