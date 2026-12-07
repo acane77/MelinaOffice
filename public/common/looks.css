@@ -997,6 +997,41 @@
    A button that stays selected uses the original ribbon hover: flat #fdeeb3, edge #F1C43F (ribbon.css .ribbon-button:hover). */
 [data-look="ribbon2010"] :is(.ribbon, .rb-pop, .sg-menu) :is(.tb-btn:not(.dis):hover, .tb-dd:hover, .tb-split:hover > .tb-btn:not(.dis), .tb-split:hover > .tb-dd, .rb-launch:hover, .rb-pin:hover) { border: 1px solid #f1ca58; border-bottom-color: #f6d74b; background: linear-gradient(#fdf9e8 0%, #fdeeb3 8%, #fde38a 40%, #fde48c 48%, #fdf4c6 78%, #fdfdeb 100%); }
 [data-look="ribbon2010"] :is(.ribbon, .rb-pop, .sg-menu) .tb-btn.on:not(.dis) { border: 1px solid #F1C43F; background: #fdeeb3; box-shadow: none; }
+/* Tools ▸ Options: the ribbon's menu glass, and the ribbon's own gold plates. */
+[data-look="ribbon2010"] .tabs.tabs-side .tabs-side-glass {
+  border: 1px solid #b6babf; border-radius: 10px; padding: 4px;
+  background: rgba(234, 237, 241, .75); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+  box-shadow: none;
+}
+[data-look="ribbon2010"] .tabs.tabs-side .tabs-head { gap: 2px; }
+[data-look="ribbon2010"] .tabs.tabs-side .tab,
+[data-look="ribbon2010"] .tabs.tabs-side .tab.on,
+[data-look="ribbon2010"] .tabs.tabs-side .tab:hover,
+[data-look="ribbon2010"] .tabs.tabs-side .tab:focus,
+[data-look="ribbon2010"] .tabs.tabs-side .tab.on:hover,
+[data-look="ribbon2010"] .tabs.tabs-side .tab.on:focus,
+[data-look="ribbon2010"] .tabs.tabs-side .tab.on:focus-visible {
+  border: 1px solid transparent; border-radius: 3px; background: transparent; box-shadow: none; color: inherit;
+}
+[data-look="ribbon2010"] .tabs.tabs-side .tab:hover:not(.on),
+[data-look="ribbon2010"] .tabs.tabs-side .tab:hover:not(.on):not(:disabled) {
+  border: 1px solid #f1ca58; border-bottom-color: #f6d74b;
+  background: linear-gradient(#fdf9e8 0%, #fdeeb3 8%, #fde38a 40%, #fde48c 48%, #fdf4c6 78%, #fdfdeb 100%);
+  box-shadow: none; color: inherit;
+}
+[data-look="ribbon2010"] .tabs.tabs-side .tab.on,
+[data-look="ribbon2010"] .tabs.tabs-side .tab.on:hover,
+[data-look="ribbon2010"] .tabs.tabs-side .tab.on:focus,
+[data-look="ribbon2010"] .tabs.tabs-side .tab.on:active,
+[data-look="ribbon2010"] .tabs.tabs-side .tab.on:focus-visible {
+  border: 1px solid #F1C43F; background: #fdeeb3; box-shadow: none; color: inherit;
+}
+[data-look="ribbon2010"] .tabs.tabs-side .tab:active:not(.on),
+[data-look="ribbon2010"] .tabs.tabs-side .tab:active:not(.on):not(:disabled) {
+  border-color: #c2762b; border-bottom-color: #c29e47;
+  background: linear-gradient(#f3c25f, #f8cf6e 2px, #fddd81 5px, #fddd81 calc(100% - 2px), #f6ce6f);
+  box-shadow: inset 0 1px 2px rgba(140, 72, 8, .40); color: inherit;
+}
 [data-look="ribbon2010"] :is(.ribbon, .rb-pop, .sg-menu) :is(.tb-btn:not(.dis):active, .tb-split:active > .tb-btn:not(.dis), .tb-dd:active, .rb-launch:active, .rb-pin:active) { border-color: #c2762b; border-bottom-color: #c29e47; background: linear-gradient(#f3c25f, #f8cf6e 2px, #fddd81 5px, #fddd81 calc(100% - 2px), #f6ce6f); box-shadow: inset 0 1px 2px rgba(140, 72, 8, .40); transition-duration: 250ms; }
 [data-look="ribbon2010"] .rb-bar .cmd-search input { height: 21px; border-radius: 2px; border: 1px solid #8e8f8f; background: #fff; padding: 0 6px 0 22px; }
 /* tabs change at once; toolbar buttons fade like the Windows 7 toolbar (1s, 250ms while pressed) */
@@ -1556,6 +1591,49 @@
 }
 [data-look="goldengate"] .tb-btn.rb-large { height: 75px; }
 
+/* Tools ▸ Options lists its pages in the same glass as a menu, with the ribbon's own plates. */
+[data-look="goldengate"] .tabs.tabs-side .tabs-side-glass {
+  border: 0; border-radius: 12px; padding: 5px;
+  background: rgba(217, 217, 217, 0.73);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.85),
+    inset 0 6px 5px -4px rgba(255, 255, 255, 0.12),
+    inset 0 -6px 5px -4px rgba(255, 255, 255, 0.1);
+}
+/* the plates are the ribbon's: a gray hover, the selected plate, and the pressed plate.
+   Selected stays that plate, including while the pointer is on it. */
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tabs-head { gap: 2px; }
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab.on,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab:hover,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab:hover:not(.on),
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab:hover:not(.on):not(:disabled),
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab:focus,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab.on:hover,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab.on:focus,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab.on:focus-visible {
+  border: 0; border-radius: 12px; background: transparent; box-shadow: none; color: inherit;
+}
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab:hover:not(.on),
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab:hover:not(.on):not(:disabled) {
+  background: var(--gg-hover); box-shadow: none; color: inherit;
+}
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab.on,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab.on:hover,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab.on:focus,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab.on:focus-visible {
+  background: var(--gg-on); box-shadow: none; color: inherit;
+}
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab:active,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab:active:not(.on),
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab:active:not(.on):not(:disabled),
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab.on:active {
+  border: 0; background: var(--gg-down); box-shadow: none; color: inherit;
+}
+
 /* document window: traffic lights, centred title, the copied open and close motion */
 [data-look="goldengate"] .dlg {
   border: 0; border-radius: 16px; padding: 0; color: rgba(0,0,0,.85); background: #fff;
@@ -1980,6 +2058,7 @@
 
 @media (prefers-reduced-transparency: reduce) {
   [data-look="goldengate"] .gg-menu-glass,
+  [data-look="goldengate"] .tabs.tabs-side .tabs-side-glass,
   [data-look="goldengate"] .rb-pop,
   [data-look="goldengate"] .rb-panel,
   [data-look="goldengate"] .rb-tabs,
@@ -1988,7 +2067,8 @@
     backdrop-filter: none; -webkit-backdrop-filter: none;
   }
   [data-look="goldengate"] .rb-panel { background: var(--gg-glass); }
-  [data-look="goldengate"] .gg-menu-glass { background: #f0f0f0; }
+  [data-look="goldengate"] .gg-menu-glass,
+  [data-look="goldengate"] .tabs.tabs-side .tabs-side-glass { background: #f0f0f0; }
   [data-look="goldengate"] :is(.minibar, .toast, .tooltip, .scout-balloon) { background: #f6f6f6; }
 }
 
@@ -2528,6 +2608,18 @@
 }
 [data-look="goldengatedark"] .tb-btn.rb-large { height: 75px; }
 
+[data-look="goldengatedark"] .tabs.tabs-side .tabs-side-glass {
+  border: 0; border-radius: 12px; padding: 5px;
+  background: rgba(44, 44, 46, 0.80);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.18),
+    inset 0 6px 5px -4px rgba(255, 255, 255, 0.06),
+    inset 0 -6px 5px -4px rgba(255, 255, 255, 0.04);
+}
+
 /* document window: traffic lights, centred title, the copied open and close motion */
 [data-look="goldengatedark"] .dlg {
   border: 0; border-radius: 16px; padding: 0; color: rgba(255,255,255,.85); background: #1E1E1E;
@@ -2952,6 +3044,7 @@
 
 @media (prefers-reduced-transparency: reduce) {
   [data-look="goldengatedark"] .gg-menu-glass,
+  [data-look="goldengatedark"] .tabs.tabs-side .tabs-side-glass,
   [data-look="goldengatedark"] .rb-pop,
   [data-look="goldengatedark"] .rb-panel,
   [data-look="goldengatedark"] .rb-tabs,
@@ -2960,7 +3053,8 @@
     backdrop-filter: none; -webkit-backdrop-filter: none;
   }
   [data-look="goldengatedark"] .rb-panel { background: var(--gg-glass); }
-  [data-look="goldengatedark"] .gg-menu-glass { background: #2C2C2C; }
+  [data-look="goldengatedark"] .gg-menu-glass,
+  [data-look="goldengatedark"] .tabs.tabs-side .tabs-side-glass { background: #2C2C2C; }
   [data-look="goldengatedark"] :is(.minibar, .toast, .tooltip, .scout-balloon) { background: #2C2C2C; }
 }
 
@@ -3814,6 +3908,27 @@
 }
 [data-look="vscodegg"] .tb-btn.rb-large { height: 75px; }
 
+[data-look="vscodegg"] .tabs.tabs-side .tabs-side-glass {
+  border: 0; border-radius: 12px; padding: 5px;
+  background: var(--gg-menu-fill);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.85),
+    inset 0 6px 5px -4px rgba(255, 255, 255, 0.12),
+    inset 0 -6px 5px -4px rgba(255, 255, 255, 0.1);
+}
+html[data-look="vscodegg"]:is(:has(body.vscode-dark), :has(body.vscode-high-contrast)) .tabs.tabs-side .tabs-side-glass,
+body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] .tabs.tabs-side .tabs-side-glass {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.18),
+    inset 0 6px 5px -4px rgba(255, 255, 255, 0.06),
+    inset 0 -6px 5px -4px rgba(255, 255, 255, 0.04);
+}
+
 /* document window: traffic lights, centred title, the copied open and close motion */
 [data-look="vscodegg"] .dlg {
   border: 0; border-radius: 16px; padding: 0; color: var(--vsc-fg); background: var(--vsc-editor);
@@ -4232,6 +4347,7 @@
 
 @media (prefers-reduced-transparency: reduce) {
   [data-look="vscodegg"] .gg-menu-glass,
+  [data-look="vscodegg"] .tabs.tabs-side .tabs-side-glass,
   [data-look="vscodegg"] .rb-pop,
   [data-look="vscodegg"] .rb-panel,
   [data-look="vscodegg"] .rb-tabs,
@@ -4240,7 +4356,8 @@
     backdrop-filter: none; -webkit-backdrop-filter: none;
   }
   [data-look="vscodegg"] .rb-panel { background: var(--gg-glass); }
-  [data-look="vscodegg"] .gg-menu-glass { background: var(--gg-solid); }
+  [data-look="vscodegg"] .gg-menu-glass,
+  [data-look="vscodegg"] .tabs.tabs-side .tabs-side-glass { background: var(--gg-solid); }
   [data-look="vscodegg"] :is(.minibar, .toast, .tooltip, .scout-balloon) { background: var(--gg-solid-bar); }
 }
 

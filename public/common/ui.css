@@ -570,6 +570,60 @@ html:not([data-look="win7"]):not([data-look="ribbon2010"]):not([data-look="xp"])
 /* modeless windows let the document keep working underneath; the overlay itself never takes clicks */
 .options-tabs .tabs-head { row-gap: 0; }
 .options-tabs .tabs-body { min-height: 300px; }
+/* Tools ▸ Options: the pages listed down the left. The row's type is the ribbon button's
+   (the look's --ui-font and --ui-size, weight 400). The glass looks restyle the shell and
+   the plates in looks.css. Other dialogs keep the top tabs.
+   These beat each look's tab rules, including a margin set with !important. */
+.tabs.tabs-side { display: flex; align-items: stretch; gap: 12px; min-height: 320px; }
+.tabs.tabs-side .tabs-side-glass {
+  flex: 0 0 172px; display: flex; flex-direction: column; width: 172px; max-width: 172px;
+  min-height: 0; max-height: min(70vh, 520px); box-sizing: border-box; padding: 4px;
+  border: 1px solid var(--field-border); border-radius: 0; background: var(--group-bg); box-shadow: none;
+}
+.tabs.tabs-side .tabs-head {
+  flex: 1 1 auto; display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap;
+  gap: 0; width: auto; max-width: none; margin: 0; padding: 0; min-height: 0;
+  max-height: none; overflow: auto; border: 0; border-radius: 0; background: transparent;
+  box-shadow: none; position: static; z-index: auto;
+}
+.tabs.tabs-side .tab,
+.tabs.tabs-side .tab.on,
+.tabs.tabs-side .tab:hover,
+.tabs.tabs-side .tab:hover:not(.on),
+.tabs.tabs-side .tab:hover:not(.on):not(:disabled),
+.tabs.tabs-side .tab:active,
+.tabs.tabs-side .tab:active:not(.on),
+.tabs.tabs-side .tab:active:not(.on):not(:disabled),
+.tabs.tabs-side .tab:focus,
+.tabs.tabs-side .tab.on:hover,
+.tabs.tabs-side .tab.on:focus,
+.tabs.tabs-side .tab.on:active,
+.tabs.tabs-side .tab.on:focus-visible {
+  position: static; top: auto; display: block; width: 100%; min-width: 0; height: auto; min-height: 28px;
+  margin: 0 !important; padding: 5px 8px; border: 0; border-radius: 0; background: transparent;
+  box-shadow: none; color: var(--ink); font-family: var(--ui-font); font-size: var(--ui-size);
+  font-weight: 400; line-height: 1.25; text-align: left; white-space: nowrap; z-index: auto; animation: none;
+}
+.tabs.tabs-side .tab:hover:not(.on),
+.tabs.tabs-side .tab:hover:not(.on):not(:disabled),
+.tabs.tabs-side .tab:active:not(.on),
+.tabs.tabs-side .tab:active:not(.on):not(:disabled) {
+  background: var(--surface); border: 0; box-shadow: none; color: var(--ink);
+}
+.tabs.tabs-side .tab.on,
+.tabs.tabs-side .tab.on:hover,
+.tabs.tabs-side .tab.on:focus,
+.tabs.tabs-side .tab.on:active,
+.tabs.tabs-side .tab.on:focus-visible {
+  background: var(--surface); border: 0; box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink);
+}
+.tabs.tabs-side .tab::before,
+.tabs.tabs-side .tab::after { content: none; }
+.tabs.tabs-side .tabs-body {
+  flex: 1 1 auto; min-width: 0; margin: 0; padding: 0 2px 0 0; border: 0; border-radius: 0;
+  background: transparent; box-shadow: none; min-height: 300px; max-height: min(70vh, 520px);
+  overflow: auto; position: static; z-index: auto;
+}
 .cpk { display: inline-flex; align-items: center; gap: 4px; height: 21px; min-width: 120px; padding: 0 4px; border: 1px solid var(--field-border); background: var(--surface); cursor: default; }
 .cpk-sw { width: 26px; height: 11px; border: 1px solid var(--swatch-line); flex: none; background: var(--surface); }
 .cpk-sw.none { background: repeating-linear-gradient(45deg, #fff 0 3px, #ddd 3px 6px); }
