@@ -458,7 +458,55 @@
       return E.sel;
     });
   }
+  function renameStyle(id) {
+    const d = doc();
+    const cur = d.styles[id];
+    if (!cur) return;
+    const shown = D.styleDisplayName(cur);
+    ui.prompt('New name:', shown, 'Rename Style').then((nm) => {
+      if (nm == null) return;
+      const name = nm.trim();
+      if (!name) { ui.msg('Please enter a name for the style.', { icon: 'warn' }); return; }
+      if (name === cur.name || name === shown) return;
+      const exists = D.findStyleByName(d, name);
+      if (exists && exists.id !== id) { ui.msg(L.t('A style named {0} already exists.', name), { icon: 'warn' }); return; }
+      E.edit(L.N('Rename Style'), () => {
+        D.touchKey(d, 'styles');
+        const s = d.styles[id];
+        if (s) s.name = name;
+        D.stylesChanged();
+        return E.sel;
+      });
+    });
+  }
+  function removeFromGallery(id) {
+    const d = doc();
+    if (!d.styles[id]) return;
+    E.edit(L.N('Remove from Style Gallery'), () => {
+      D.touchKey(d, 'styles');
+      const s = d.styles[id];
+      if (s) s.q = false;
+      D.stylesChanged();
+      return E.sel;
+    });
+  }
+  /* the ribbon gallery's menu (Office 365). The task pane keeps styleMenu. */
+  function galleryMenu(id, at, depth) {
+    const d = doc();
+    const s = d.styles[id];
+    if (!s) return;
+    const name = D.styleDisplayName(s);
+    ui.openMenu([
+      { label: L.t('&Update {0} to Match Selection', name), raw: true, enabled: () => !!E.sel, run: () => updateStyleFromSel(id) },
+      { label: '&Modify...', run: () => L.dlg.style(id) },
+      { label: L.t('&Select All {0} Instance(s)', countUses(id)), enabled: () => countUses(id) > 0, run: () => selectAllOfStyle(id) },
+      '-',
+      { label: '&Rename...', run: () => renameStyle(id) },
+      { label: '&Remove from Style Gallery', run: () => removeFromGallery(id) },
+    ], at, depth ? { depth } : undefined);
+  }
   P.styleMenu = styleMenu;
+  P.galleryMenu = galleryMenu;
   /* ---------- Reveal Formatting ---------- */
   TP.register({
     id: 'reveal', title: 'Reveal Formatting',

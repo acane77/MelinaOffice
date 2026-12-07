@@ -20,6 +20,7 @@ const EXCEPTIONS = {
     gettingStarted: 'Help (F1)',
     keyboardHelp: 'Help (F1)',
     newDrawing: 'the same as Insert ▸ Shapes',
+    revealFormatting: 'Shift+F1 and Format; the style gallery does not show it',
     showAssistant: 'not in Office 2016; Search commands finds it',
   },
   matheuse: {
@@ -72,7 +73,7 @@ ui.closeMenus();
 menuCmds(s.file(), new Set()).forEach((id) => add(id, 'file'));
 for (const t of tabs) {
   L.ribbonUI.select(t.id);
-  for (const b of document.querySelectorAll('.rb-panel .tb-btn')) if (!b.querySelector('svg')) noIcon.push(t.id + ':' + (b.dataset.cmd || b.textContent));
+  for (const b of document.querySelectorAll('.rb-panel .tb-btn')) if (!b.dataset.style && !b.querySelector('svg')) noIcon.push(t.id + ':' + (b.dataset.cmd || b.textContent));
 }
 L.ribbonUI.select(s.tabs[0].id);
 const badIcons = Object.entries(s.icons || {}).filter(([, v]) => !L.icons.raw[v]).map(([k, v]) => k + '→' + v);

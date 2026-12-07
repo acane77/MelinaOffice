@@ -4,7 +4,12 @@ A Word 2003–style word processor written in plain HTML and vanilla JavaScript 
 libraries). It reads and writes Office Open XML (`.docx`, `.docm`, `.dotx`, `.dotm`) files.
 In a ribbon look (Golden Gate, the default, or Ribbon 2010; Help ▸ Theme, or Tools ▸ Options ▸ General ▸ Theme) a
 ribbon with Word 2016's tabs (Home, Insert, Design, Layout, References, Mailings, Review, View and
-the tool tabs) takes the place of the menus and toolbars.
+the tool tabs) takes the place of the menus and toolbars. Home's Styles group is a gallery of the document's quick
+styles. A sample is drawn in the style, and the style's name is under it. The arrow opens the rest in the colour
+menu, with Clear Formatting along the bottom.
+Right-click a style to update it from the selection, modify it, select every instance, rename it or take it out of
+the gallery. The arrow by the group's name still opens Styles and Formatting. Reveal Formatting stays on the Format
+menu and on Shift+F1.
 
 ## Using it
 
