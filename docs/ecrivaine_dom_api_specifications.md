@@ -368,7 +368,7 @@ Properties Ecrivaine stores on a run. Assignment formats the anchor.
 |---|---|---|---|
 | Execute | `Execute(FindText, MatchCase, MatchWholeWord, MatchWildcards, MatchSoundsLike, MatchAllWordForms, Forward, Wrap, Format, ReplaceWith, Replace, MatchKashida, MatchDiacritics, MatchAlefHamza, MatchControl)` | Implemented | `MatchKashida`, `MatchDiacritics`, `MatchAlefHamza`, and `MatchControl` are G-ENGINE (no such match). `Forward` False searches upward. `Wrap` uses `wdFindStop` and `wdFindContinue`. `wdFindAsk` is G-HOST (no prompt). `Replace` is `wdReplaceNone`, `wdReplaceOne`, or `wdReplaceAll`. |
 | Found | Property, read | Implemented | |
-| Text, MatchCase, MatchWholeWord, MatchWildcards, MatchSoundsLike, MatchAllWordForms, Forward, Wrap, Format, Replacement | Properties | Implemented | Setting them and then calling `Execute` with no arguments uses those properties. |
+| Text, MatchCase, MatchWholeWord, MatchWildcards, MatchSoundsLike, MatchAllWordForms, MatchFuzzy, Forward, Wrap, Format, Replacement | Properties | Implemented | Setting them and then calling `Execute` with no arguments uses those properties. `MatchFuzzy` searches with the Japanese Find equivalences from Tools ▸ Options. |
 | Replacement.Text | Property | Implemented | |
 | Replacement.Font, Replacement.ParagraphFormat | | Not implemented | G-ENGINE. Replace-with formatting is only the format criteria `js/find.js` already applies, not a full Font object on Replacement. |
 | ClearFormatting | `ClearFormatting()` | Implemented | |

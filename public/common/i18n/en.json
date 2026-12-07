@@ -1855,6 +1855,11 @@
    "ecrivaine/js/dialogs3.js:563"
   ]
  },
+ "&Ignore": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
+  ]
+ },
  "&Ignore Once": {
   "where": [
    "common/dialogs.js:250",
@@ -2965,6 +2970,11 @@
  "&Protection": {
   "where": [
    "matheuse/js/app.js:529"
+  ]
+ },
+ "&Punctuation characters": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
   ]
  },
  "&Pure Black and White": {
@@ -19182,6 +19192,11 @@
    "matheuse/js/csv.js:315"
   ]
  },
+ "Japanese Find": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
+  ]
+ },
  "JavaScript": {
   "where": [
    "ecrivaine/js/dom-console.js:695",
@@ -20823,9 +20838,69 @@
    "oratrice/js/dialogs.js:808"
   ]
  },
+ "Match &ba/va ha/fa": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
+  ]
+ },
  "Match &case": {
   "where": [
    "matheuse/js/dialogs.js:474"
+  ]
+ },
+ "Match &di/ji, du/zu": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
+  ]
+ },
+ "Match &full/half width form": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
+  ]
+ },
+ "Match &hiragana/katakana": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
+  ]
+ },
+ "Match &hyu/iyu, byu/vyu": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
+  ]
+ },
+ "Match &minus/dash/cho-on": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
+  ]
+ },
+ "Match &old kana forms": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
+  ]
+ },
+ "Match &se/she, ze/je": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
+  ]
+ },
+ "Match &tsi/thi/chi, dhi/zi": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
+  ]
+ },
+ "Match &variant-form kanji (itaiji)": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
+  ]
+ },
+ "Match 'repeat character' mar&ks": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
+  ]
+ },
+ "Match a/&iya after \"i\" or \"e\" sounds (piano/piyano)": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
   ]
  },
  "Match case, whole word, wildcards, sounds-like, all word forms, forward, wrap, format and replace. Kashida, diacritics, alef hamza and control matching fail. wdFindAsk fails. Replace is wdReplaceNone, wdReplaceOne or wdReplaceAll.": {
@@ -20833,9 +20908,24 @@
    "ecrivaine/js/vb-dom-ref.js:341"
   ]
  },
+ "Match contractions (&yo-on, sokuon)": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
+  ]
+ },
  "Match entire cell c&ontents": {
   "where": [
    "matheuse/js/dialogs.js:474"
+  ]
+ },
+ "Match ki/k&u (tekisuto/tekusuto)": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
+  ]
+ },
+ "Match short and long &vowels": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
   ]
  },
  "Math & Trig": {
@@ -28633,6 +28723,11 @@
    "ecrivaine/js/dialogs3.js:594"
   ]
  },
+ "S&pace characters": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
+  ]
+ },
  "S&pecial Characters": {
   "where": [
    "common/dialogs.js:102"
@@ -29687,7 +29782,7 @@
    "ecrivaine/js/vb-dom-ref.js:157"
   ]
  },
- "Set them, then call Execute with no arguments.": {
+ "Set them, then call Execute with no arguments. MatchFuzzy uses the Japanese Find equivalences.": {
   "where": [
    "ecrivaine/js/vb-dom-ref.js:343"
   ]
@@ -31187,6 +31282,12 @@
  "Sounds li&ke (English)": {
   "where": [
    "ecrivaine/js/find.js:310"
+  ]
+ },
+ "Sounds like (&Japanese)": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606",
+   "ecrivaine/js/find.js:367"
   ]
  },
  "Source": {
@@ -33018,7 +33119,7 @@
    "matheuse/js/vb-dom-ref.js:177"
   ]
  },
- "Text, MatchCase, MatchWholeWord, MatchWildcards, MatchSoundsLike, MatchAllWordForms, Forward, Wrap, Format, Replacement": {
+ "Text, MatchCase, MatchWholeWord, MatchWildcards, MatchSoundsLike, MatchAllWordForms, MatchFuzzy, Forward, Wrap, Format, Replacement": {
   "where": [
    "ecrivaine/js/vb-dom-ref.js:343"
   ]
@@ -36068,6 +36169,11 @@
    "common/geometry.js:21"
   ]
  },
+ "Treat as E&qual": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
+  ]
+ },
  "Treat consecutive delimiters as &one": {
   "where": [
    "matheuse/js/csv.js:335",
@@ -36816,6 +36922,11 @@
  "Use wildcar&ds": {
   "where": [
    "ecrivaine/js/find.js:310"
+  ]
+ },
+ "Used by Find and Replace, file search and Mark All while Sounds like (Japanese) is on.": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
   ]
  },
  "Used in This Presentation": {
