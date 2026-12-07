@@ -20848,6 +20848,11 @@
    "matheuse/js/dialogs.js:474"
   ]
  },
+ "Match &case|Japanese Find": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:606"
+  ]
+ },
  "Match &di/ji, du/zu": {
   "where": [
    "ecrivaine/js/dialogs3.js:606"
