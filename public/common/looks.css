@@ -1796,6 +1796,10 @@
 [data-look="goldengate"] .dlg.dlg-sidebar {
   background: rgba(217, 217, 217, 0.73);
   -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  /* Ribbon 2010 blurs this same window with ordinary corners. A superellipse builds a
+     second blur layer, which iOS Safari scales from the screen corner, so it slides
+     as the window moves and only covers the sidebar at the top left. */
+  corner-shape: round;
 }
 [data-look="goldengate"] .dlg.dlg-sidebar > .dlg-title {
   position: absolute; z-index: 3; top: 0; left: 0; width: 196px; height: 36px; box-sizing: border-box;
@@ -2805,6 +2809,7 @@
 [data-look="goldengatedark"] .dlg.dlg-sidebar {
   background: rgba(44, 44, 46, 0.80);
   -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  corner-shape: round;
 }
 [data-look="goldengatedark"] .dlg.dlg-sidebar > .dlg-title {
   position: absolute; z-index: 3; top: 0; left: 0; width: 196px; height: 36px; box-sizing: border-box;
@@ -4140,6 +4145,7 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] .tabs.tabs-s
 [data-look="vscodegg"] .dlg.dlg-sidebar {
   background: var(--gg-menu-fill);
   -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  corner-shape: round;
 }
 [data-look="vscodegg"] .dlg.dlg-sidebar > .dlg-title {
   position: absolute; z-index: 3; top: 0; left: 0; width: 196px; height: 36px; box-sizing: border-box;
