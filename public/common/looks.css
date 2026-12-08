@@ -460,6 +460,19 @@
 [data-look="win7"] .dlg-body, [data-look="win7"] .dlg-foot { position: relative; z-index: 1; margin-left: 6px; margin-right: 6px; background: #f0f0f0; border-left: 1px solid #000000b3; border-right: 1px solid #000000b3; }
 [data-look="win7"] .dlg-body { margin-top: 0; border-top: 1px solid #000000b3; box-shadow: 0 -1px 0 #fff9; }
 [data-look="win7"] .dlg-foot { margin-bottom: 4px; border-bottom: 1px solid #000000b3; box-shadow: 0 1px 0 #fff9; }
+/* narrow Options: the page button sits beside the window name. The close button stays at the right. */
+:is([data-look="classic"], [data-look="xp"], [data-look="win7"]) .dlg.dlg-sidebar.dlg-side-narrow > .dlg-title > .dlg-ttl {
+  flex: none; width: auto; min-width: 0;
+}
+:is([data-look="classic"], [data-look="xp"], [data-look="win7"]) .dlg.dlg-sidebar.dlg-side-narrow > .dlg-title > .dlg-side-bar {
+  order: 1; flex: 0 1 auto; align-self: center; margin: 0; padding: 0 2px; min-width: 0;
+}
+:is([data-look="classic"], [data-look="xp"], [data-look="win7"]) .dlg.dlg-sidebar.dlg-side-narrow > .dlg-title > .dlg-x {
+  order: 2; flex: none;
+}
+:is([data-look="classic"], [data-look="xp"], [data-look="win7"]) .dlg.dlg-sidebar.dlg-side-narrow > .dlg-title > .dlg-x:first-of-type {
+  margin-left: auto;
+}
 /* inactive window, from .references/paint/xp.css: softer frame, less blur, glass tint almost gone, close button is only the glyph */
 [data-look="win7"] .dlg.inactive { backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); border-color: #0f0f0f69; box-shadow: 0 0 5px 0 #000000b3, inset 0 0 0 1px #fffa; }
 [data-look="win7"] .dlg.inactive::before { opacity: .1; }
@@ -3332,6 +3345,12 @@
 /* the frame is drawn above the title and the body, which otherwise cover the left and right edges */
 [data-look="xp"] .dlg::after, [data-look="xp"] dialog::after { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit; box-shadow: var(--xp-frame); }
 [data-look="xp"] .dlg-title, [data-look="xp"] dialog .dt { box-sizing: content-box; height: 21px; margin: 0; padding: 3px 5px 3px 3px; background: var(--xp-title); border-top: 1px solid #0831d9; border-left: 1px solid #0831d9; border-right: 1px solid #001ea0; border-bottom: 0; border-top-left-radius: 8px; border-top-right-radius: 7px; color: #fff; font: bold 11px/13.75px "Microsoft Yahei UI", "Segoe UI", system-ui, var(--ui-cjk, sans-serif); text-shadow: 1px 1px #0f1089; }
+[data-look="xp"] .dlg.dlg-sidebar.dlg-side-narrow .dlg-side-pick { color: #fff; text-shadow: 1px 1px #0f1089; }
+[data-look="xp"] .dlg.dlg-sidebar.dlg-side-narrow .dlg-side-pick .dd-arrow { border-top-color: #fff; }
+[data-look="xp"] .dlg.dlg-sidebar.dlg-side-narrow .dlg-side-pick:hover,
+[data-look="xp"] .dlg.dlg-sidebar.dlg-side-narrow .dlg-side-pick:active { color: #000; text-shadow: none; }
+[data-look="xp"] .dlg.dlg-sidebar.dlg-side-narrow .dlg-side-pick:hover .dd-arrow,
+[data-look="xp"] .dlg.dlg-sidebar.dlg-side-narrow .dlg-side-pick:active .dd-arrow { border-top-color: #000; }
 [data-look="xp"] .dlg-body, [data-look="xp"] .dlg-foot, [data-look="xp"] dialog .db { background: #ece9d8; }
 [data-look="xp"] .dlg.inactive { box-shadow: var(--xp-frame-off); }
 [data-look="xp"] .dlg.inactive::after { box-shadow: var(--xp-frame-off); }
