@@ -157,7 +157,15 @@ test('Ribbon Golden Gate copies its window motion and leaves Ribbon 2010 alone',
   assert.match(looks, /:is\(\[data-look="goldengate"\], \[data-look="goldengatedark"\], \[data-look="vscodegg"\]\) \.taskpane \.tp-head \{[^}]*height: 35px[^}]*border-radius: 17px[^}]*background: var\(--gg-glass\)[^}]*box-shadow: var\(--gg-glass-edge\)/);
   assert.match(looks, /:is\(\[data-look="goldengate"\], \[data-look="goldengatedark"\], \[data-look="vscodegg"\]\) \.taskpane \.tp-head :is\(\.tp-nav, \.tp-title\) \{[^}]*height: 22px[^}]*border-radius: 12px/);
   assert.match(looks, /:is\(\[data-look="goldengate"\], \[data-look="goldengatedark"\], \[data-look="vscodegg"\]\) :is\(\.leftpane, \.docmap\) \{[^}]*background: var\(--gg-panel\)[^}]*backdrop-filter: blur\(5px\)[^}]*border-radius: 17px[^}]*box-shadow: var\(--gg-glass-edge\)/);
-  assert.match(looks, /:is\(\[data-look="goldengate"\], \[data-look="goldengatedark"\], \[data-look="vscodegg"\]\) \.leftpane \.lp-tabs \{[^}]*min-height: 35px[^}]*border-radius: 17px[^}]*background: var\(--gg-glass\)/);
+  assert.match(looks, /:is\(\[data-look="goldengate"\], \[data-look="goldengatedark"\], \[data-look="vscodegg"\]\) \.leftpane \.lp-tabs \{[^}]*min-height: 35px[^}]*border-radius: 17px[^}]*background: var\(--gg-tab-glass\)[^}]*backdrop-filter: saturate\(180%\) blur\(30px\)[^}]*box-shadow: var\(--gg-tab-edge\)/);
+  assert.match(looks, /\[data-look="goldengate"\] \.rb-qat \{[^}]*background: var\(--gg-tab-glass\)[^}]*backdrop-filter: saturate\(180%\) blur\(30px\)[^}]*box-shadow: var\(--gg-tab-edge\)/);
+  assert.match(looks, /\[data-look="goldengate"\] \.rb-qat\.rb-search \{[^}]*background: var\(--gg-tab-glass\)[^}]*backdrop-filter: saturate\(180%\) blur\(30px\)/);
+  assert.match(looks, /\[data-look="goldengate"\] \.rb-tabs \{[^}]*background: var\(--gg-tab-glass\)[^}]*backdrop-filter: saturate\(180%\) blur\(30px\)/);
+  assert.match(looks, /\[data-look="goldengate"\] \.tabs:not\(\.tabs-side\) > \.tabs-head \{[^}]*background: var\(--gg-tab-glass\)[^}]*backdrop-filter: saturate\(180%\) blur\(30px\)/);
+  assert.match(looks, /--gg-tab-glass: rgba\(242, 242, 242, 0\.55\)/);
+  assert.match(looks, /--gg-tab-glass: rgba\(153, 153, 153, 0\.17\)/);
+  assert.match(looks, /--gg-tab-solid: #1c1c1e/);
+  assert.match(looks, /\[data-look="goldengate"\] :is\(\.rb-tabs, \.rb-qat, \.tabs:not\(\.tabs-side\) > \.tabs-head\) \{[^}]*background: var\(--gg-tab-solid\)/);
   assert.match(looks, /:is\(\[data-look="goldengate"\], \[data-look="goldengatedark"\], \[data-look="vscodegg"\]\) \.leftpane \.lp-tab\.on,\s*:is\(\[data-look="goldengate"\], \[data-look="goldengatedark"\], \[data-look="vscodegg"\]\) \.leftpane \.lp-tab\.on:hover \{[^}]*background: var\(--gg-on\)/);
   assert.match(looks, /\[data-look="goldengate"\] \{[^}]*--menu-hot: var\(--gg-hover\)/);
   assert.match(looks, /\[data-look="goldengatedark"\] \{[^}]*--menu-hot: var\(--gg-hover\)/);

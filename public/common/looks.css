@@ -1572,6 +1572,11 @@
   --gg-glass: linear-gradient(#f7f7f7 0%, #f1f1f1 33%, #fff 100%);
   --gg-panel: linear-gradient(#f7f7f788 0%, #f1f1f188 33%, #fff8 100%);
   --gg-glass-edge: 0 0 0 0.5px rgba(0,0,0,.28), inset 0 1px 0 #fff, inset 0 -1px 0 rgba(255,255,255,.95), 0 8px 15px rgba(0,0,0,.04);
+  /* Puppertino tab bar, small glass (.references/Puppertino/dist/css/tabs.css .p-tab-bar and materials.css, MIT).
+     Ribbon tabs, dialog tabs, the Quick Access Toolbar and Search. The task pane title keeps --gg-glass. */
+  --gg-tab-glass: rgba(242, 242, 242, 0.55);
+  --gg-tab-solid: #f7f7f7;
+  --gg-tab-edge: 0 0 0 0.5px rgba(0, 0, 0, 0.12), -1px 0 0 -0.25px rgba(0, 0, 0, 0.22), 1px 0 0 -0.25px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -1px 0 rgba(255, 255, 255, 0.7), inset 0 6px 6px -6px rgba(255, 255, 255, 0.3), inset 0 -12px 10px -6px rgba(255, 255, 255, 0.4), 0 8px 15px rgba(0, 0, 0, 0.02);
   --gg-accent: #0088ff;
   --gg-menu: #0069f9;
   --gg-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M3.1 8.3 6.4 11.7 13 4.2'/%3E%3C/svg%3E");
@@ -1595,16 +1600,16 @@
 }
 [data-look="goldengate"] .rb-qat {
   justify-self: right; align-self: center; height: 35px; margin: 0; padding: 0 5px; border: 0; border-radius: 17px;
-  background: var(--gg-glass); box-shadow: var(--gg-glass-edge);
+  background: var(--gg-tab-glass); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: var(--gg-tab-edge);
 }
 [data-look="goldengate"] .rb-tabs {
   justify-self: center; align-self: center; align-items: center; flex: none; gap: 0; height: 35px; padding: 0px 5px;
-  max-width: 100%; overflow-x: auto; border-radius: 17px; background: var(--gg-glass); box-shadow: var(--gg-glass-edge);
+  max-width: 100%; overflow-x: auto; border-radius: 17px; background: var(--gg-tab-glass); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: var(--gg-tab-edge);
 }
 [data-look="goldengate"] .rb-ctx { margin: 0; background: transparent; border: 0; }
 [data-look="goldengate"] .rb-qat.rb-search {
   justify-self: end; height: 35px; margin: 0; padding: 0 4px; border: 0; border-radius: 17px;
-  background: var(--gg-glass); box-shadow: var(--gg-glass-edge); color: rgba(0,0,0,.85);
+  background: var(--gg-tab-glass); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: var(--gg-tab-edge); color: rgba(0,0,0,.85);
 }
 [data-look="goldengate"] .rb-search .cmd-search { margin: 0; }
 [data-look="goldengate"] .rb-search:not(.is-open) { width: 35px; padding: 0; justify-content: center; }
@@ -1688,7 +1693,7 @@
 }
 /* the plates are the ribbon's: a gray hover, the selected plate, and the pressed plate.
    Selected stays that plate, including while the pointer is on it. */
-:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tabs-head { gap: 2px; }
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tabs-head { gap: 2px; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab,
 :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab.on,
 :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .tabs.tabs-side .tab:hover,
@@ -1719,7 +1724,7 @@
 /* Finder column on a sidebar window: the same plates, inset from the glass edge. */
 :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab::before,
 :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab::after { content: none; }
-:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tabs-head { gap: 2px; }
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tabs-head { gap: 2px; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab,
 :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab.on,
 :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg-sidebar .tab:hover,
@@ -1871,9 +1876,9 @@
 [data-look="goldengate"] dialog form button:focus { animation: none; outline: none; box-shadow: 0 0 0 3.5px rgba(0,136,255,.5); }
 [data-look="goldengate"] .dlg.inactive .btn.primary:not(:disabled) { background: rgba(0,0,0,.08); color: rgba(0,0,0,.85); box-shadow: none; }
 
-[data-look="goldengate"] .tabs-head {
+[data-look="goldengate"] .tabs:not(.tabs-side) > .tabs-head {
   display: flex; align-items: center; gap: 0; margin: 0 auto 8px; padding: 0 5px; width: max-content; max-width: 100%;
-  min-height: 35px; border-radius: 17px; background: var(--gg-glass); box-shadow: var(--gg-glass-edge);
+  min-height: 35px; border-radius: 17px; background: var(--gg-tab-glass); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: var(--gg-tab-edge);
   padding-top: 3px; padding-bottom: 3px;
 }
 [data-look="goldengate"] .tab,
@@ -2206,6 +2211,9 @@
   [data-look="goldengate"] .rb-qat,
   [data-look="goldengate"] .dlg-title {
     backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+  [data-look="goldengate"] :is(.rb-tabs, .rb-qat, .tabs:not(.tabs-side) > .tabs-head) {
+    -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--gg-tab-solid);
   }
   [data-look="goldengate"] .rb-panel { background: var(--gg-glass); }
   [data-look="goldengate"] .gg-menu-glass,
@@ -2648,6 +2656,10 @@
   --gg-glass: linear-gradient(#3A3A3C 0%, #323234 33%, #2C2C2E 100%);
   --gg-panel: linear-gradient(#3A3A3C88 0%, #32323488 33%, #2C2C2E88 100%);
   --gg-glass-edge: 0 0 0 0.5px rgba(255,255,255,.20), inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.08), 0 8px 15px rgba(0,0,0,.35);
+  /* Puppertino tab bar, small glass, dark (.references/Puppertino/dist/css/tabs.css .p-tab-bar and materials.css, MIT). */
+  --gg-tab-glass: rgba(153, 153, 153, 0.17);
+  --gg-tab-solid: #1c1c1e;
+  --gg-tab-edge: 0 0 0 0.5px rgba(0, 0, 0, 0.8), -1px 0 0 -0.25px rgba(0, 0, 0, 0.3), 1px 0 0 -0.25px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(255, 255, 255, 0.2), inset 0 6px 6px -6px rgba(255, 255, 255, 0.05), inset 0 -12px 10px -6px rgba(255, 255, 255, 0.06), 0 8px 15px rgba(0, 0, 0, 0.04);
   --gg-accent: #0091FF;
   --gg-menu: #0091FF;
   --gg-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M3.1 8.3 6.4 11.7 13 4.2'/%3E%3C/svg%3E");
@@ -2671,16 +2683,16 @@
 }
 [data-look="goldengatedark"] .rb-qat {
   justify-self: right; align-self: center; height: 35px; margin: 0; padding: 0 5px; border: 0; border-radius: 17px;
-  background: var(--gg-glass); box-shadow: var(--gg-glass-edge);
+  background: var(--gg-tab-glass); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: var(--gg-tab-edge);
 }
 [data-look="goldengatedark"] .rb-tabs {
   justify-self: center; align-self: center; align-items: center; flex: none; gap: 0; height: 35px; padding: 0px 5px;
-  max-width: 100%; overflow-x: auto; border-radius: 17px; background: var(--gg-glass); box-shadow: var(--gg-glass-edge);
+  max-width: 100%; overflow-x: auto; border-radius: 17px; background: var(--gg-tab-glass); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: var(--gg-tab-edge);
 }
 [data-look="goldengatedark"] .rb-ctx { margin: 0; background: transparent; border: 0; }
 [data-look="goldengatedark"] .rb-qat.rb-search {
   justify-self: end; height: 35px; margin: 0; padding: 0 4px; border: 0; border-radius: 17px;
-  background: var(--gg-glass); box-shadow: var(--gg-glass-edge); color: rgba(255,255,255,.85);
+  background: var(--gg-tab-glass); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: var(--gg-tab-edge); color: rgba(255,255,255,.85);
 }
 [data-look="goldengatedark"] .rb-search .cmd-search { margin: 0; }
 [data-look="goldengatedark"] .rb-search:not(.is-open) { width: 35px; padding: 0; justify-content: center; }
@@ -2878,9 +2890,9 @@
 [data-look="goldengatedark"] dialog form button:focus { animation: none; outline: none; box-shadow: 0 0 0 3.5px rgba(0,145,255,.5); }
 [data-look="goldengatedark"] .dlg.inactive .btn.primary:not(:disabled) { background: rgba(255,255,255,.08); color: rgba(255,255,255,.85); box-shadow: none; }
 
-[data-look="goldengatedark"] .tabs-head {
+[data-look="goldengatedark"] .tabs:not(.tabs-side) > .tabs-head {
   display: flex; align-items: center; gap: 0; margin: 0 auto 8px; padding: 0 5px; width: max-content; max-width: 100%;
-  min-height: 35px; border-radius: 17px; background: var(--gg-glass); box-shadow: var(--gg-glass-edge);
+  min-height: 35px; border-radius: 17px; background: var(--gg-tab-glass); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: var(--gg-tab-edge);
   padding-top: 3px; padding-bottom: 3px;
 }
 [data-look="goldengatedark"] .tab,
@@ -3213,6 +3225,9 @@
   [data-look="goldengatedark"] .rb-qat,
   [data-look="goldengatedark"] .dlg-title {
     backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+  [data-look="goldengatedark"] :is(.rb-tabs, .rb-qat, .tabs:not(.tabs-side) > .tabs-head) {
+    -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--gg-tab-solid);
   }
   [data-look="goldengatedark"] .rb-panel { background: var(--gg-glass); }
   [data-look="goldengatedark"] .gg-menu-glass,
@@ -3960,6 +3975,10 @@
   --gg-glass: linear-gradient(#f7f7f7 0%, #f1f1f1 33%, #fff 100%);
   --gg-panel: linear-gradient(#f7f7f788 0%, #f1f1f188 33%, #fff8 100%);
   --gg-glass-edge: 0 0 0 0.5px rgba(0,0,0,.28), inset 0 1px 0 #fff, inset 0 -1px 0 rgba(255,255,255,.95), 0 8px 15px rgba(0,0,0,.04);
+  /* Puppertino tab bar, small glass (.references/Puppertino/dist/css/tabs.css .p-tab-bar and materials.css, MIT). */
+  --gg-tab-glass: rgba(242, 242, 242, 0.55);
+  --gg-tab-solid: #f7f7f7;
+  --gg-tab-edge: 0 0 0 0.5px rgba(0, 0, 0, 0.12), -1px 0 0 -0.25px rgba(0, 0, 0, 0.22), 1px 0 0 -0.25px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -1px 0 rgba(255, 255, 255, 0.7), inset 0 6px 6px -6px rgba(255, 255, 255, 0.3), inset 0 -12px 10px -6px rgba(255, 255, 255, 0.4), 0 8px 15px rgba(0, 0, 0, 0.02);
   --gg-window-shadow: 0 18px 54px rgba(0,0,0,.3), 0 0 0 1px rgba(0,0,0,.08);
   --gg-window-shadow-quiet: 0 7px 21px rgba(0,0,0,.2), 0 0 0 1px rgba(0,0,0,.06);
   --gg-tool-shadow: 0 5px 20px rgba(0,0,0,.3), 0 0 0 1px rgba(0,0,0,.08);
@@ -3998,16 +4017,16 @@
 }
 [data-look="vscodegg"] .rb-qat {
   justify-self: right; align-self: center; height: 35px; margin: 0; padding: 0 5px; border: 0; border-radius: 17px;
-  background: var(--gg-glass); box-shadow: var(--gg-glass-edge);
+  background: var(--gg-tab-glass); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: var(--gg-tab-edge);
 }
 [data-look="vscodegg"] .rb-tabs {
   justify-self: center; align-self: center; align-items: center; flex: none; gap: 0; height: 35px; padding: 0px 5px;
-  max-width: 100%; overflow-x: auto; border-radius: 17px; background: var(--gg-glass); box-shadow: var(--gg-glass-edge);
+  max-width: 100%; overflow-x: auto; border-radius: 17px; background: var(--gg-tab-glass); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: var(--gg-tab-edge);
 }
 [data-look="vscodegg"] .rb-ctx { margin: 0; background: transparent; border: 0; }
 [data-look="vscodegg"] .rb-qat.rb-search {
   justify-self: end; height: 35px; margin: 0; padding: 0 4px; border: 0; border-radius: 17px;
-  background: var(--gg-glass); box-shadow: var(--gg-glass-edge); color: var(--vsc-bar-fg);
+  background: var(--gg-tab-glass); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: var(--gg-tab-edge); color: var(--vsc-bar-fg);
 }
 [data-look="vscodegg"] .rb-search .cmd-search { margin: 0; }
 [data-look="vscodegg"] .rb-search:not(.is-open) { width: 35px; padding: 0; justify-content: center; }
@@ -4247,9 +4266,9 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] .tabs.tabs-s
 [data-look="vscodegg"] dialog form button:focus { animation: none; outline: none; box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--vsc-accent) 50%, transparent); }
 [data-look="vscodegg"] .dlg.inactive .btn.primary:not(:disabled) { background: var(--gg-plate); color: var(--vsc-fg); box-shadow: none; }
 
-[data-look="vscodegg"] .tabs-head {
+[data-look="vscodegg"] .tabs:not(.tabs-side) > .tabs-head {
   display: flex; align-items: center; gap: 0; margin: 0 auto 8px; padding: 0 5px; width: max-content; max-width: 100%;
-  min-height: 35px; border-radius: 17px; background: var(--gg-glass); box-shadow: var(--gg-glass-edge);
+  min-height: 35px; border-radius: 17px; background: var(--gg-tab-glass); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: var(--gg-tab-edge);
   padding-top: 3px; padding-bottom: 3px;
 }
 [data-look="vscodegg"] .tab,
@@ -4577,6 +4596,9 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] .tabs.tabs-s
   [data-look="vscodegg"] .dlg-title {
     backdrop-filter: none; -webkit-backdrop-filter: none;
   }
+  [data-look="vscodegg"] :is(.rb-tabs, .rb-qat, .tabs:not(.tabs-side) > .tabs-head) {
+    -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--gg-tab-solid);
+  }
   [data-look="vscodegg"] .rb-panel { background: var(--gg-glass); }
   [data-look="vscodegg"] .gg-menu-glass,
   [data-look="vscodegg"] .tabs.tabs-side .tabs-side-glass,
@@ -4605,6 +4627,10 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] {
   --gg-glass: linear-gradient(#3A3A3C 0%, #323234 33%, #2C2C2E 100%);
   --gg-panel: linear-gradient(#3A3A3C88 0%, #32323488 33%, #2C2C2E88 100%);
   --gg-glass-edge: 0 0 0 0.5px rgba(255,255,255,.20), inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.08), 0 8px 15px rgba(0,0,0,.35);
+  /* Puppertino tab bar, small glass, dark (.references/Puppertino/dist/css/tabs.css .p-tab-bar and materials.css, MIT). */
+  --gg-tab-glass: rgba(153, 153, 153, 0.17);
+  --gg-tab-solid: #1c1c1e;
+  --gg-tab-edge: 0 0 0 0.5px rgba(0, 0, 0, 0.8), -1px 0 0 -0.25px rgba(0, 0, 0, 0.3), 1px 0 0 -0.25px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(255, 255, 255, 0.2), inset 0 6px 6px -6px rgba(255, 255, 255, 0.05), inset 0 -12px 10px -6px rgba(255, 255, 255, 0.06), 0 8px 15px rgba(0, 0, 0, 0.04);
   --gg-window-shadow: 0 18px 54px rgba(0,0,0,.57), inset 0 0 0 1px rgba(255,255,255,.20);
   --gg-window-shadow-quiet: 0 7px 21px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.12);
   --gg-tool-shadow: 0 5px 20px rgba(0,0,0,.57), inset 0 0 0 1px rgba(255,255,255,.20);
@@ -4692,8 +4718,8 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] {
   :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .rb-groups { margin: 0; }
 }
 
-/* Golden Gate task pane: the same glass as the ribbon panel. The title bar is the Save
-   toolbar (the Quick Access capsule): the same fill, edge and toolbar buttons. */
+/* Golden Gate task pane: the same glass as the ribbon panel. The title bar keeps the toolbar
+   material (--gg-glass). The Quick Access capsule uses the tab-bar glass. */
 :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .taskpane {
   background: var(--gg-panel);
   -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
@@ -4735,7 +4761,12 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] {
   position: relative; align-items: center; align-self: center; flex: none;
   width: max-content; max-width: calc(100% - 44px); min-height: 35px; height: 35px;
   margin: 6px auto 4px; padding: 3px 5px; gap: 0;
-  border: 0; border-radius: 17px; background: var(--gg-glass); box-shadow: var(--gg-glass-edge);
+  border: 0; border-radius: 17px; background: var(--gg-tab-glass); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: var(--gg-tab-edge);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .leftpane .lp-tabs {
+    -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--gg-tab-solid);
+  }
 }
 :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .leftpane .lp-tab,
 :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .leftpane .lp-tab.on {
