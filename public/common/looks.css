@@ -1577,6 +1577,13 @@
   --gg-tab-glass: rgba(242, 242, 242, 0.55);
   --gg-tab-solid: #f7f7f7;
   --gg-tab-edge: 0 0 0 0.5px rgba(0, 0, 0, 0.12), -1px 0 0 -0.25px rgba(0, 0, 0, 0.22), 1px 0 0 -0.25px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -1px 0 rgba(255, 255, 255, 0.7), inset 0 6px 6px -6px rgba(255, 255, 255, 0.3), inset 0 -12px 10px -6px rgba(255, 255, 255, 0.4), 0 8px 15px rgba(0, 0, 0, 0.02);
+  /* Puppertino touch menu (.references/Puppertino/dist/css/menus.css .p-menu-touch, MIT).
+     Drawn with backdrop-filter. The dark look uses that menu's black fill. */
+  --gg-menu-bg: rgba(246, 246, 246, 0.7);
+  --gg-menu-solid: #f6f6f6;
+  --gg-menu-edge: 0 0 0 0.5px rgba(0, 0, 0, 0.18), -1.25px 0 0 -0.75px rgba(0, 0, 0, 0.22), 1.25px 0 0 -0.75px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 8px 6px -4px rgba(255, 255, 255, 0.5), inset 0 -1px 0 rgba(255, 255, 255, 0.6), inset 0 -10px 8px -4px rgba(255, 255, 255, 0.85);
+  --gg-menu-filter: blur(5px) saturate(120%);
+  --gg-menu-shadow: 0 8px 48px rgba(0, 0, 0, 0.25);
   --gg-accent: #0088ff;
   --gg-menu: #0069f9;
   --gg-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M3.1 8.3 6.4 11.7 13 4.2'/%3E%3C/svg%3E");
@@ -2008,22 +2015,15 @@
 
 [data-look="goldengate"] .gg-menu-glass {
   position: fixed; border-radius: 12px;
-  background: rgba(217, 217, 217, 0.73);
-  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
-  box-shadow:
-    0 0 0 0.5px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.85),
-    inset 0 6px 5px -4px rgba(255, 255, 255, 0.12),
-    inset 0 -6px 5px -4px rgba(255, 255, 255, 0.1),
-    0 8px 48px rgba(0, 0, 0, 0.25);
+  background: var(--gg-menu-bg);
+  -webkit-backdrop-filter: var(--gg-menu-filter); backdrop-filter: var(--gg-menu-filter);
+  box-shadow: var(--gg-menu-edge), var(--gg-menu-shadow);
 }
 [data-look="goldengate"] .menu,
 [data-look="goldengate"] .menu:not(.combo-list, .color-menu, .grid-menu, .cs-pop),
 [data-look="goldengate"] .menu:is(.combo-list, .color-menu, .grid-menu, .cs-pop) {
   background: transparent; background-image: none; color: rgba(0,0,0,.85);
-  border: 0; border-radius: 12px; padding: 5px; box-shadow: none;
+  border: 0; border-radius: 12px; padding: 8px; box-shadow: none;
   backdrop-filter: none; -webkit-backdrop-filter: none;
   font: 510 13px/1.2 var(--ui-font);
   max-height: calc(100vh - 8px); overflow: auto;
@@ -2216,7 +2216,7 @@
     -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--gg-tab-solid);
   }
   [data-look="goldengate"] .rb-panel { background: var(--gg-glass); }
-  [data-look="goldengate"] .gg-menu-glass,
+  [data-look="goldengate"] .gg-menu-glass { background: var(--gg-menu-solid); }
   [data-look="goldengate"] .tabs.tabs-side .tabs-side-glass,
   [data-look="goldengate"] .dlg.dlg-sidebar { background: #f0f0f0; }
   [data-look="goldengate"] :is(.minibar, .toast, .tooltip, .scout-balloon) { background: #f6f6f6; }
@@ -2660,6 +2660,12 @@
   --gg-tab-glass: rgba(153, 153, 153, 0.17);
   --gg-tab-solid: #1c1c1e;
   --gg-tab-edge: 0 0 0 0.5px rgba(0, 0, 0, 0.8), -1px 0 0 -0.25px rgba(0, 0, 0, 0.3), 1px 0 0 -0.25px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(255, 255, 255, 0.2), inset 0 6px 6px -6px rgba(255, 255, 255, 0.05), inset 0 -12px 10px -6px rgba(255, 255, 255, 0.06), 0 8px 15px rgba(0, 0, 0, 0.04);
+  /* Puppertino touch menu, dark (.p-menu-touch). Drawn with backdrop-filter. */
+  --gg-menu-bg: rgba(32, 32, 32, 0.7);
+  --gg-menu-solid: #1c1c1c;
+  --gg-menu-edge: 0 0 0 0.5px rgba(0, 0, 0, 0.6), -1.25px 0 0 -0.75px rgba(0, 0, 0, 0.5), 1.25px 0 0 -0.75px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 8px 7px -6px rgba(255, 255, 255, 0.05), inset 0 -1px 0 rgba(255, 255, 255, 0.12), inset 0 -10px 8px -5px rgba(255, 255, 255, 0.09);
+  --gg-menu-filter: blur(5px) brightness(80%) saturate(500%);
+  --gg-menu-shadow: 0 8px 48px rgba(0, 0, 0, 0.45);
   --gg-accent: #0091FF;
   --gg-menu: #0091FF;
   --gg-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M3.1 8.3 6.4 11.7 13 4.2'/%3E%3C/svg%3E");
@@ -3022,22 +3028,15 @@
 
 [data-look="goldengatedark"] .gg-menu-glass {
   position: fixed; border-radius: 12px;
-  background: rgba(44, 44, 46, 0.80);
-  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
-  box-shadow:
-    0 0 0 0.5px rgba(255, 255, 255, 0.20),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.18),
-    inset 0 6px 5px -4px rgba(255, 255, 255, 0.06),
-    inset 0 -6px 5px -4px rgba(255, 255, 255, 0.04),
-    0 8px 48px rgba(0, 0, 0, 0.57);
+  background: var(--gg-menu-bg);
+  -webkit-backdrop-filter: var(--gg-menu-filter); backdrop-filter: var(--gg-menu-filter);
+  box-shadow: var(--gg-menu-edge), var(--gg-menu-shadow);
 }
 [data-look="goldengatedark"] .menu,
 [data-look="goldengatedark"] .menu:not(.combo-list, .color-menu, .grid-menu, .cs-pop),
 [data-look="goldengatedark"] .menu:is(.combo-list, .color-menu, .grid-menu, .cs-pop) {
   background: transparent; background-image: none; color: rgba(255,255,255,.85);
-  border: 0; border-radius: 12px; padding: 5px; box-shadow: none;
+  border: 0; border-radius: 12px; padding: 8px; box-shadow: none;
   backdrop-filter: none; -webkit-backdrop-filter: none;
   font: 510 13px/1.2 var(--ui-font);
   max-height: calc(100vh - 8px); overflow: auto;
@@ -3230,7 +3229,7 @@
     -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--gg-tab-solid);
   }
   [data-look="goldengatedark"] .rb-panel { background: var(--gg-glass); }
-  [data-look="goldengatedark"] .gg-menu-glass,
+  [data-look="goldengatedark"] .gg-menu-glass { background: var(--gg-menu-solid); }
   [data-look="goldengatedark"] .tabs.tabs-side .tabs-side-glass,
   [data-look="goldengatedark"] .dlg.dlg-sidebar { background: #2C2C2C; }
   [data-look="goldengatedark"] :is(.minibar, .toast, .tooltip, .scout-balloon) { background: #2C2C2C; }
@@ -3979,6 +3978,12 @@
   --gg-tab-glass: rgba(242, 242, 242, 0.55);
   --gg-tab-solid: #f7f7f7;
   --gg-tab-edge: 0 0 0 0.5px rgba(0, 0, 0, 0.12), -1px 0 0 -0.25px rgba(0, 0, 0, 0.22), 1px 0 0 -0.25px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -1px 0 rgba(255, 255, 255, 0.7), inset 0 6px 6px -6px rgba(255, 255, 255, 0.3), inset 0 -12px 10px -6px rgba(255, 255, 255, 0.4), 0 8px 15px rgba(0, 0, 0, 0.02);
+  /* Pop-up menus use the Puppertino touch-menu glass. A dark editor theme switches to its black fill, not a workbench colour. */
+  --gg-menu-bg: rgba(246, 246, 246, 0.7);
+  --gg-menu-solid: #f6f6f6;
+  --gg-menu-edge: 0 0 0 0.5px rgba(0, 0, 0, 0.18), -1.25px 0 0 -0.75px rgba(0, 0, 0, 0.22), 1.25px 0 0 -0.75px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 8px 6px -4px rgba(255, 255, 255, 0.5), inset 0 -1px 0 rgba(255, 255, 255, 0.6), inset 0 -10px 8px -4px rgba(255, 255, 255, 0.85);
+  --gg-menu-filter: blur(5px) saturate(120%);
+  --gg-menu-shadow: 0 8px 48px rgba(0, 0, 0, 0.25);
   --gg-window-shadow: 0 18px 54px rgba(0,0,0,.3), 0 0 0 1px rgba(0,0,0,.08);
   --gg-window-shadow-quiet: 0 7px 21px rgba(0,0,0,.2), 0 0 0 1px rgba(0,0,0,.06);
   --gg-tool-shadow: 0 5px 20px rgba(0,0,0,.3), 0 0 0 1px rgba(0,0,0,.08);
@@ -4398,15 +4403,15 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] .tabs.tabs-s
 
 [data-look="vscodegg"] .gg-menu-glass {
   position: fixed; border-radius: 12px;
-  background: var(--gg-menu-fill);
-  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: var(--gg-menu-edge);
+  background: var(--gg-menu-bg);
+  -webkit-backdrop-filter: var(--gg-menu-filter); backdrop-filter: var(--gg-menu-filter);
+  box-shadow: var(--gg-menu-edge), var(--gg-menu-shadow);
 }
 [data-look="vscodegg"] .menu,
 [data-look="vscodegg"] .menu:not(.combo-list, .color-menu, .grid-menu, .cs-pop),
 [data-look="vscodegg"] .menu:is(.combo-list, .color-menu, .grid-menu, .cs-pop) {
   background: transparent; background-image: none; color: var(--vsc-menu-fg);
-  border: 0; border-radius: 12px; padding: 5px; box-shadow: none;
+  border: 0; border-radius: 12px; padding: 8px; box-shadow: none;
   backdrop-filter: none; -webkit-backdrop-filter: none;
   font: 510 13px/1.2 var(--ui-font);
   max-height: calc(100vh - 8px); overflow: auto;
@@ -4600,7 +4605,7 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] .tabs.tabs-s
     -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--gg-tab-solid);
   }
   [data-look="vscodegg"] .rb-panel { background: var(--gg-glass); }
-  [data-look="vscodegg"] .gg-menu-glass,
+  [data-look="vscodegg"] .gg-menu-glass { background: var(--gg-menu-solid); }
   [data-look="vscodegg"] .tabs.tabs-side .tabs-side-glass,
   [data-look="vscodegg"] .dlg.dlg-sidebar { background: var(--gg-solid); }
   [data-look="vscodegg"] :is(.minibar, .toast, .tooltip, .scout-balloon) { background: var(--gg-solid-bar); }
@@ -4631,6 +4636,11 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] {
   --gg-tab-glass: rgba(153, 153, 153, 0.17);
   --gg-tab-solid: #1c1c1e;
   --gg-tab-edge: 0 0 0 0.5px rgba(0, 0, 0, 0.8), -1px 0 0 -0.25px rgba(0, 0, 0, 0.3), 1px 0 0 -0.25px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(255, 255, 255, 0.2), inset 0 6px 6px -6px rgba(255, 255, 255, 0.05), inset 0 -12px 10px -6px rgba(255, 255, 255, 0.06), 0 8px 15px rgba(0, 0, 0, 0.04);
+  --gg-menu-bg: rgba(32, 32, 32, 0.7);
+  --gg-menu-solid: #1c1c1c;
+  --gg-menu-edge: 0 0 0 0.5px rgba(0, 0, 0, 0.6), -1.25px 0 0 -0.75px rgba(0, 0, 0, 0.5), 1.25px 0 0 -0.75px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 8px 7px -6px rgba(255, 255, 255, 0.05), inset 0 -1px 0 rgba(255, 255, 255, 0.12), inset 0 -10px 8px -5px rgba(255, 255, 255, 0.09);
+  --gg-menu-filter: blur(5px) brightness(80%) saturate(500%);
+  --gg-menu-shadow: 0 8px 48px rgba(0, 0, 0, 0.45);
   --gg-window-shadow: 0 18px 54px rgba(0,0,0,.57), inset 0 0 0 1px rgba(255,255,255,.20);
   --gg-window-shadow-quiet: 0 7px 21px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.12);
   --gg-tool-shadow: 0 5px 20px rgba(0,0,0,.57), inset 0 0 0 1px rgba(255,255,255,.20);
