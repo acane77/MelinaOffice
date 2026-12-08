@@ -1644,7 +1644,7 @@
 [data-look="goldengate"] .rb-tab.file.on,
 [data-look="goldengate"] .rb-tab.file.on:hover {
   position: relative; top: 0; overflow: visible; min-width: 60px; height: 30px; padding: 0 10px;
-  border: 0; border-radius: 15px; background: transparent; color: rgba(0,0,0,.85); font-weight: 510; box-shadow: none;
+  border: 0; border-radius: 15px; background: transparent; color: rgba(0,0,0,.85); font-weight: 400; box-shadow: none;
 }
 [data-look="goldengate"] .rb-tab.file::before,
 [data-look="goldengate"] .rb-tab.file::after { content: none; background: none; }
@@ -1867,7 +1867,7 @@
 [data-look="goldengate"] dialog form button,
 [data-look="goldengate"] dialog .btn {
   min-height: 24px; padding: 0 16px; border: 0; border-radius: 6px; background: rgba(0,0,0,.08);
-  box-shadow: none; color: rgba(0,0,0,.85); font-weight: 510;
+  box-shadow: none; color: rgba(0,0,0,.85); font-weight: 400;
 }
 [data-look="goldengate"] .btn:hover:not(:disabled),
 [data-look="goldengate"] dialog .btn:hover:not(:disabled) { background: rgba(0,0,0,.11); border: 0; }
@@ -1894,7 +1894,7 @@
 [data-look="goldengate"] .tab.on:focus,
 [data-look="goldengate"] .tab.on:active {
   top: 0; margin: 0; min-width: 54px; height: 30px; padding: 0 10px; border: 0; border-radius: 15px;
-  background: transparent; box-shadow: none; color: rgba(0,0,0,.85); font-weight: 510; z-index: 1; margin: 0 auto !important;
+  background: transparent; box-shadow: none; color: rgba(0,0,0,.85); font-weight: 400; z-index: 1; margin: 0 auto !important;
 }
 [data-look="goldengate"] .tab:hover:not(.on):not(:disabled) { background: rgba(0,0,0,.06); border: 0; }
 [data-look="goldengate"] .tab:active:not(.on):not(:disabled) { background: rgba(0,0,0,.10); border: 0; box-shadow: none; }
@@ -2726,7 +2726,7 @@
 [data-look="goldengatedark"] .rb-tab.file.on,
 [data-look="goldengatedark"] .rb-tab.file.on:hover {
   position: relative; top: 0; overflow: visible; min-width: 60px; height: 30px; padding: 0 10px;
-  border: 0; border-radius: 15px; background: transparent; color: rgba(255,255,255,.85); font-weight: 510; box-shadow: none;
+  border: 0; border-radius: 15px; background: transparent; color: rgba(255,255,255,.85); font-weight: 400; box-shadow: none;
 }
 [data-look="goldengatedark"] .rb-tab.file::before,
 [data-look="goldengatedark"] .rb-tab.file::after { content: none; background: none; }
@@ -2880,7 +2880,7 @@
 [data-look="goldengatedark"] dialog form button,
 [data-look="goldengatedark"] dialog .btn {
   min-height: 24px; padding: 0 16px; border: 0; border-radius: 6px; background: rgba(255,255,255,.08);
-  box-shadow: none; color: rgba(255,255,255,.85); font-weight: 510;
+  box-shadow: none; color: rgba(255,255,255,.85); font-weight: 400;
 }
 [data-look="goldengatedark"] .btn:hover:not(:disabled),
 [data-look="goldengatedark"] dialog .btn:hover:not(:disabled) { background: rgba(255,255,255,.12); border: 0; }
@@ -2907,7 +2907,7 @@
 [data-look="goldengatedark"] .tab.on:focus,
 [data-look="goldengatedark"] .tab.on:active {
   top: 0; margin: 0; min-width: 54px; height: 30px; padding: 0 10px; border: 0; border-radius: 15px;
-  background: transparent; box-shadow: none; color: rgba(255,255,255,.85); font-weight: 510; z-index: 1; margin: 0 auto !important;
+  background: transparent; box-shadow: none; color: rgba(255,255,255,.85); font-weight: 400; z-index: 1; margin: 0 auto !important;
 }
 [data-look="goldengatedark"] .tab:hover:not(.on):not(:disabled) { background: rgba(255,255,255,.06); border: 0; }
 [data-look="goldengatedark"] .tab:active:not(.on):not(:disabled) { background: rgba(255,255,255,.10); border: 0; box-shadow: none; }
@@ -4059,7 +4059,7 @@
 [data-look="vscodegg"] .rb-tab.file.on,
 [data-look="vscodegg"] .rb-tab.file.on:hover {
   position: relative; top: 0; overflow: visible; min-width: 60px; height: 30px; padding: 0 10px;
-  border: 0; border-radius: 15px; background: transparent; color: var(--vsc-bar-fg); font-weight: 510; box-shadow: none;
+  border: 0; border-radius: 15px; background: transparent; color: var(--vsc-bar-fg); font-weight: 400; box-shadow: none;
 }
 [data-look="vscodegg"] .rb-tab.file::before,
 [data-look="vscodegg"] .rb-tab.file::after { content: none; background: none; }
@@ -4201,7 +4201,7 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] .tabs.tabs-s
 :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg.dlg-sidebar.dlg-side-narrow .dlg-side-pick:active {
   flex: 1; width: 100%; height: 35px; padding: 0 12px; border: 0; border-radius: 17px;
   background: var(--gg-glass); box-shadow: var(--gg-glass-edge);
-  color: inherit; font: 700 13px/1 var(--ui-font); gap: 8px; justify-content: space-between;
+  color: inherit; font: 400 13px/1 var(--ui-font); gap: 8px; justify-content: space-between;
 }
 :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg.dlg-sidebar.dlg-side-narrow .dlg-side-pick-lbl {
   flex: 1; min-width: 0; text-align: left;
@@ -4255,7 +4255,7 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] .tabs.tabs-s
 [data-look="vscodegg"] dialog form button,
 [data-look="vscodegg"] dialog .btn {
   min-height: 24px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--gg-plate);
-  box-shadow: none; color: var(--vsc-fg); font-weight: 510;
+  box-shadow: none; color: var(--vsc-fg); font-weight: 400;
 }
 [data-look="vscodegg"] .btn:hover:not(:disabled),
 [data-look="vscodegg"] dialog .btn:hover:not(:disabled) { background: var(--gg-plate-hot); border: 0; }
@@ -4282,7 +4282,7 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] .tabs.tabs-s
 [data-look="vscodegg"] .tab.on:focus,
 [data-look="vscodegg"] .tab.on:active {
   top: 0; margin: 0; min-width: 54px; height: 30px; padding: 0 10px; border: 0; border-radius: 15px;
-  background: transparent; box-shadow: none; color: var(--vsc-fg); font-weight: 510; z-index: 1; margin: 0 auto !important;
+  background: transparent; box-shadow: none; color: var(--vsc-fg); font-weight: 400; z-index: 1; margin: 0 auto !important;
 }
 [data-look="vscodegg"] .tab:hover:not(.on):not(:disabled) { background: var(--gg-tab-hot); border: 0; }
 [data-look="vscodegg"] .tab:active:not(.on):not(:disabled) { background: var(--gg-tab-down); border: 0; box-shadow: none; }
@@ -4667,7 +4667,7 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] {
   box-sizing: border-box; width: 62px; height: 24px !important; padding: 0 6px;
   border: 0 !important; border-radius: 6px; background: var(--gg-spin-bg); color: var(--gg-spin-ink);
   -webkit-text-fill-color: var(--gg-spin-ink); box-shadow: 0 0 0 1px var(--gg-spin-ring);
-  text-align: center; font-weight: 510;
+  text-align: center; font-weight: 400;
 }
 :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .spin > input.spin-in:focus {
   outline: none; border: 0; box-shadow: var(--gg-spin-focus);
@@ -4782,7 +4782,7 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] {
 :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .leftpane .lp-tab.on {
   display: flex; align-items: center; justify-content: center; box-sizing: border-box;
   top: 0; margin: 0; min-width: 0; height: 30px; padding: 0 10px;
-  border: 0; border-radius: 15px; background: transparent; box-shadow: none; font-weight: 510;
+  border: 0; border-radius: 15px; background: transparent; box-shadow: none; font-weight: 400;
 }
 :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .leftpane .lp-tab:hover:not(.on) {
   background: var(--gg-hover); border: 0;
@@ -4792,7 +4792,7 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] {
 }
 :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .leftpane .lp-tab.on,
 :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .leftpane .lp-tab.on:hover {
-  background: var(--gg-on); border: 0; font-weight: 510;
+  background: var(--gg-on); border: 0; font-weight: 400;
 }
 :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .leftpane .lp-close {
   position: absolute; left: calc(100% + 6px); top: 6px; margin: 0;
@@ -4839,4 +4839,18 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] {
   .dm-item:active, .dm-item.on:active, .sf-item:active, .lay-it:active, .dsn-it:active
 ) {
   background: var(--gg-down); border-color: transparent; box-shadow: none;
+}
+/* Inputs and buttons stay Regular. Window titles and headings keep their own weight.
+   The selected tab, and the selected page in a sidebar, are Bold. */
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) :is(button, input) {
+  font-weight: 400;
+}
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) :is(.floatbar .fb-title button, .datasheet th input) {
+  font-weight: 400;
+}
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) :is(
+  .dlg-sidebar .tab.on, .dlg-sidebar .tab.on:hover, .dlg-sidebar .tab.on:active, .dlg-sidebar .tab.on:focus, .dlg-sidebar .tab.on:focus-visible,
+  .leftpane .lp-tab.on, .leftpane .lp-tab.on:hover, .leftpane .lp-tab.on:active
+) {
+  font-weight: 540;
 }
