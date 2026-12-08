@@ -170,7 +170,7 @@ test('Ribbon Golden Gate copies its window motion and leaves Ribbon 2010 alone',
   assert.match(looks, /\[data-look="goldengatedark"\] \{[^}]*--gg-menu-bg: rgba\(32, 32, 32, 0\.8\)/);
   assert.match(looks, /\[data-look="vscodegg"\] \{[^}]*--gg-menu-bg: rgba\(246, 246, 246, 0\.73\)/);
   assert.match(looks, /body:is\(\.vscode-dark, \.vscode-high-contrast\) \[data-look="vscodegg"\] \{[^}]*--gg-menu-bg: rgba\(32, 32, 32, 0\.8\)/);
-  assert.match(looks, /\[data-look="goldengate"\] \.menu,[^}]*padding: 8px/);
+  assert.match(looks, /\[data-look="goldengate"\] \.menu,[^}]*padding: 6px[^}]*font: 400 /);
   assert.match(looks, /\[data-look="goldengate"\] \.gg-menu-glass \{[^}]*backdrop-filter: var\(--gg-menu-filter\)/);
   assert.doesNotMatch(read('common/ui.js'), /PuppertinoGlass/);
   assert.match(looks, /\[data-look="goldengate"\] \.gg-menu-glass \{[^}]*background: var\(--gg-menu-bg\)/);
