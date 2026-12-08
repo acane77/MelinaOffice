@@ -1013,6 +1013,36 @@
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 [data-look="ribbon2010"] .dlg.dlg-sidebar .dlg-pane :is(.dlg-body, .dlg-foot) { margin-left: 0; }
+/* narrow: the caption is one line taller. The close button stays in the top corner,
+   5px above the row so it sits on the glass edge. The window name and the page
+   button share the line under it. */
+[data-look="ribbon2010"] .dlg.dlg-sidebar.dlg-side-narrow > .dlg-title {
+  display: grid; grid-template-columns: auto auto 1fr auto; grid-template-rows: 26px 26px; align-items: center;
+  column-gap: 8px; height: auto; box-sizing: border-box; padding: 4px 6px 2px 10px;
+}
+[data-look="ribbon2010"] .dlg.dlg-sidebar.dlg-side-narrow > .dlg-title > .dlg-x {
+  grid-column: 4; grid-row: 1; justify-self: end; align-self: start; margin-top: -5px;
+}
+[data-look="ribbon2010"] .dlg.dlg-sidebar.dlg-side-narrow > .dlg-title > .dlg-ttl {
+  grid-column: 1; grid-row: 2; width: auto; min-width: 0;
+}
+[data-look="ribbon2010"] .dlg.dlg-sidebar.dlg-side-narrow > .dlg-title > .dlg-side-bar {
+  grid-column: 2; grid-row: 2; position: static; z-index: auto; margin: 0; padding: 0;
+  background: transparent; border: 0; box-shadow: none; align-self: center;
+}
+[data-look="ribbon2010"] .dlg.dlg-sidebar.dlg-side-narrow .dlg-pane :is(.dlg-body, .dlg-foot) { margin-left: 6px; }
+[data-look="ribbon2010"] .dlg.dlg-sidebar.dlg-side-narrow .dlg-side-pick,
+[data-look="ribbon2010"] .dlg.dlg-sidebar.dlg-side-narrow .dlg-side-pick:hover,
+[data-look="ribbon2010"] .dlg.dlg-sidebar.dlg-side-narrow .dlg-side-pick:active {
+  height: 22px; padding: 0 5px; border: 1px solid transparent; border-radius: 2px; background: transparent;
+  box-shadow: none; color: #000; font: inherit;
+}
+[data-look="ribbon2010"] .dlg.dlg-sidebar.dlg-side-narrow .dlg-side-pick:hover {
+  border-color: #888; background: var(--w7-glass);
+}
+[data-look="ribbon2010"] .dlg.dlg-sidebar.dlg-side-narrow .dlg-side-pick:active {
+  border-color: #888; background: var(--w7-glass-down); transition-duration: 250ms;
+}
 [data-look="ribbon2010"] .dlg-sidebar .tab::before,
 [data-look="ribbon2010"] .dlg-sidebar .tab::after { content: none; }
 [data-look="ribbon2010"] .dlg-sidebar .tab,
@@ -4106,6 +4136,39 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] .tabs.tabs-s
 }
 [data-look="vscodegg"] .dlg.dlg-sidebar .dlg-pane,
 [data-look="vscodegg"] .dlg.dlg-sidebar :is(.dlg-body, .dlg-foot) { background: var(--vsc-editor); }
+/* A narrow Options window hides the list. The close light stays on the page. The page
+   button is the task pane's liquid-glass capsule, and it covers only the left half of that row. */
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg.dlg-sidebar.dlg-side-narrow > .dlg-title {
+  position: relative; z-index: 3; top: auto; left: auto; width: auto; height: 47px; box-sizing: border-box;
+  margin: 0; padding: 0 12px 0 14px; display: flex; align-items: center; border-radius: 16px 16px 0 0;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg.dlg-sidebar.dlg-side-narrow .dlg-side-bar {
+  position: absolute; z-index: 4; top: 6px; left: 40px; right: 50%; width: auto; max-width: none; height: 35px; padding: 0;
+  display: flex; align-items: stretch;
+}
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg.dlg-sidebar.dlg-side-narrow .dlg-side-pick,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg.dlg-sidebar.dlg-side-narrow .dlg-side-pick:hover,
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg.dlg-sidebar.dlg-side-narrow .dlg-side-pick:active {
+  flex: 1; width: 100%; height: 35px; padding: 0 12px; border: 0; border-radius: 17px;
+  background: var(--gg-glass); box-shadow: var(--gg-glass-edge);
+  color: inherit; font: 700 13px/1 var(--ui-font); gap: 8px; justify-content: space-between;
+}
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg.dlg-sidebar.dlg-side-narrow .dlg-side-pick-lbl {
+  flex: 1; min-width: 0; text-align: left;
+}
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg.dlg-sidebar.dlg-side-narrow .dlg-side-pick .dd-arrow {
+  flex: none; margin-left: 8px;
+}
+:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .dlg.dlg-sidebar.dlg-side-narrow .tabs.tabs-side .tabs-body {
+  padding-top: 8px; padding-left: 16px;
+}
+[data-look="goldengate"] .dlg.dlg-sidebar.dlg-side-narrow { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
+[data-look="goldengate"] .dlg.dlg-sidebar.dlg-side-narrow > .dlg-title { background: #fff; box-shadow: inset 0 -0.67px 0 rgba(0,0,0,.05); }
+[data-look="goldengatedark"] .dlg.dlg-sidebar.dlg-side-narrow { background: #1E1E1E; backdrop-filter: none; -webkit-backdrop-filter: none; }
+[data-look="goldengatedark"] .dlg.dlg-sidebar.dlg-side-narrow > .dlg-title { background: #1E1E1E; box-shadow: inset 0 -0.67px 0 rgba(255,255,255,.10); }
+[data-look="vscodegg"] .dlg.dlg-sidebar.dlg-side-narrow { background: var(--vsc-editor); backdrop-filter: none; -webkit-backdrop-filter: none; }
+[data-look="vscodegg"] .dlg.dlg-sidebar.dlg-side-narrow > .dlg-title { background: var(--vsc-editor); box-shadow: inset 0 -0.67px 0 var(--gg-title-line); }
 [data-look="vscodegg"] .dlg > .dlg-foot:not(:empty),
 [data-look="vscodegg"] .dlg > .dlg-body:last-child,
 [data-look="vscodegg"] .dlg > .dlg-body:has(+ .dlg-foot:empty) { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
