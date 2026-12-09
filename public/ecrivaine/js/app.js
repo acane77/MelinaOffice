@@ -819,7 +819,7 @@
   /* ---------- open windows (File ▸ New and File ▸ Open add a window; Window menu switches) ---------- */
   A.docs = [];
   A.cur = -1;
-  const winState = () => ({ doc: D.doc, fileName: A.fileName, saved: A.saved, fileType: A.fileType, hist: D.histState(), sel: D.getSel(), scroll: LY.scroller ? LY.scroller.scrollTop : 0, hasRevisions: A.hasRevisions });
+  const winState = () => ({ doc: D.doc, fileName: A.fileName, saved: A.saved, fileType: A.fileType, hist: D.histState(), readOnly: E.readOnly, sel: D.getSel(), scroll: LY.scroller ? LY.scroller.scrollTop : 0, hasRevisions: A.hasRevisions });
   function stash() { if (A.cur >= 0 && A.docs[A.cur] && D.doc) A.docs[A.cur] = winState(); }
   /** is the current window an untouched blank document that an Open may reuse (as Word does)? */
   const pristine = () => !!D.doc && !D.doc.dirty && !A.saved && !D.canUndo() && /^Document\d+$/.test(A.fileName);
@@ -832,6 +832,7 @@
     if (LY.hfEdit) { LY.hfEdit = null; LY.root.classList.remove('hfmode'); }
     E.clearObjSel();
     D.doc = w.doc;
+    E.readOnly = !!w.readOnly;
     D.setHistState(w.hist);
     A.fileName = w.fileName; A.saved = w.saved; A.fileType = w.fileType; A.hasRevisions = w.hasRevisions;
     LY.render();
@@ -842,6 +843,36 @@
     L.bus.emit('doc-loaded');
     ui.refresh();
     E.refocus();
+  };
+  A.layoutLocked = function (i) {
+    const d = i === A.cur ? D.doc : A.docs[i].doc;
+    const protection = d.settings.protect;
+    return !!((protection?.on && ['readOnly', 'forms', 'comments'].includes(protection.kind)) ||
+      (i === A.cur ? E.readOnly : A.docs[i].readOnly));
+  };
+  A.setLayoutOptions = function (i, values) {
+    if (A.layoutLocked(i)) return;
+    const change = () => {
+      const d = D.doc;
+      D.touchKey(d, 'settings');
+      const previous = d.settings.layout || Object.fromEntries([...D.layoutKeys].flatMap(key => {
+        const value = D.layoutValue(d.settings, key);
+        return value === undefined ? [] : [[key, value]];
+      }));
+      d.settings.layout = { ...previous, ...values };
+    };
+    if (i === A.cur) { E.edit(L.N('Layout Options'), change); return; }
+    const active = D.doc, history = D.histState(), target = A.docs[i];
+    try {
+      D.doc = target.doc;
+      D.setHistState(target.hist);
+      D.tx(L.N('Layout Options'), change, { background: true, sel: target.sel });
+      target.hist = D.histState();
+    } finally {
+      D.doc = active;
+      D.setHistState(history);
+    }
+    if (window.VO) VO.changed(target.doc);
   };
   A.windowItems = () => A.docs.map((w, i) => ({ label: `&${i + 1} ${(i === A.cur ? A.fileName : w.fileName).replace(/&/g, '&&')}`, raw: true, checked: () => i === A.cur, run: () => A.switchTo(i) }));
   A.loadDoc = function (d, name, opts) {

@@ -222,11 +222,20 @@ Licences for the word lists are in `public/common/dict/LICENSES.txt`.
   left alignment does not, and wraps. With "balance single-byte and double-byte characters",
   an ASCII space becomes half a fullwidth em when it touches another space or sits at the end of its
   run: the two spaces between a heading number and its title, and an underlined blank on an East Asian
-  cover. A single space between Latin words keeps the font's own width. A new document's Latin and East Asian fonts are both 等线, on Normal and on every other built-in style (headings, Title, Hyperlink, Plain Text and the rest); a Simplified Chinese
+  cover. A single space between Latin words keeps the font's own width. When a stand-in draws MS Gothic
+  or MS Mincho, spaces keep the original fonts' half-width and full-width advances, even with Balance
+  off. A new document's Latin and East Asian fonts are both 等线, on Normal and on every other built-in style (headings, Title, Hyperlink, Plain Text and the rest); a Simplified Chinese
   document keeps that face at 10.5pt. Japanese, Korean and Traditional Chinese styles use their own face. The page follows the UI's language: A4, Office's margins, and
   Japanese or Chinese line grids (i18n.md, Defaults). A new document is laid out as if created in
   Microsoft Word 2013 and later (Tools ▸ Options ▸ Compatibility). An opened file keeps the compatibility
   it was saved with.
+- Tools ▸ Options ▸ Layout changes the selected open document's layout. The options cover East Asian
+  underline clearance, table line grids, half- and full-width space adjustment, yen glyphs, exact
+  line height, justification before a manual line break, automatic paragraph spacing, underlining
+  at line ends, first/last line spacing on a page, Ethiopic line breaks and automatic hyphenation
+  at page and column boundaries. When hyphenation across a boundary is disallowed, the Word 2013
+  option moves the line instead of just the word. These options are undoable and saved in the
+  document's compatibility settings. Automatic hyphenation uses the browser's language dictionaries.
 - Each line is as tall as what it holds, as Word sizes lines (`js/portions.js`, after Apache OpenOffice
   Writer's line portions): a line with text by its text, a picture alone in its line exactly the
   picture's height (Ecrivaine added the text's descent below it, 3 to 7pt), a large first word no longer

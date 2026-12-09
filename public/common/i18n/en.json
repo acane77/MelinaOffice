@@ -5994,6 +5994,11 @@
    "matheuse/js/vb-dom-ref.js:215"
   ]
  },
+ "Add space for underlines": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:574"
+  ]
+ },
  "Add stores the 1-based row or column.": {
   "where": [
    "matheuse/js/vb-dom-ref.js:246"
@@ -6206,6 +6211,11 @@
    "ecrivaine/js/ribbon.js:99",
    "oratrice/js/editor.js:821",
    "oratrice/js/ribbon.js:104"
+  ]
+ },
+ "Adjust line height to grid height in the table": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:575"
   ]
  },
  "Advance slide": {
@@ -6483,6 +6493,11 @@
  "Allow cell &drag and drop": {
   "where": [
    "matheuse/js/dialogs.js:770"
+  ]
+ },
+ "Allow hyphenation between pages or columns.": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:576"
   ]
  },
  "Allow only this type of editing in the document:": {
@@ -7640,6 +7655,11 @@
  "Backspace|key": {
   "where": [
    "common/ui.js:59"
+  ]
+ },
+ "Balance SBCS characters and DBCS characters": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:577"
   ]
  },
  "Balloons": {
@@ -10942,6 +10962,11 @@
    "ecrivaine/js/dialogs2.js:205"
   ]
  },
+ "Convert backslash characters into yen signs": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:578"
+  ]
+ },
  "Convert to Number": {
   "where": [
    "matheuse/js/dialogs3.js:354",
@@ -13402,9 +13427,24 @@
    "ecrivaine/js/dialogs3.js:557"
   ]
  },
+ "Don't center \"exact line height\" lines": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:579"
+  ]
+ },
+ "Don't expand character spaces on a line that ends with SHIFT+RETURN": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:580"
+  ]
+ },
  "Don't show on title &slide": {
   "where": [
    "oratrice/js/dialogs.js:662"
+  ]
+ },
+ "Don't use HTML paragraph auto spacing": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:581"
   ]
  },
  "Donut": {
@@ -13652,6 +13692,11 @@
  "Draw shapes": {
   "where": [
    "oratrice/js/panes.js:557"
+  ]
+ },
+ "Draw underline on trailing spaces": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:582"
   ]
  },
  "Drawing": {
@@ -19532,6 +19577,17 @@
    "ecrivaine/js/ribbon.js:44",
    "ecrivaine/js/ribbon.js:87",
    "matheuse/js/dialogs2.js:832"
+  ]
+ },
+ "Layout Options": {
+  "where": [
+   "ecrivaine/js/app.js:864",
+   "ecrivaine/js/app.js:869"
+  ]
+ },
+ "Layout options for:": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:611"
   ]
  },
  "Layout:": {
@@ -32349,6 +32405,16 @@
    "ecrivaine/js/vb-dom-ref.js:288"
   ]
  },
+ "Suppress extra line spacing at bottom of page": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:583"
+  ]
+ },
+ "Suppress extra line spacing at top of page": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:584"
+  ]
+ },
  "Swedish": {
   "where": [
    "ecrivaine/js/app.js:676"
@@ -36884,6 +36950,11 @@
    "matheuse/js/dialogs.js:869"
   ]
  },
+ "Use Word 2013 rules for hyphenation between pages and columns.": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:586"
+  ]
+ },
  "Use an existing &list": {
   "where": [
    "ecrivaine/js/mailmerge.js:285"
@@ -36892,6 +36963,11 @@
  "Use labels in": {
   "where": [
    "matheuse/js/dialogs2.js:789"
+  ]
+ },
+ "Use line-breaking rules": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:585"
   ]
  },
  "Use names and addresses from a file or a database.": {

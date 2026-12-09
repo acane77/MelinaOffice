@@ -54,9 +54,9 @@ test('balanced spaces expand a Latin space to half an em and leave a CJK space a
   assert.ok(0.5 - R.spaceEm('Times New Roman') > 0.2);
   assert.equal(R.spaceEm('SimSun'), 0.5);
   // 15pt Times: the space glyph is a quarter em, so letter-spacing supplies the other quarter (5px).
-  assert.equal(R.halfEmSpace('Times New Roman', 15), 5);
-  assert.equal(R.halfEmSpace('SimSun', 15), 0);
-  assert.equal(R.halfEmSpace('DengXian', 15), 0);
+  assert.equal(R.spaceAdjustment({ font: 'Times New Roman', sz: 15 }, 0.5), 5);
+  assert.equal(R.spaceAdjustment({ font: 'SimSun', sz: 15 }, 0.5), 0);
+  assert.equal(R.spaceAdjustment({ font: 'DengXian', sz: 15 }, 0.5), 0);
 });
 
 test('heading numbers keep two ASCII spaces at half an em each', () => {
@@ -75,4 +75,28 @@ test('heading numbers keep two ASCII spaces at half an em each', () => {
   // inside a CJK portion every ASCII space qualifies; an ideographic space does not
   assert.deepEqual(show('中 文', true), ['中', '[ ]', '文']);
   assert.deepEqual(show('中　文', false), ['中　文']);
+});
+
+test('fixed Japanese fonts retain their half- and full-width spaces when Balance is off', () => {
+  const r = { font: 'MS Gothic', sz: 15 };
+  const widths = (text, balanced, font = r.font) => Array.from(R.spaceParts(text, font, true, balanced),
+    ({ text, width }) => [text, width || 0]);
+  assert.deepEqual(widths('|日  本　語|', false), [['|日', 0], ['  ', 0.5], ['本', 0], ['　', 1], ['語|', 0]]);
+  assert.deepEqual(widths('|日  本　語|', true), widths('|日  本　語|', false));
+  assert.deepEqual(widths('A B', false, 'MS Mincho'), [['A', 0], [' ', 0.5], ['B', 0]]);
+  assert.deepEqual(widths('A B', false, 'MS PGothic'), [['A B', 0]]);
+
+  // A proportional stand-in draws U+0020 at 0.25 em and U+3000 at 1 em.
+  // MS Gothic's two ASCII spaces and one ideographic space should both be 20 px at 15 pt.
+  sandbox.document = { createElement: () => ({
+    getContext: () => ({ measureText: text => ({ width: text === ' ' ? 25 : 100 }) }),
+  }) };
+  L.fontStack = font => `"${font}",sans-serif`;
+  try {
+    assert.equal(2 * (5 + R.spaceAdjustment(r, 0.5)), 20);
+    assert.equal(20 + R.spaceAdjustment(r, 1), 20);
+  } finally {
+    delete sandbox.document;
+    delete L.fontStack;
+  }
 });

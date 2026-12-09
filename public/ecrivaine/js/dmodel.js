@@ -19,6 +19,24 @@
   let NID = 1;
   D.nid = () => NID++;
 
+  D.layoutCompatSettings = new Set(['allowHyphenationAtTrackBottom', 'useWord2013TrackBottomHyphenation']);
+  D.layoutKeys = new Set(['spaceForUL', 'adjustLineHeightInTable', 'balanceSingleByteDoubleByteWidth',
+    'doNotLeaveBackslashAlone', 'noExtraLineSpacing', 'doNotExpandShiftReturn', 'doNotUseHTMLParagraphAutoSpacing',
+    'ulTrailSpace', 'suppressBottomSpacing', 'suppressTopSpacing', 'applyBreakingRules', ...D.layoutCompatSettings]);
+  D.wordCompatURI = 'http://schemas.microsoft.com/office/word';
+  D.layoutValue = function (settings, key) {
+    if (!settings) return;
+    if (settings.layout) return settings.layout[key];
+    // Older drafts and models stored only the serialized compatibility settings.
+    const xml = settings.compatXML || '';
+    if (!xml) return;
+    const tags = D.layoutCompatSettings.has(key) ? xml.match(/<w:compatSetting\b[^>]*>/g) || [] : [xml.match(new RegExp('<w:' + key + '(?=[\\s/>])[^>]*>'))?.[0]];
+    const attr = (tag, name) => Array.from(tag.matchAll(/\bw:(\w+)\s*=\s*(["'])(.*?)\2/g)).find(a => a[1] === name)?.[3];
+    const tag = tags.find(tag => tag && (!D.layoutCompatSettings.has(key) || (attr(tag, 'name') === key && attr(tag, 'uri') === D.wordCompatURI)));
+    if (tag) return !/^(0|false|off)$/.test(attr(tag, 'val') || '');
+  };
+  D.layoutOn = (settings, key) => D.layoutValue(settings, key) ?? (key === 'useWord2013TrackBottomHyphenation');
+
   /* ================= constructors ================= */
   D.para = (runs, pPr, rPr) => ({ t: 'p', id: D.nid(), pPr: pPr || {}, rPr: rPr || {}, runs: runs || [] });
   D.text = (text, rPr) => ({ t: 'text', text: String(text), rPr: rPr || {} });
@@ -999,7 +1017,7 @@
     /* an edit in the middle of a drag (a moved shape, a ruler marker…) comes before the drag's own step: the drag ends
        first, as if Esc. A text selection being made (Ecrivaine's press watcher) is no edit of its own and goes on. */
     if (L.ui && L.ui.dragging && L.ui.dragging() && !(L.ed && L.ed.pressing && L.ed.pressing())) L.ui.dragCancel();
-    const t = { label, objs: new Map(), keys: new Map(), paras: new Set(), tbls: new Set(), struct: false, global: false, full: null, selBefore: D.getSel ? D.getSel() : null, merge: opts.merge || null, time: Date.now() };
+    const t = { label, objs: new Map(), keys: new Map(), paras: new Set(), tbls: new Set(), struct: false, global: false, full: null, selBefore: opts.background ? opts.sel : D.getSel ? D.getSel() : null, merge: opts.merge || null, time: Date.now() };
     H.cur = t;
     let res, err = null;
     try { const kept = L.preserve?.beforeEdit(D.doc); res = fn(); L.preserve?.afterEdit(D.doc, kept); } catch (e) { err = e; }
@@ -1008,12 +1026,12 @@
       /* roll back partial changes so the document stays consistent */
       try { undoEntry(t); } catch (e2) { console.error(e2); }
       D.doc._idxDirty = true;
-      L.bus.emit('doc-changed', { full: true });
+      if (!opts.background) L.bus.emit('doc-changed', { full: true });
       if (err.code === 'locked-control') { L.bus.emit('history', { sel: t.selBefore }); L.ui?.toast(err.message); return false; }
       throw err;
     }
     if (!t.objs.size && !t.keys.size && !t.full) return res;
-    t.selAfter = D.getSel ? D.getSel() : null;
+    t.selAfter = opts.background ? opts.sel : D.getSel ? D.getSel() : null;
     for (const p of t.paras) p._v = (p._v || 0) + 1;
     for (const tb of t.tbls) tb._v = (tb._v || 0) + 1;
     if (t.struct) D.doc._idxDirty = true;
@@ -1030,7 +1048,7 @@
     H.redo.length = 0;
     H.seq++;
     D.doc.dirty = true;
-    L.bus.emit('doc-changed', { tx: t, paras: t.paras, struct: t.struct, global: t.global || !!t.full });
+    if (!opts.background) L.bus.emit('doc-changed', { tx: t, paras: t.paras, struct: t.struct, global: t.global || !!t.full });
     return res;
   };
   D.breakMerge = () => { H.breakMerge = true; };
