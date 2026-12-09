@@ -1328,7 +1328,7 @@
   A.objectMenu = function (it) {
     const fl = !!(E.objSel && E.objSel.float);
     const format = it.t === 'img' ? 'Format &Picture...' : it.wordart ? 'Format Letters&Art...' : it.tb && it.txBox !== false ? 'Format Te&xt Box...' : it.t === 'shape' ? 'Format AutoSha&pe...' : 'Format &Object...';
-    const items = ['cut', 'copy', 'paste', '-'];
+    const items = ['cut', 'copy', 'paste', ui.pasteSpecialSubmenu(), '-'];
     if (L.drawing.takesText(it)) items.push('shapeText', '-');
     else if (it.wordart) items.push('wordartEdit', '-');
     if (fl) items.push({ label: 'Gro&uping', sub: ['groupObj', 'ungroupObj', 'regroupObj'] }, { label: '&Order', sub: ['bringFront', 'sendBack', 'bringForward', 'sendBackward', '-', 'bringFrontText', 'sendBehindText'] }, '-');
@@ -1358,7 +1358,7 @@
     if (!mathEl && obj) { ui.openMenu(A.objectMenu(obj), { x: e.clientX, y: e.clientY }); return; }
     if (L.thesaurus) L.thesaurus.load().catch(() => {});
     const inTable = L.tables && L.tables.inTable();
-    const items = ['cut', 'copy', 'paste', '-'];
+    const items = ['cut', 'copy', 'paste', ui.pasteSpecialSubmenu(), '-'];
     const ln = e.target.closest && e.target.closest('[data-link]');
     if (ln) items.push({ label: '&Edit Hyperlink...', cmd: 'hyperlink' }, { label: '&Open Hyperlink', run: () => L.ed.followLink(ln.dataset.link) }, { label: '&Remove Hyperlink', run: () => ui.exec('removeHyperlink') }, '-');
     if (inTable) items.push({ label: '&Insert', sub: ['colLeft', 'colRight', 'rowAbove', 'rowBelow', 'insertCells'] }, { label: '&Delete', sub: ['deleteTable', 'deleteCols', 'deleteRows', 'deleteCells'] }, 'mergeCells', 'splitCells', '-', 'distRows', 'distCols', '-', 'bordersDlg', 'textDirection', { label: 'Cell Alignment', sub: ['cellTop', 'cellMiddle', 'cellBottom'] }, { label: '&AutoFit', sub: ['autofitContents', 'autofitWindow', 'fixedWidth', '-', 'distRows', 'distCols'] }, '-', 'insertCaption', 'tableAutoFormat', 'tableProps', '-');
@@ -1371,7 +1371,7 @@
     if (cm) items.push({ label: '&Edit Comment', run: () => L.review.editComment(cm) }, { label: 'Delete Co&mment', run: () => L.review.deleteComment(cm) }, '-');
     items.push('fontDlg', 'paragraphDlg', 'bulletsDlg', '-', ...(ln ? [] : ['hyperlink']), 'research', { label: 'S&ynonyms', sub: () => A.synonymItems() }, '-', { cmd: 'insertComment', label: 'New Co&mment' });
     /* on a misspelled word or a grammar problem Word shows only the proofing menu */
-    if (!mathEl && !E.objSel && L.spell && L.spell.suggestionsAt) { const s = L.spell.suggestionsAt(e); if (s && s.length) { ui.openMenu(s.concat(['-', 'cut', 'copy', 'paste']), { x: e.clientX, y: e.clientY }); return; } }
+    if (!mathEl && !E.objSel && L.spell && L.spell.suggestionsAt) { const s = L.spell.suggestionsAt(e); if (s && s.length) { ui.openMenu(s.concat(['-', 'cut', 'copy', 'paste', ui.pasteSpecialSubmenu()]), { x: e.clientX, y: e.clientY }); return; } }
     if (mathEl) items.unshift(...L.dlg.equationItems(mathEl.classList.contains('mpara')));
     ui.openMenu(items, { x: e.clientX, y: e.clientY });
   };

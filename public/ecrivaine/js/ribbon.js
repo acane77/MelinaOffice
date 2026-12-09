@@ -17,7 +17,7 @@
     file: () => ['new', 'open', 'close', 'templates', 'fileSearch', '-', 'save', 'saveAs', 'saveWeb', 'webPreview', '-', 'properties', 'permission', 'links', '-', 'pageSetup', 'printPreview', 'print', 'exportPDF', 'sendMail', '-', 'optionsDlg', 'help', 'domConsole', ui.themeMenu(), ui.languageMenu(), 'about', '-', 'exitApp'],
     tabs: [
       { id: 'home', label: '&Home', groups: [
-        { label: 'Clipboard', launcher: 'officeClipboard', items: [{ split: 'paste', size: 'large', menu: open(['paste', 'pasteSpecial', 'pasteHyperlink']) }, 'cut', 'copy', 'painter'] },
+        { label: 'Clipboard', launcher: 'officeClipboard', items: [{ split: 'paste', size: 'large', menu: open(ui.pasteOptions) }, 'cut', 'copy', 'painter'] },
         { label: 'Font', icon: 'font', launcher: 'fontDlg', items: [
           { row: [{ make: () => A().parts.font({ width: 130, id: 'rb-font' }) }, { make: () => A().parts.size({ width: 44, id: 'rb-size' }) }, 'growFont', 'shrinkFont', 'changeCase', 'clearFormats'] },
           { row: ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', '|', { split: 'highlightBtn', menu: (r, b) => A().menus.highlight(r, b) }, { split: 'fontColorBtn', menu: (r, b) => A().menus.fontColor(r, b) }] }] },

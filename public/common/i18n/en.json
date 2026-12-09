@@ -19250,6 +19250,20 @@
    "ecrivaine/js/panes.js:533"
   ]
  },
+ "Keep Source Formatting": {
+  "where": [
+   "ecrivaine/js/commands.js:263",
+   "matheuse/js/commands.js:53",
+   "oratrice/js/commands.js:41"
+  ]
+ },
+ "Keep Text Only": {
+  "where": [
+   "ecrivaine/js/commands.js:265",
+   "matheuse/js/commands.js:55",
+   "oratrice/js/commands.js:43"
+  ]
+ },
  "Keep with ne&xt": {
   "where": [
    "ecrivaine/js/dialogs.js:312"
@@ -20921,6 +20935,13 @@
  "Match entire cell c&ontents": {
   "where": [
    "matheuse/js/dialogs.js:474"
+  ]
+ },
+ "Match Formatting": {
+  "where": [
+   "ecrivaine/js/commands.js:264",
+   "matheuse/js/commands.js:54",
+   "oratrice/js/commands.js:42"
   ]
  },
  "Match ki/k&u (tekisuto/tekusuto)": {
@@ -24276,6 +24297,11 @@
  "Paste Name": {
   "where": [
    "matheuse/js/dialogs3.js:194"
+  ]
+ },
+ "Paste Options:": {
+  "where": [
+   "common/ui.js:233"
   ]
  },
  "Paste Slides": {

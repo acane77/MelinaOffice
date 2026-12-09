@@ -38,6 +38,9 @@
   C('cut', { label: 'Cu&t', icon: 'cut', key: 'Ctrl+X', enabled: () => editing() || hasSel() || slideCtx(), run: () => A().cmdClipboard('cut') });
   C('copy', { label: '&Copy', icon: 'copy', key: 'Ctrl+C', enabled: () => editing() || hasSel() || slideCtx(), run: () => A().cmdClipboard('copy') });
   C('paste', { label: '&Paste', icon: 'paste', key: 'Ctrl+V', enabled: () => !!A().clip, run: () => A().paste() });
+  C('pasteKeepSource', { label: 'Keep Source Formatting', run: () => A().paste() });
+  C('pasteMatchFormatting', { label: 'Match Formatting', run: () => A().paste() });
+  C('pasteTextOnly', { label: 'Keep Text Only', run: () => A().pasteTextOnly() });
   C('pasteSpecial', { label: 'Paste &Special...', enabled: () => !!A().clip, run: () => A().pasteSpecial() });
   C('officeClipboard', { label: 'Office Clip&board...', icon: 'clipboard', run: () => L.panes.task.show('clipboard') });
   C('clear', { label: 'Cle&ar', key: 'Del', enabled: () => hasSel() || slideCtx(), run: () => (slideCtx() ? A().deleteSlides() : A().deleteSel()) });

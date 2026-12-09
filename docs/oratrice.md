@@ -174,6 +174,8 @@ Insert ▸ Equation (and Equation in the ribbon's Symbols group) opens a LaTeX e
 
 Pasting a range copied in Excel, or a table copied in PowerPoint, inserts a table on the slide: the cells, their text and the formatting in the clipboard HTML (bold, colour, font, fill, alignment, borders, merged cells). Shapes copied in PowerPoint come in as shapes when that HTML describes them. Both programs also put a picture of the selection on the clipboard; that picture is used only when the clipboard has no table and no shapes. One cell pastes as text. Pasting while text is being edited leaves the text and puts the table on the slide.
 
+The Home ribbon's Paste menu and the right-click Paste Special submenu show Paste Options: Keep Source Formatting, Match Formatting, Keep Text Only, and Paste Special. Keep Source Formatting and Match Formatting paste the copied Oratrice objects; Keep Text Only inserts the clipboard text as plain text.
+
 Table cells retain PowerPoint's text direction (`a:tcPr/@vert`), including explicit horizontal and
 absent defaults, through text edits, copies, undo/redo and draft recovery. `vert` and `vert270` draw
 as rotated text frames along the cell as tall as its rows grew (a file's stored row heights can be less). East Asian and Mongolian vertical text use the browser's vertical writing;

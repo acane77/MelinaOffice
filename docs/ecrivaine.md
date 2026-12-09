@@ -37,6 +37,8 @@ JavaScript is the other language. Enter runs a finished line. Shift+Enter, or a 
 
 Pasting a range copied in Excel, or a table copied in PowerPoint, inserts a table: the cells, their text and the formatting in the clipboard HTML (bold, colour, fill, alignment, borders, merged cells). Shapes copied in PowerPoint come in as shapes when that HTML describes them. Both programs also put a picture of the selection on the clipboard; that picture is used only when the clipboard has no table and no shapes.
 
+The Home ribbon's Paste menu and the right-click Paste Special submenu show Paste Options: Keep Source Formatting, Match Formatting, Keep Text Only, and Paste Special. Match Formatting keeps the destination paragraph style and drops source run formatting; Keep Text Only inserts the clipboard text as plain text.
+
 A hyperlink is never opened from the document: Ctrl+click and Open Hyperlink show its address to copy
 (docs/suite.md, Hyperlinks); `#bookmark` links go to the bookmark.
 A table shows Word's move handle at its top left while the pointer is over it (Print and Web Layout):

@@ -1841,6 +1841,16 @@ addEventListener('resize',fit);fit();show(0);<\/script></body></html>`], { type:
     }
   };
   A.paste = function () { if (A.clip) A.pasteItem(A.clip); };
+  A.pasteTextOnly = async function () {
+    const insert = (text) => {
+      if (!text) return;
+      if (TE.active()) { L.hist.push(L.N('Paste')); TE.insertText(text); }
+      else A.pasteText(text);
+    };
+    if (A.clip) { insert(A.clip.text || ''); return; }
+    try { if (navigator.clipboard && navigator.clipboard.readText) insert(await navigator.clipboard.readText()); }
+    catch (e) { /* reading the clipboard is often blocked */ }
+  };
   A.pasteItem = function (c) {
     if (!c) return;
     if (c.kind === 'text') {
@@ -2057,7 +2067,7 @@ addEventListener('resize',fit);fit();show(0);<\/script></body></html>`], { type:
   /* ================= context menus ================= */
   A.contextShape = function (e) {
     const s = E.primary();
-    const items = ['cut', 'copy', 'paste', '-'];
+    const items = ['cut', 'copy', 'paste', ui.pasteSpecialSubmenu(), '-'];
     if (s && s.type === 'wordart') items.push('wordartEdit', 'wordartGallery');
     else if (s && s.type === 'chart') items.push('editChart');
     else if (s && (s.tx || s.type === 'shape')) items.push({ label: '&Edit Text', run: () => TE.begin(s.id, { atEnd: true }) });
@@ -2065,13 +2075,13 @@ addEventListener('resize',fit);fit();show(0);<\/script></body></html>`], { type:
     items.push('-', { label: '&Grouping', sub: ['group', 'ungroup', 'regroup'] }, { label: '&Order', sub: ['bringFront', 'sendBack', 'bringForward', 'sendBackward'] }, '-', 'setDefaults', 'customAnim', 'actionSettings', 'formatObject', 'hyperlink');
     ui.contextMenu(e, items);
   };
-  A.contextSlide = (e) => ui.contextMenu(e, ['cut', 'copy', 'paste', '-', 'ruler', 'gridGuides', '-', 'slideDesign', 'slideLayout', 'background', '-', 'transitionPane', 'newSlide']);
+  A.contextSlide = (e) => ui.contextMenu(e, ['cut', 'copy', 'paste', ui.pasteSpecialSubmenu(), '-', 'ruler', 'gridGuides', '-', 'slideDesign', 'slideLayout', 'background', '-', 'transitionPane', 'newSlide']);
   A.contextText = (e) => {
     const hit = L.te.mathFrom && L.te.mathFrom(e.target);
     const eq = hit && L.dlg.equationItems ? L.dlg.equationItems(hit) : [];
-    ui.contextMenu(e, [...eq, 'cut', 'copy', 'paste', '-', 'fontDlg', 'bulletsDlg', 'lineSpacing', '-', ...(L.dlg.linkAtCaret() ? [{ label: '&Edit Hyperlink...', cmd: 'hyperlink' }, 'removeHyperlink'] : ['hyperlink']), '-', { label: 'Exit Edit Text', run: () => { const id = TE.target().sh.id; TE.end(); E.select([id]); } }]);
+    ui.contextMenu(e, [...eq, 'cut', 'copy', 'paste', ui.pasteSpecialSubmenu(), '-', 'fontDlg', 'bulletsDlg', 'lineSpacing', '-', ...(L.dlg.linkAtCaret() ? [{ label: '&Edit Hyperlink...', cmd: 'hyperlink' }, 'removeHyperlink'] : ['hyperlink']), '-', { label: 'Exit Edit Text', run: () => { const id = TE.target().sh.id; TE.end(); E.select([id]); } }]);
   };
-  A.contextThumb = (e) => ui.contextMenu(e, ['cut', 'copy', 'paste', '-', 'newSlide', 'deleteSlide', 'duplicateSlide', '-', 'slideDesign', 'slideLayout', 'background', 'transitionPane', '-', 'hideSlide']);
+  A.contextThumb = (e) => ui.contextMenu(e, ['cut', 'copy', 'paste', ui.pasteSpecialSubmenu(), '-', 'newSlide', 'deleteSlide', 'duplicateSlide', '-', 'slideDesign', 'slideLayout', 'background', 'transitionPane', '-', 'hideSlide']);
 
   /* ================= keyboard ================= */
   function keyName(e) {

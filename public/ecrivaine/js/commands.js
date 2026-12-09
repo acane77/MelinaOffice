@@ -215,6 +215,21 @@
     } catch (e) { /* reading the clipboard is often blocked */ }
     ui.msg('Your browser does not let pages read the clipboard from a menu.\nPress Ctrl+V to paste.', { icon: 'info' });
   }
+  async function pasteTextOnlyCmd(matchFormatting) {
+    if (!E.sel) return;
+    if (E.clip) {
+      if (matchFormatting) E.pasteBlocks(E.clip.blocks, { keepFormat: false });
+      else E.pasteText(E.clip.text || '');
+      return;
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        const t = await navigator.clipboard.readText();
+        if (t) { E.pasteText(t); return; }
+      }
+    } catch (e) { /* reading the clipboard is often blocked */ }
+    ui.msg('Your browser does not let pages read the clipboard from a menu.\nPress Ctrl+V to paste.', { icon: 'info' });
+  }
   A.paste = pasteCmd;
   const selectedObjIs = (pred) => { const it = L.drawing && L.drawing.selectedItem(); return !!it && pred(it); };
 
@@ -245,6 +260,9 @@
   C('copy', { label: '&Copy', icon: 'copy', key: 'Ctrl+C', enabled: () => hasSel() || objSel(), run: () => { E.focus(); const d = E.copyData(); if (d) { E.clip = d; L.bus.emit('clip', d); } clip(); } });
   C('officeClipboard', { label: 'Office Clip&board...', icon: 'clipboard', run: pane('clipboard') });
   C('paste', { label: '&Paste', icon: 'paste', key: 'Ctrl+V', enabled: () => canEdit(), run: () => pasteCmd() });
+  C('pasteKeepSource', { label: 'Keep Source Formatting', enabled: () => canEdit(), run: () => pasteCmd() });
+  C('pasteMatchFormatting', { label: 'Match Formatting', enabled: () => canEdit(), run: () => pasteTextOnlyCmd(true) });
+  C('pasteTextOnly', { label: 'Keep Text Only', enabled: () => canEdit(), run: () => pasteTextOnlyCmd(false) });
   C('pasteSpecial', { label: 'Paste &Special...', enabled: () => canEdit(), run: dlg('pasteSpecial') });
   C('pasteHyperlink', { label: 'Paste as &Hyperlink', enabled: () => canEdit() && !!E.clip, run: () => { const t = E.clip.text.trim(); if (!t) return; const url = /^(https?:|mailto:|www\.)/i.test(t) ? (/^www\./i.test(t) ? 'http://' + t : t) : null; E.edit('Paste as Hyperlink', () => { const pos = E.deleteSelection(); return O.insertText(pos, t, Object.assign(O.inheritRPr(pos), { style: 'Hyperlink', link: url ? { url } : { anchor: '' } })); }); } });
   C('clearFormats', { label: '&Formats', enabled: canEdit, run: () => { const [a, b] = E.range(); E.edit('Clear Formats', () => { if (!D.eqPos(a, b)) O.formatRange(a, b, (r) => { const k = {}; if (r.link) k.link = r.link; if (r.ins) k.ins = r.ins; if (r.del) k.del = r.del; return k; }); O.setParaProps(E.selectedParas(), (pPr) => { const k = {}; if (pPr.num) k.num = pPr.num; if (pPr.sect) k.sect = pPr.sect; return k; }); return E.sel; }); } });

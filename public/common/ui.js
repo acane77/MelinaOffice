@@ -229,6 +229,15 @@
     return el;
   };
   ui.contextMenu = (e, items) => { e.preventDefault(); ui.openMenu(items, { x: e.clientX, y: e.clientY }); };
+  ui.pasteOptions = () => [
+    { label: 'Paste Options:', disabled: true },
+    { cmd: 'pasteKeepSource' },
+    { cmd: 'pasteMatchFormatting' },
+    { cmd: 'pasteTextOnly' },
+    '-',
+    { cmd: 'pasteSpecial' },
+  ];
+  ui.pasteSpecialSubmenu = () => ({ label: 'Paste Special', sub: ui.pasteOptions });
   if (typeof document !== 'undefined') {
     document.addEventListener('pointerdown', (e) => {
       if (!openStack.length) return;

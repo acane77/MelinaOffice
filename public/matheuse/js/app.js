@@ -861,12 +861,12 @@
     if (d) { L.drawing.contextMenu(e, d); return; }
     const z0 = z || {};
     let items;
-    if (z0.kind === 'colhdr' || (G().isWholeCols(s.ranges[0]) && z0.kind !== 'rowhdr' && z0.kind !== 'cell')) items = ['cut', 'copy', 'paste', 'pasteSpecial', '-', { label: '&Insert', run: () => A.insertLines('c') }, { label: '&Delete', run: () => A.deleteLines('c') }, { label: 'Clear Co&ntents', cmd: 'clearContents' }, '-', 'formatCells', 'colWidth', 'colHide', 'colUnhide'];
-    else if (z0.kind === 'rowhdr' || G().isWholeRows(s.ranges[0])) items = ['cut', 'copy', 'paste', 'pasteSpecial', '-', { label: '&Insert', run: () => A.insertLines('r') }, { label: '&Delete', run: () => A.deleteLines('r') }, { label: 'Clear Co&ntents', cmd: 'clearContents' }, '-', 'formatCells', 'rowHeight', 'rowHide', 'rowUnhide'];
+    if (z0.kind === 'colhdr' || (G().isWholeCols(s.ranges[0]) && z0.kind !== 'rowhdr' && z0.kind !== 'cell')) items = ['cut', 'copy', 'paste', ui.pasteSpecialSubmenu(), '-', { label: '&Insert', run: () => A.insertLines('c') }, { label: '&Delete', run: () => A.deleteLines('c') }, { label: 'Clear Co&ntents', cmd: 'clearContents' }, '-', 'formatCells', 'colWidth', 'colHide', 'colUnhide'];
+    else if (z0.kind === 'rowhdr' || G().isWholeRows(s.ranges[0])) items = ['cut', 'copy', 'paste', ui.pasteSpecialSubmenu(), '-', { label: '&Insert', run: () => A.insertLines('r') }, { label: '&Delete', run: () => A.deleteLines('r') }, { label: 'Clear Co&ntents', cmd: 'clearContents' }, '-', 'formatCells', 'rowHeight', 'rowHide', 'rowUnhide'];
     else {
       const cm = sh().comments.get(M.key(s.r, s.c));
       const link = sh().links.find((l) => M.rangeContains(l.ref, s.r, s.c));
-      items = ['cut', 'copy', 'paste', 'pasteSpecial', '-', { label: '&Insert...', cmd: 'insertCells' }, { label: '&Delete...', cmd: 'deleteCells' }, { label: 'Clear Co&ntents', cmd: 'clearContents' }, '-',
+      items = ['cut', 'copy', 'paste', ui.pasteSpecialSubmenu(), '-', { label: '&Insert...', cmd: 'insertCells' }, { label: '&Delete...', cmd: 'deleteCells' }, { label: 'Clear Co&ntents', cmd: 'clearContents' }, '-',
         ...(cm ? ['insertComment', 'deleteComment', 'showHideComment'] : ['insertComment']), '-', 'formatCells', 'pickList', 'addWatch', ...(A.tableAt() ? ['-', { label: '&List', sub: ['totalRow', 'convertToRange'] }] : ['createList']), '-',
         ...(link ? [{ label: '&Edit Hyperlink...', cmd: 'hyperlink' }, { label: '&Open Hyperlink', run: () => A.followLink(link) }, 'removeHyperlink'] : ['hyperlink'])];
     }
