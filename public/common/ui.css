@@ -24,7 +24,7 @@ input, select, textarea { font: inherit; color: var(--ink); -webkit-touch-callou
 .menurow { display: flex; align-items: center; gap: 8px; padding: 2px 4px 1px; min-height: 24px; overflow-x: auto; scrollbar-width: none; }
 .menurow::-webkit-scrollbar { display: none; }
 .menubar { display: flex; align-items: center; flex: none; padding-left: 4px; position: relative; }
-.menubar::before { content: ""; width: 3px; height: 16px; margin-right: 5px; background: radial-gradient(circle, var(--grip) 1px, transparent 1.2px) 0 0 / 3px 4px; }
+.mb-grip { flex: none; width: 8px; height: 16px; background: radial-gradient(circle, var(--grip) 1px, transparent 1.2px) 0 0 / 3px 4px repeat-y; }
 .mb-item { padding: 3px 7px 4px; border: 1px solid transparent; cursor: default; white-space: nowrap; user-select: none; }
 .mb-item:hover { background: linear-gradient(var(--hot-a), var(--hot-b)); border-color: var(--hot-border); }
 .mb-item.open { background: linear-gradient(var(--tb-a), var(--menu-open)); border-color: var(--menu-border); border-bottom-color: transparent; position: relative; z-index: 6100; }
@@ -318,7 +318,10 @@ html[data-look] .menu.border-menu > .m-item.chk .m-ico.on { background: transpar
 .floatbar .fb-body .tb-grip { display: none; }
 
 /* toolbars that dock and float (ui.tbDock): Classic, Windows 7, Windows XP. A float is the ordinary modeless window. */
-html.tb-dock .tb-dockable > .tb-grip { cursor: move; touch-action: none; }
+html.tb-dock .tb-dockable > :is(.tb-grip, .mb-grip), html.tb-dock .dlg.toolbox > .dlg-title { cursor: move; touch-action: none; }
+/* The floating window measures the menu's scroll width, so the menu should size to its items. */
+.dlg.toolbox .menubar { width: max-content; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.dlg.toolbox .mb-grip { display: none; }
 html.tb-dock .tb-dock-side { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 2px; min-height: 0; max-height: 100%; overflow: auto; background: linear-gradient(var(--dock-a), var(--dock-b)); }
 html.tb-dock .tb-dock-left { border-right: 1px solid var(--chrome-line); }
 html.tb-dock .tb-dock-right { border-left: 1px solid var(--chrome-line); }

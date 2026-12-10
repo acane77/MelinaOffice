@@ -108,4 +108,47 @@ for (const app of ['ecrivaine', 'matheuse', 'oratrice']) {
       await s.test('no browser errors, no external requests', () => t.clean());
     } finally { await t.close(); }
   });
+
+  test(`${app}: Classic command bars drag out and dock again`, async () => {
+    const t = await open(app, { look: 'classic' });
+    const centre = (selector) => t.evaluate(`(() => {
+      const r = document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect();
+      return r && { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    })()`);
+    const floating = (selector) => t.evaluate(`!!document.querySelector('.dlg.toolbox ' + ${JSON.stringify(selector)})`);
+    try {
+      for (const [i, id] of ['#tb-standard', '#tb-formatting'].entries()) {
+        await t.drag(await centre(id + ' > .tb-grip'), { x: 220, y: 250 + 90 * i });
+        assert.ok(await floating(id), `${id} can be pulled off its row`);
+      }
+      assert.equal(await t.evaluate("document.querySelectorAll('.dlg.toolbox > .dlg-title > .dlg-x').length"), 2);
+
+      const grip = await centre('.menubar > .mb-grip');
+      assert.ok(grip, 'the menu bar has a drag handle');
+      await t.drag(grip, { x: 250, y: 130 });
+      assert.ok(await floating('.menubar'), 'the menu bar floats');
+      assert.equal(await t.evaluate("!!document.querySelector('.dlg.toolbox:has(.menubar) > .dlg-title > .dlg-x')"), false);
+      await t.click(await centre('.dlg.toolbox .menubar > .mb-item:first-of-type'));
+      assert.ok(await t.evaluate("!!document.querySelector('.menu.from-bar')"), 'the floating menu still opens');
+      await t.key('ArrowRight');
+      assert.equal(await t.evaluate("document.querySelector('.menubar > .mb-item.open')?.textContent.trim()"), 'Edit');
+      await t.esc();
+      assert.equal(await t.evaluate('L.ui.menuOpen()'), false);
+      assert.ok(await floating('.menubar'), 'Escape keeps the menu bar open');
+      const menuWidth = () => t.evaluate("document.querySelector('.dlg.toolbox:has(.menubar) > .dlg-title').offsetWidth");
+      const initialWidth = await menuWidth();
+      for (const id of ['#tb-standard', '#tb-formatting', '#tb-standard']) {
+        await t.click(await centre(`.dlg.toolbox:has(${id}) > .dlg-title`));
+        assert.equal(await menuWidth(), initialWidth, 'clicking a floating toolbar title keeps the menu bar width');
+      }
+      await t.drag(await centre('.dlg.toolbox:has(.menubar) > .dlg-title'), grip);
+      assert.ok(await t.evaluate("!!document.querySelector('#menurow > .menubar:first-child')"), 'the menu bar docks back before Search');
+      await t.drag(await centre('.dlg.toolbox:has(#tb-standard) > .dlg-title'), grip);
+      assert.ok(await t.evaluate("!!document.querySelector('#toolbars #tb-standard')"), 'the Standard toolbar docks again');
+      await t.evaluate("VO.look.set('paper')");
+      assert.ok(await t.evaluate("document.querySelector('#toolbars .tb-pair #tb-formatting')?.offsetHeight"),
+        'changing looks returns the Formatting toolbar to a visible row');
+      t.clean();
+    } finally { await t.close(); }
+  });
 }
