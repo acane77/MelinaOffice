@@ -2245,6 +2245,7 @@
     L.preserve.finishObjects(doc);
     doc.keep.inUse = L.preserve.inUse(doc);
     if (L.macros) L.macros.adopt(doc);
+    L.bibliography?.adopt(doc);
     return { doc, warnings };
   };
 })();

@@ -37,7 +37,7 @@ const catalogFile = path.join(PUB, 'common/i18n/en.json');
    handled where they are shown); and the licences page's script, whose page is in English only, as the licences are */
 const SKIP = new Set(['oss-licenses.js', 'common/crypto.js', 'common/sha.js', 'common/zip.js', 'common/xml.js', 'common/opc.js', 'common/opc-order.js',
   'common/numfmt.js', 'common/dml.js', 'common/metafile.js', 'common/pdf.js', 'common/icons.js', 'common/i18n.js', 'sw.js',
-  'ecrivaine/js/docx-read.js', 'ecrivaine/js/docx-write.js', 'ecrivaine/js/rtf.js', 'ecrivaine/js/htmlio.js', 'ecrivaine/js/markdown.js', 'ecrivaine/js/mdio.js',
+  'ecrivaine/js/bibliography.js', 'ecrivaine/js/docx-read.js', 'ecrivaine/js/docx-write.js', 'ecrivaine/js/rtf.js', 'ecrivaine/js/htmlio.js', 'ecrivaine/js/markdown.js', 'ecrivaine/js/mdio.js',
   'common/omml.js', 'common/latexprev.js', 'ecrivaine/js/preserve.js', 'ecrivaine/js/preserve-drawing.js', 'ecrivaine/js/dmodel.js',
   'matheuse/js/formula.js', 'matheuse/js/calc.js', 'matheuse/js/fn-core.js', 'matheuse/js/fn-lookup.js', 'matheuse/js/fn-stat.js', 'matheuse/js/fn-fin.js',
   'matheuse/js/fn-eng.js', 'matheuse/js/xlsx-read.js', 'matheuse/js/xlsx-write.js', 'matheuse/js/xml.js', 'matheuse/js/xmlss.js', 'matheuse/js/extensions.js', 'matheuse/js/preserve.js',
@@ -58,6 +58,7 @@ const TEMPLATES = { 'ecrivaine/js/templates.js': null, 'oratrice/js/templates.js
    a PivotTable or subtotals): English this round, like the templates' content, so only what is marked (L.N, L.t)
    or passed to a call that shows it (an undo step's name) counts */
 const CONTENT = {
+  'ecrivaine/js/bibliography-ui.js': [/^    const examples = \[$[\s\S]*?^    \];$/m],
   'oratrice/js/app.js': [/^  const AUTOCONTENT = \{$[\s\S]*?^  \};$/m, /^  function buildSample\(\) \{$[\s\S]*?^  \}$/m],
   'matheuse/js/app.js': [/^  A\.sampleWorkbook = function \(\) \{$[\s\S]*?^  \};$/m],
   'matheuse/js/dialogs2.js': [/^    const summary = \(\) => \{$[\s\S]*?^    \};$/m, /^  D\.buildPivot = function [\s\S]*?^  \};$/m, /^ *s\.put\(gt, st\.at, .*$/m],

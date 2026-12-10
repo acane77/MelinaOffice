@@ -60,6 +60,34 @@ which Ecrivaine doesn't do), Order, Text Wrapping, Set AutoShape Defaults, Capti
 for the one at the caret) and New Comment; in a table, Text Direction, AutoFit and Caption. Word's Select
 Text with Similar Formatting needs a selection of several separate pieces, which Ecrivaine doesn't have.
 
+## Citations and bibliographies
+
+The **References** tab has **Insert Citation**, the **Citations** task pane, a citation-style
+picker, and the **Bibliography** gallery. Create Source offers 17 source types. The selected
+style determines the suggested fields, and **Show all bibliography fields** reveals the rest.
+Edit Names stores individual contributors in order, and sources can have corporate authors.
+In the pane, double-click a source to insert it at the caret. Its Options menu can edit a
+source, insert a placeholder to complete later, or open Citation Source Manager. The manager
+can copy records between the current document and a master list stored in the browser.
+
+The style picker offers APA 6, Chicago 16, GB7714 (2005), GOST Name Sort and Title Sort
+(2003), Harvard – Anglia (2008), IEEE (2006), ISO 690 author–date and numerical (1987),
+MLA 7, SIST02 (2003), and Turabian 6. Changing styles updates the document's citations and
+bibliographies. Right-click a citation to edit its page locator, suppress the author, title
+or year, or convert the citation to static text. Use F9 or **Update Citations and Bibliography**
+to refresh fields. The gallery inserts a Bibliography or a Works Cited list with a heading.
+Works Cited restricts the entries to sources cited in the document.
+
+Word files keep their sources and style in a bibliography custom XML part. Citations and
+bibliographies use native `CITATION` and `BIBLIOGRAPHY` fields with formatted results.
+Imported custom styles keep their saved results until a supported style is selected.
+Cross-document paste copies the source records used by the copied fields and resolves tag
+collisions in the destination. RTF, HTML, plain text, and Markdown retain the displayed
+text, with a notice before saving a file that loses the editable citations or source list.
+Node tests exercise 204 source-type/style combinations and
+a DOCX save, open, edit and save again. Exact formatting parity with Word 365 across the
+12 styles still needs comparison against Word-generated documents.
+
 ## Proofing tools (offline)
 
 | Feature | How it works |
@@ -675,6 +703,7 @@ compatibility results are archived with the run history rather than mixed into c
 | `../common/officeclip.js` | Excel and PowerPoint clipboard: the HTML table or VML shapes, rather than the picture of the selection |
 | `js/preserve.js` | Package ownership/merges; controls and XML bindings; property/range preservation; opaque frames, compatibility alternatives and clipboard dependencies |
 | `js/preserve-drawing.js` | Property-level DrawingML/VML merges, including compatibility choices, picture effects and anchor edits |
+| `js/bibliography.js`, `js/bibliography-data.js`, `js/bibliography-format.js`, `js/bibliography-ui.js` | Document sources, form fields by style, formatting, OOXML bibliography storage, and the References controls |
 | `js/docx-read.js`, `js/docx-write.js`, `../common/dml.js` | `.docx` import/export, DrawingML/VML shapes, charts, themes |
 | `js/rtf.js`, `js/htmlio.js` | RTF and HTML import/export |
 | `js/markdown.js`, `js/mdio.js` | Markdown reader (CommonMark + GitHub extensions, with source lines; also loads in Node) and Markdown/`.zip` import and export |

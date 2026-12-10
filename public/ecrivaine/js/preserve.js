@@ -35,7 +35,7 @@
     const owned = new Set((doc.keep?.objects || []).flatMap(o => o.rels || []).filter(r => r.source === pkg?.id).map(r => r.owner + ':' + r.id));
     const output = K.output(pkg, { doc, format,
       contentType: (source, part) => { const mime = L.extToMime(part.split('.').pop()); return mime.startsWith('image/') ? mime : undefined; },
-      consumes: (base, rel, type) => consumed.has(type) || owned.has((output.originals.get(base) || '') + ':' + rel.id) || !!(L.macros && L.macros.ownsRel(doc, rel)),
+      consumes: (base, rel, type) => consumed.has(type) || owned.has((output.originals.get(base) || '') + ':' + rel.id) || !!(L.macros && L.macros.ownsRel(doc, rel)) || L.bibliography?.ownsRel(doc, rel),
       merge: (base, source, data, writer) => P.merge(doc, base, source, data, writer), audit: P.reportLosses });
     output.bind('word/document.xml', pkg?.main);
     for (const [base, type, mode, root] of P.parts) {
@@ -742,7 +742,7 @@
     if (!content) return null;
     xml = inner(xml, content, SLOT);
     const pr = child(el, 'sdtPr'), binding = child(pr, 'dataBinding');
-    const type = ['text', 'date', 'dropDownList', 'comboBox', 'checkbox', 'picture'].find(t => child(pr, t)) || 'richText';
+    const type = ['text', 'date', 'dropDownList', 'comboBox', 'checkbox', 'picture', 'bibliography', 'citation'].find(t => child(pr, t)) || 'richText';
     const control = { key: D.nid(), shell: K.fragment(K.parse(xml), { pkg: doc.pkg, part: ctx.part }), type,
       lock: attr(child(pr, 'lock'), 'val'), name: attr(child(pr, 'alias'), 'val') || attr(child(pr, 'tag'), 'val') || 'Content control' };
     if (child(pr, 'placeholder')) control.related = (doc.pkg?.rels(doc.pkg.main) || []).filter(r => canonical(r.type) === RT('glossaryDocument')).map(r => ({ source: doc.pkg.id, owner: doc.pkg.main, ...r }));

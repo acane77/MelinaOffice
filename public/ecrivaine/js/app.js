@@ -68,7 +68,7 @@
       },
       {
         label: '&Insert', items: () => ['insertBreak', 'pageNumbers', 'dateTime', { label: '&AutoText', sub: () => L.autocorrect ? L.autocorrect.autoTextMenu() : [] }, 'insertField', 'insertSymbol', 'insertEquation', 'insertComment', '-',
-          { label: 'Refere&nce', sub: ['insertFootnote', 'insertCaption', 'crossReference', 'indexTables'] }, '-',
+          { label: 'Refere&nce', sub: ['insertFootnote', 'insertCaption', 'crossReference', 'indexTables', '-', 'insertCitation', 'citationsPane', 'citationBibliography'] }, '-',
           { label: '&Picture', icon: 'picture', sub: ['insertClipArt', 'insertPicture', '-', 'newDrawing', { label: '&AutoShapes', icon: 'autoshapes', run: () => A.openAutoShapes() }, 'insertWordArt', 'insertChart'] },
           'insertDiagram', 'textBox', 'insertFile', 'insertObject', 'bookmark', 'hyperlink'],
       },
@@ -1064,6 +1064,13 @@
         const keep = await ui.msg('The macros in this document cannot be stored in this file type. Save as a Word document to keep them.', { icon: 'warn', title: 'Macros', buttons: [L.t('Save anyway'), L.t('Cancel')] });
         if (keep !== 0) return 'declined';
       }
+      if (/^(html|txt|rtf|md|mdzip)$/.test(type) &&
+          (d.bibliography?.sources.length || L.bibliography.fields(d).next().value)) {
+        const keep = await ui.msg('This file type keeps the displayed citation text. Source records and editable citations require a Word document.', {
+          icon: 'warn', title: 'Citations', buttons: ['Save anyway', 'Cancel'],
+        });
+        if (keep !== 0) return 'declined';
+      }
       let blob, ext = type;
       d.props.modified = new Date().toISOString();
       d.props.lastModifiedBy = A.opts.userName || 'Ecrivaine User';
@@ -1394,7 +1401,11 @@
     if (ln) items.push({ label: '&Edit Hyperlink...', cmd: 'hyperlink' }, { label: '&Open Hyperlink', run: () => L.ed.followLink(ln.dataset.link) }, { label: '&Remove Hyperlink', run: () => ui.exec('removeHyperlink') }, '-');
     if (inTable) items.push({ label: '&Insert', sub: ['colLeft', 'colRight', 'rowAbove', 'rowBelow', 'insertCells'] }, { label: '&Delete', sub: ['deleteTable', 'deleteCols', 'deleteRows', 'deleteCells'] }, 'mergeCells', 'splitCells', '-', 'distRows', 'distCols', '-', 'bordersDlg', 'textDirection', { label: 'Cell Alignment', sub: ['cellTop', 'cellMiddle', 'cellBottom'] }, { label: '&AutoFit', sub: ['autofitContents', 'autofitWindow', 'fixedWidth', '-', 'distRows', 'distCols'] }, '-', 'insertCaption', 'tableAutoFormat', 'tableProps', '-');
     const f = L.fields && L.fields.at(E.sel && E.sel.f);
-    if (f) items.push('updateField', 'editField', 'toggleCodes', '-');
+    if (f) items.push(...(L.bibliography?.contextMenu(f) || []), 'updateField', 'editField', 'toggleCodes', '-');
+    else {
+      const bib = L.bibliography?.atHeading(E.sel?.f);
+      if (bib) items.push(...L.bibliography.contextMenu(bib));
+    }
     const control = L.preserve.controlAt(E.sel && E.sel.f);
     if (control && !control.control.converted && ['date', 'dropDownList', 'comboBox', 'checkbox'].includes(control.control.type)) items.push({ label: 'Content Control &Value...', run: () => L.preserve.controlDialog(control) }, '-');
     if (L.review && L.review.revisionAt && L.review.revisionAt()) items.push('acceptChange', 'rejectChange', '-');

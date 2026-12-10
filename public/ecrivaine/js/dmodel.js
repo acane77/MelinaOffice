@@ -216,6 +216,7 @@
       S('EnvelopeAddress', 'envelope address', 'paragraph', { pPr: { frame: { w: 316.8, h: 158.4, hAnchor: 'page', hRule: 'exact', x: 'center', y: 'bottom' }, ind: { l: 158.4 } }, rPr: { font: 'Arial' } }),
       S('EnvelopeReturn', 'envelope return', 'paragraph', { rPr: { font: 'Arial', sz: 10 } }),
       S('TOCHeading', 'TOC Heading', 'paragraph', { basedOn: 'Heading1', next: 'Normal', pPr: { outline: 9 } }),
+      S('Bibliography', 'bibliography', 'paragraph', { next: 'Normal', pPr: { ind: { l: 36, fl: -36 } } }),
       S('TableofFigures', 'table of figures', 'paragraph', { next: 'Normal', pPr: { ind: { l: 24, fl: -24 } } }),
       S('IndexHeading', 'index heading', 'paragraph', { next: 'Index1', rPr: { font: 'Arial', b: true } }),
       S('DocumentMap', 'Document Map', 'paragraph', { pPr: { shd: { fill: '000080', val: 'clear' } }, rPr: { font: 'Tahoma' } }),
@@ -1007,7 +1008,7 @@
     t.full = { snap: D.snapshot(D.doc) };
     t.global = true;
   };
-  const DOC_KEYS = ['main', 'sect', 'styles', 'defaults', 'numbering', 'hf', 'fn', 'en', 'comments', 'settings', 'props', 'custom', 'macros', 'theme', 'bg', 'watermark', 'keep', 'losses', 'ooxmlFormat'];
+  const DOC_KEYS = ['main', 'sect', 'styles', 'defaults', 'numbering', 'hf', 'fn', 'en', 'comments', 'settings', 'props', 'custom', 'macros', 'bibliography', 'theme', 'bg', 'watermark', 'keep', 'losses', 'ooxmlFormat'];
   D.snapshot = (doc) => { const o = {}; for (const k of DOC_KEYS) o[k] = doc[k]; return L.clone(o); };
   D.restoreSnapshot = (doc, s) => { const c = L.clone(s); for (const k of DOC_KEYS) doc[k] = c[k]; doc._idxDirty = true; D.stylesChanged(); };
 

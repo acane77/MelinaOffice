@@ -206,7 +206,7 @@
   L.bus.on('clip', (c) => { A.clipItems.unshift(c); A.clipItems.length = Math.min(A.clipItems.length, 24); if (L.panes && L.panes.task.current === 'clipboard') L.panes.task.show('clipboard'); });
   async function pasteCmd() {
     if (!E.sel) return;
-    if (E.clip) { E.pasteBlocks(E.clip.blocks); return; }
+    if (E.clip) { E.pasteBlocks(E.clip.blocks, { citations: E.clip.citations }); return; }
     try {
       if (navigator.clipboard && navigator.clipboard.readText) {
         const t = await navigator.clipboard.readText();
@@ -218,7 +218,7 @@
   async function pasteTextOnlyCmd(matchFormatting) {
     if (!E.sel) return;
     if (E.clip) {
-      if (matchFormatting) E.pasteBlocks(E.clip.blocks, { keepFormat: false });
+      if (matchFormatting) E.pasteBlocks(E.clip.blocks, { keepFormat: false, citations: E.clip.citations });
       else E.pasteText(E.clip.text || '');
       return;
     }
@@ -311,6 +311,9 @@
   C('insertEndnoteNow', { label: 'Insert Endnote', enabled: canEdit, run: () => L.notes && L.notes.insert('en') });
   C('insertCaption', { label: '&Caption...', enabled: canEdit, run: dlg('caption') });
   C('crossReference', { label: 'Cross-&reference...', enabled: canEdit, run: dlg('crossRef') });
+  C('insertCitation', { label: 'Insert Citation', icon: 'caption', enabled: canEdit, run: () => L.bibliography.createAndInsert() });
+  C('citationsPane', { label: 'Citations', icon: 'docMap', run: () => L.panes.task.show('citations') });
+  C('citationBibliography', { label: 'Bibliography', icon: 'toc', enabled: canEdit, run: () => L.bibliography.insertBibliography(L.N('Bibliography')) });
   C('indexTables', { label: 'In&dex and Tables...', enabled: canEdit, run: dlg('indexTables') });
   C('insertClipArt', { label: '&Clip Art...', icon: 'clipart', tip: 'Insert Clip Art', enabled: canEdit, run: pane('clipart') });
   C('insertPicture', { label: '&From File...', icon: 'picture', tip: 'Insert Picture', enabled: canEdit, run: () => A.insertPictureDialog() });

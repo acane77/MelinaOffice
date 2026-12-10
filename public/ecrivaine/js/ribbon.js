@@ -49,6 +49,11 @@
       { id: 'references', label: 'Refe&rences', groups: [
         { label: 'Table of Contents', items: [{ cmd: 'indexTables', size: 'large', label: 'Table of Contents' }, 'updateTOC'] },
         { label: 'Footnotes', launcher: 'insertFootnote', items: [{ cmd: 'insertFootnoteNow', size: 'large', label: 'Insert Footnote' }, 'insertEndnoteNow', 'footnotes'] },
+        { label: 'Citations & Bibliography', items: [
+          { cmd: 'insertCitation', size: 'large' }, { cmd: 'citationsPane', size: 'large' },
+          { make: () => L.bibliography.stylePicker('ribbon') },
+          { drop: 'Bibliography', icon: 'toc', menu: rect => L.bibliography.gallery(rect) },
+        ] },
         { label: 'Captions', items: [{ cmd: 'insertCaption', size: 'large', label: 'Insert Caption' }, 'crossReference'] },
       ] },
       { id: 'mailings', label: 'Mailin&gs', groups: [
