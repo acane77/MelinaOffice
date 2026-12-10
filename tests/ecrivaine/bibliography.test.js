@@ -16,7 +16,7 @@ L.ed = {
   refocus() {},
   edit(label, fn) { return L.D.tx(label, () => { const end = fn(); if (end) this.sel = { a: end, f: end }; }); },
 };
-for (const file of ['fields', 'bibliography-data', 'bibliography', 'bibliography-format', 'bibliography-ui']) {
+for (const file of ['fields', 'bibliography-gbt7714', 'bibliography-data', 'bibliography', 'bibliography-format', 'bibliography-ui']) {
   require(path.join(publicDir, 'ecrivaine/js', file + '.js'));
 }
 
@@ -67,12 +67,13 @@ test('Word citations keep switches per source, source renames and copy collision
 });
 
 test('all source types and styles have default fields and produce an entry', () => {
-  assert.equal(N.styles.length, 12);
+  assert.equal(N.styles.length, 14);
+  const builtIn = N.styles.filter(style => !L.gbt7714.supports(style.id));
   assert.equal(Object.keys(N.sources).length, 17);
   for (const [type, config] of Object.entries(N.sources)) {
     const d = newDoc({ ...sample(), type });
-    assert.equal(config.defaults.length, N.styles.length);
-    for (const [index, style] of N.styles.entries()) {
+    assert.equal(config.defaults.length, builtIn.length);
+    for (const [index, style] of builtIn.entries()) {
       assert.ok(config.defaults[index].every(i => config.fields[i]), type + ' ' + style.id);
       d.bibliography.style = style.id;
       assert.ok(plain(C.formatCitation(d, 'CITATION Lee24')).length);
@@ -142,4 +143,80 @@ test('an incomplete source stays editable across a save without entering the bib
   });
   assert.equal(D.ptext(reopened.main.blocks[0]), '(Lee, 2024)');
   assert.equal(C.bibliographyEntries(reopened).length, 1);
+});
+
+test('GB/T 7714—2025 numbers sources by first citation and puts locators outside the brackets', () => {
+  const d = newDoc(sample('unused'), sample('first'), sample('second'), sample('third'));
+  const g = L.gbt7714;
+  d.bibliography.style = g.numeric;
+  for (const tag of ['third', 'first', 'second']) C.insertCitation(tag);
+  const refs = String.raw`CITATION third \m first \m second`;
+  assert.equal(plain(C.formatCitation(d, refs)), '[1-3]');
+  const locator = C.formatCitation(d, String.raw`CITATION third \p "8–10"`);
+  assert.equal(plain(locator), '[1]8-10');
+  assert.equal(C.blocksToRuns(locator)[1].rPr.vert, 'superscript');
+  assert.deepEqual(C.bibliographyEntries(d).map(plain), [
+    '[1] Lee A. Tides[M]. Boston: Harbor Press, 2024.',
+    '[2] Lee A. Tides[M]. Boston: Harbor Press, 2024.',
+    '[3] Lee A. Tides[M]. Boston: Harbor Press, 2024.',
+  ]);
+});
+
+test('GB/T 7714—2025 groups author–date references and disambiguates the same author and year', () => {
+  const d = newDoc(sample('west'), {
+    ...sample('second'), lcid: '2052',
+    fields: { 'role:Author': { names: [{ last: '王', first: '明' }] }, Title: '竹林研究', Year: '2024' },
+  }, {
+    ...sample('first'), lcid: '2052',
+    fields: { 'role:Author': { names: [{ last: '王', first: '明' }] }, Title: '茶园研究', Year: '2024' },
+  });
+  d.bibliography.style = L.gbt7714.authorDate;
+  assert.equal(plain(C.formatCitation(d, 'CITATION second')), '（王明，2024b）');
+  assert.equal(plain(C.formatCitation(d, String.raw`CITATION first \n`)), '（2024a）');
+  assert.deepEqual(C.bibliographyEntries(d).map(plain), [
+    '王明，2024a. 茶园研究[M].', '王明，2024b. 竹林研究[M].', 'Lee A, 2024. Tides[M]. Boston: Harbor Press.',
+  ]);
+});
+
+test('GB/T 7714—2025 retains source extensions and its selected mode in DOCX', async () => {
+  const g = L.gbt7714;
+  const dataset = { ...sample('records'), type: 'Dataset', fields: {
+    'role:Author': { corporate: 'Regional Archive' }, Title: 'Census records', Version: 'V2',
+    Platform: 'Town Library', PublicationDate: '2025-02-18', AccessDate: '2026-04-03',
+    URL: 'https://doi.org/10.5555/records', DOI: '10.5555/records', CSTR: '11111.11.records',
+  } };
+  const d = newDoc(dataset);
+  d.bibliography.style = g.numeric;
+  C.insertCitation('records');
+  const expected = '[1] Regional Archive. Census records[DS/OL]. V2. Town Library (2025-02-18) [2026-04-03]. https://doi.org/10.5555/records. CSTR:11111.11.records.';
+  assert.equal(plain(C.bibliographyEntries(d)[0]), expected);
+  const buffer = await bytes(await L.docx.write(d));
+  const pkg = await K.open(buffer);
+  assert.match(pkg.text(bibPart(pkg)), /<b:SourceType>Misc<\/b:SourceType>/);
+  assert.match(pkg.text(bibPart(pkg)), /mc:Ignorable="mobib"/);
+  const { doc: reopened } = await L.docx.read(buffer);
+  assert.equal(reopened.bibliography.style, g.numeric);
+  assert.equal(C.source(reopened, 'records').type, 'Dataset');
+  assert.equal(C.source(reopened, 'records').fields.DOI, '10.5555/records');
+  assert.equal(plain(C.bibliographyEntries(reopened)[0]), expected);
+});
+
+test('GB/T 7714—2025 source forms and entries cover the added types', () => {
+  const g = L.gbt7714;
+  const codes = { Thesis: 'D', Standard: 'S', Archive: 'A', Map: 'CM', Dataset: 'DS', Preprint: 'PP', Proceedings: 'C', Serial: 'J' };
+  for (const [type, code] of Object.entries(codes)) {
+    const source = { ...sample(), type };
+    const d = newDoc(source);
+    d.bibliography.style = g.numeric;
+    assert.match(plain(C.bibliographyEntries(d)[0]), new RegExp('Tides\\[(' + code + ')(/OL)?\\]'), type);
+    assert.ok(g.form(type, null, true).some(([key]) => key === 'DOI'), type);
+  }
+  const d = newDoc({ ...sample(), type: 'Standard', fields: { Title: 'Example standard', StandardNumber: 'GB/T 9999—2025' } });
+  d.bibliography.style = g.numeric;
+  assert.equal(plain(C.bibliographyEntries(d)[0]), '[1] GB/T 9999—2025 Example standard[S].');
+  d.bibliography.sources.push({ ...sample('journal'), type: 'JournalArticle', lcid: '2052', fields: {
+    'role:Author': { names: [{ last: '林', first: '岚' }] }, Title: '潮间带调查', JournalName: '海岸学报',
+    Year: '2025', Volume: '4', Issue: '2', Pages: '8–10',
+  } });
+  assert.equal(plain(C.bibliographyEntries(d)[1]), '[2] 林岚. 潮间带调查[J]. 海岸学报，2025，4（2）：8-10.');
 });

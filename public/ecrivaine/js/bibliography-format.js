@@ -1,7 +1,7 @@
 /* Format native Word bibliography records as document runs and paragraphs. */
 (function () {
   'use strict';
-  const L = window.L, D = L.D, C = L.bibliography;
+  const L = window.L, G = L.gbt7714, D = L.D, C = L.bibliography;
   const plain = text => ({ text: String(text) });
   const italics = text => ({ text: String(text), italic: true });
   const join = (groups, sep) => groups.filter(g => g.length).flatMap((g, i) => i ? [plain(sep), ...g] : g);
@@ -110,8 +110,8 @@
     return group(italics(text));
   }
 
-  const numerical = new Set(['ieee', 'isoNumber']);
-  const authorDate = new Set(['apa', 'chicago', 'harvard', 'isoDate', 'turabian', 'gb7714', 'gostName', 'gostTitle', 'sist']);
+  const numerical = new Set(['ieee', 'isoNumber', G.numeric]);
+  const authorDate = new Set(['apa', 'chicago', 'harvard', 'isoDate', 'turabian', 'gb7714', 'gostName', 'gostTitle', 'sist', G.authorDate]);
   C.formatContext = doc => {
     const style = C.state(doc).style;
     const sources = C.state(doc).sources.filter(s => !s.placeholder), order = new Map(), first = new Map(), variants = new Map();
@@ -124,13 +124,14 @@
     }
     if (authorDate.has(style)) {
       const byAuthorYear = new Map();
-      for (const source of sources.filter(s => order.has(s.tag.toLowerCase()))) {
-        const key = (sortName(source) || titleOf(source)) + '\n' + (source.fields.Year || '');
+      for (const source of sources.filter(s => style === G.authorDate || order.has(s.tag.toLowerCase()))) {
+        const key = style === G.authorDate ? G.authorKey(source) + '\n' + G.year(source)
+          : (sortName(source) || titleOf(source)) + '\n' + (source.fields.Year || '');
         if (!byAuthorYear.has(key)) byAuthorYear.set(key, []);
         byAuthorYear.get(key).push(source);
       }
       for (const same of byAuthorYear.values()) if (same.length > 1) {
-        same.sort((a, b) => titleOf(a).localeCompare(titleOf(b)));
+        same.sort(style === G.authorDate ? G.sort : (a, b) => titleOf(a).localeCompare(titleOf(b)));
         same.forEach((s, i) => variants.set(s.tag.toLowerCase(), String.fromCharCode(97 + i)));
       }
     }
@@ -141,6 +142,11 @@
     if (!C.style(style) || !cites?.length) return null;
     if (cites.some(c => !C.source(doc, c.tag))) return null;
     const ctx = prepared || C.formatContext(doc);
+    if (G.supports(style)) return G.citation(cites.map(cite => {
+      const source = C.source(doc, cite.tag), tag = source.tag.toLowerCase();
+      return { source, number: ctx.order.get(tag) || source.refOrder || 1, variant: ctx.variants.get(tag) || '',
+        hidden: key => hides(cite, key), pages: switchValue(cite, 'p'), prefix: switchValue(cite, 'f'), suffix: switchValue(cite, 's') };
+    }), style);
     const numberStyle = numerical.has(style);
     const out = cites.map(cite => {
       const source = C.source(doc, cite.tag), f = source.fields, tag = source.tag.toLowerCase();
@@ -278,7 +284,7 @@
   }
 
   C.blocksToRuns = (parts, defaults) => parts.filter(p => p.text).map(p => D.text(p.text,
-    Object.assign({}, defaults, p.italic ? { i: true } : {})));
+    Object.assign({}, defaults, p.italic ? { i: true } : p.superscript ? { vert: 'superscript' } : {})));
   function bibliographyLocale(instr) {
     const tokens = L.fields.tokens(instr);
     const lookup = key => {
@@ -291,16 +297,22 @@
     const state = C.state(doc), style = state.style, restricted = C.bibliographyTags(instr);
     if (!C.style(style)) return null;
     const ctx = prepared || C.formatContext(doc), locale = bibliographyLocale(instr);
-    const sorted = state.sources.filter(s => !s.placeholder && (!restricted.length || restricted.some(t => C.sameTag(t, s.tag))));
+    const sorted = state.sources.filter(s => !s.placeholder &&
+      (!restricted.length || restricted.some(t => C.sameTag(t, s.tag))) &&
+      (style !== G.numeric || !ctx.order.size || ctx.order.has(s.tag.toLowerCase())));
     if (numerical.has(style)) sorted.sort((a, b) =>
       (ctx.order.get(a.tag.toLowerCase()) || Infinity) - (ctx.order.get(b.tag.toLowerCase()) || Infinity));
+    else if (style === G.authorDate) sorted.sort(G.sort);
     else {
       const key = style === 'gostTitle' ? titleOf : s => sortName(s) || titleOf(s);
       const compare = new Intl.Collator(localeFor({ lcid: '' }, locale), { sensitivity: 'base', numeric: true }).compare;
       sorted.sort((a, b) => compare(key(a), key(b)) || compare(a.fields.Year || '', b.fields.Year || '') || compare(titleOf(a), titleOf(b)));
     }
-    return sorted.map((s, i) => entry(s, style, restricted.length ? ctx.order.get(s.tag.toLowerCase()) || i + 1 : i + 1,
-      ctx.variants.get(s.tag.toLowerCase()) || '', locale));
+    return sorted.map((s, i) => {
+      const tag = s.tag.toLowerCase(), variant = ctx.variants.get(tag) || '';
+      const number = restricted.length || style === G.numeric ? ctx.order.get(tag) || i + 1 : i + 1;
+      return G.supports(style) ? G.entry(s, style, number, variant) : entry(s, style, number, variant, locale);
+    });
   };
   C.bibliographyBlocks = (doc, instr, prepared, worksCited) => {
     if (!C.style(C.state(doc).style)) return null;

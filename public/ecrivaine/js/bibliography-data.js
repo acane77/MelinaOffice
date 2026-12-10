@@ -16,6 +16,8 @@
     { id: "mla", label: L.N("MLA"), edition: L.N("Seventh Edition"), file: "MLASeventhEditionOfficeOnline.xsl" },
     { id: "sist", label: L.N("SIST02"), edition: "2003", file: "SIST02.XSL" },
     { id: "turabian", label: L.N("Turabian"), edition: L.N("Sixth Edition"), file: "TURABIAN.XSL" },
+    { id: L.gbt7714.numeric, label: L.N("GB/T 7714—2025"), edition: L.N("Numeric"), file: "Melina-GBT7714-2025-Numeric.xsl" },
+    { id: L.gbt7714.authorDate, label: L.N("GB/T 7714—2025"), edition: L.N("Author–Date"), file: "Melina-GBT7714-2025-AuthorDate.xsl" },
   ];
   // Each source lists its available fields in form order, followed by the default field indexes for each style above.
   const sources = {

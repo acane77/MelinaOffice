@@ -4,6 +4,8 @@
   const L = window.L, D = L.D, K = L.opc, N = L.bibliographyData;
   const C = (L.bibliography = { worksCitedTag: 'Melina Office Works Cited' });
   const NS = 'http://schemas.openxmlformats.org/officeDocument/2006/bibliography';
+  const EXT = 'https://acane.net/melinaoffice/bibliography';
+  const MC = 'http://schemas.openxmlformats.org/markup-compatibility/2006';
   const DS = 'http://schemas.openxmlformats.org/officeDocument/2006/customXml';
   const RT = name => K.NS.rel + '/' + name;
   const ns = el => [NS, 'http://purl.oclc.org/ooxml/officeDocument/bibliography'].includes(el?.namespaceURI);
@@ -36,6 +38,12 @@
           out.fields['role:' + role.localName] = { corporate: value(role, 'Corporate'), names };
         }
       } else if (!['Tag', 'SourceType', 'Guid', 'LCID', 'Placeholder', 'RefOrder'].includes(key) && !node.children.length) out.fields[key] = node.textContent;
+    }
+    const metadata = Array.from(el.children).find(node => node.namespaceURI === EXT && node.localName === 'Metadata');
+    if (metadata) {
+      out.type = metadata.getAttribute('type') || out.type;
+      for (const field of metadata.children) if (field.namespaceURI === EXT && L.gbt7714.extraFields.has(field.localName))
+        out.fields[field.localName] = field.textContent;
     }
     if (!out.type && !Object.keys(out.fields).length) out.placeholder = true;
     return out;
@@ -106,16 +114,46 @@
     }
     if (!ns(el) || el.localName !== 'Source') el = element(root, 'Source');
     const previous = readSource(el);
-    const head = { Tag: source.tag, SourceType: source.placeholder ? '' : source.type, Guid: source.guid, LCID: source.lcid || '0' };
+    const customType = Object.hasOwn(L.gbt7714.extraTypes, source.type) ? source.type : '';
+    const head = { Tag: source.tag, SourceType: source.placeholder ? '' : customType ? 'Misc' : source.type, Guid: source.guid, LCID: source.lcid || '0' };
     for (const [tag, text] of Object.entries(head)) if ((text || '') !== value(el, tag)) set(el, tag, text);
     if (!source.placeholder) child(el, 'Placeholder')?.remove();
     const keys = new Set([...Object.keys(previous.fields), ...Object.keys(source.fields)]);
     for (const key of keys) {
       const data = source.fields[key];
       if (equal(data, previous.fields[key])) continue;
+      if (L.gbt7714.extraFields.has(key)) { child(el, key)?.remove(); continue; }
       if (key.startsWith('role:')) writeRole(el, key.slice(5), data);
       else if (/^[A-Za-z][A-Za-z0-9]*$/.test(key)) set(el, key, data);
     }
+    const extra = Object.entries(source.fields).filter(([key, data]) => L.gbt7714.extraFields.has(key) && data);
+    const metadata = Array.from(el.children).find(node => node.namespaceURI === EXT && node.localName === 'Metadata');
+    if (customType || extra.length) {
+      if (!metadata || customType !== (metadata.getAttribute('type') || '') || extra.some(([key, data]) => !equal(data, previous.fields[key])) ||
+          metadata.children.length !== extra.length) {
+        function namespacePrefix(preferred, uri) {
+          const existing = Array.from(el.attributes).find(attr => attr.prefix === 'xmlns' && attr.value === uri);
+          if (existing) return existing.localName;
+          let prefix = preferred, i = 1;
+          while (el.lookupNamespaceURI(prefix) && el.lookupNamespaceURI(prefix) !== uri) prefix = preferred + i++;
+          el.setAttribute('xmlns:' + prefix, uri);
+          return prefix;
+        }
+        const mc = namespacePrefix('mc', MC), prefix = namespacePrefix('mobib', EXT);
+        const ignorable = mc + ':Ignorable';
+        const prefixes = (el.getAttribute(ignorable) || '').split(/\s+/).filter(Boolean);
+        if (!prefixes.includes(prefix)) el.setAttribute(ignorable, [...prefixes, prefix].join(' '));
+        const updated = new L.xmlTree.El(prefix + ':Metadata', el);
+        if (customType) updated.setAttribute('type', customType);
+        for (const [key, data] of extra) {
+          const field = new L.xmlTree.El(prefix + ':' + key, updated);
+          field.textContent = data;
+          updated.appendChild(field);
+        }
+        if (metadata) metadata.replaceWith(updated);
+        else el.appendChild(updated);
+      }
+    } else metadata?.remove();
     return el;
   }
 

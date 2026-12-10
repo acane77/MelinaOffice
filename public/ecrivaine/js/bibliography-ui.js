@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const L = window.L, { D, O, ed: E, fields: F, ui, bibliography: C, bibliographyData: N, h } = L;
+  const G = L.gbt7714;
   const doc = () => D.doc;
   const store = 'ecrivaine.citationSources';
   const bibliographyTitle = L.N('Bibliography'), worksTitle = L.N('Works Cited');
@@ -63,7 +64,7 @@
     const label = button.querySelector('.tb-lbl');
     const sync = () => {
       const state = doc() && C.state(doc());
-      label.textContent = L.t(C.style(state?.style || 'apa')?.label || state?.styleName || L.N('Custom'));
+      label.textContent = state ? styleName() : L.t('APA');
       button.disabled = !canEdit();
     };
     sync();
@@ -123,16 +124,24 @@
       .filter(n => n.last || n.first || n.middle);
   }
 
-  const styleName = () => C.style(preferredId())?.label || C.state(doc()).styleName || L.N('Custom');
+  const styleName = () => {
+    const style = C.style(preferredId());
+    return G.supports(style?.id) ? L.t('{0} ({1})', L.t(style.label), L.t(style.edition))
+      : style ? L.t(style.label) : C.state(doc()).styleName || L.t('Custom');
+  };
   async function sourceDialog(original, extra = []) {
     const current = doc(), data = L.clone(original || C.makeSource(current));
-    if (data.placeholder && !N.sources[data.type]) data.type = 'Book';
+    if (data.placeholder && !N.sources[data.type] && !Object.hasOwn(G.extraTypes, data.type)) data.type = 'Book';
     if (!original && extra.some(s => C.sameTag(s.tag, data.tag))) {
       let counter = 2;
       do { data.tag = 'Placeholder' + counter++; }
       while (C.source(current, data.tag) || extra.some(s => C.sameTag(s.tag, data.tag)));
     }
-    const sourceType = ui.select(Object.entries(N.sources).map(([key, val]) => [key, val.label]), N.sources[data.type] ? data.type : 'Misc');
+    const gbStyle = G.supports(preferredId());
+    const types = Object.entries(N.sources).map(([key, val]) => [key, val.label]);
+    if (gbStyle) types.push(...Object.entries(G.extraTypes));
+    else if (Object.hasOwn(G.extraTypes, data.type)) types.push([data.type, G.extraTypes[data.type]]);
+    const sourceType = ui.select(types, types.some(([id]) => id === data.type) ? data.type : 'Misc');
     const languageOptions = [[ '', L.N('Default') ]];
     const names = new Intl.DisplayNames([document.documentElement.lang === 'qps' ? 'en' : document.documentElement.lang || 'en'], { type: 'language' });
     for (const [id, locale] of C.languages) languageOptions.push([String(id), names.of(locale)]);
@@ -143,7 +152,7 @@
     const rows = h('div', { class: 'citation-source-fields' });
     const sample = h('div', { class: 'citation-example', 'aria-live': 'polite' });
     const message = h('div', { class: 'citation-message', role: 'alert' });
-    const frame = h('fieldset', { class: 'citation-fields' }, h('legend', { text: L.t('Bibliography Fields for {0}', L.t(styleName())) }), rows);
+    const frame = h('fieldset', { class: 'citation-fields' }, h('legend', { text: L.t('Bibliography Fields for {0}', styleName()), translate: 'no' }), rows);
     const sampleRole = L.N('Example: Surname, Given name');
     const hints = {
       Year: L.N('Example: 2024'), Month: L.N('Example: October'), Day: L.N('Example: 14'),
@@ -153,9 +162,11 @@
 
     function draw() {
       const type = N.sources[data.type] || N.sources.Misc, index = N.styles.findIndex(s => s.id === preferredId());
-      const shown = all.input.checked ? type.fields.map((_, i) => i) : type.defaults[Math.max(0, index)];
-      rows.replaceChildren(...shown.map(i => {
-        const [key, label, corp] = type.fields[i];
+      const isExtra = Object.hasOwn(G.extraTypes, data.type);
+      const shown = gbStyle || isExtra
+        ? G.form(data.type, isExtra ? null : type, all.input.checked)
+        : all.input.checked ? type.fields : type.defaults[Math.max(0, index)].map(i => type.fields[i]);
+      rows.replaceChildren(...shown.map(([key, label, corp]) => {
         const role = key.startsWith('role:');
         const old = data.fields[key];
         const field = input(role ? nameText(old) : old, label);
@@ -522,7 +533,7 @@
         remove.disabled = !list.value || !canEdit();
         add.disabled = !canEdit();
         style.disabled = !canEdit();
-        style.querySelector('.tb-lbl').textContent = L.t(styleName());
+        style.querySelector('.tb-lbl').textContent = styleName();
       };
       list.addEventListener('change', () => { remove.disabled = !list.value || !canEdit(); });
       list.addEventListener('dblclick', () => { if (list.value) C.insertCitation(list.value); });

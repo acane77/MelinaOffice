@@ -84,7 +84,21 @@ Imported custom styles keep their saved results until a supported style is selec
 Cross-document paste copies the source records used by the copied fields and resolves tag
 collisions in the destination. RTF, HTML, plain text, and Markdown retain the displayed
 text, with a notice before saving a file that loses the editable citations or source list.
-Node tests exercise 204 source-type/style combinations and
+Ecrivaine also offers **GB/T 7714—2025** in **Numeric** and **Author–Date** variants.
+Numeric references follow the first citation of each source. Author–date groups entries
+by language, then sorts by author and year. The source form supports theses, standards,
+archives, maps, datasets, preprints, proceedings volumes and serials, with fields for
+access dates, DOI, CSTR, and other persistent identifiers. The standard's inline bracketed
+numbering is available in both text and notes. The footnote-specific circled numbering
+scheme uses separate rules and is not implemented.
+[GB/T 7714-2025, national standard record](https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=C6CE52E55AC09B9C79A20AEA77CEDD14).
+
+The two 2025 variants are Ecrivaine styles. DOCX stores the formatted results, sources and
+style selection for reopening in Ecrivaine. Word needs a compatible stylesheet installed
+to regenerate the 2025 formatting. GB7714 (2005) continues to use the Office stylesheet
+identifier.
+
+Node tests exercise 204 built-in source-type/style combinations and
 a DOCX save, open, edit and save again. Exact formatting parity with Word 365 across the
 12 styles still needs comparison against Word-generated documents.
 
@@ -703,7 +717,7 @@ compatibility results are archived with the run history rather than mixed into c
 | `../common/officeclip.js` | Excel and PowerPoint clipboard: the HTML table or VML shapes, rather than the picture of the selection |
 | `js/preserve.js` | Package ownership/merges; controls and XML bindings; property/range preservation; opaque frames, compatibility alternatives and clipboard dependencies |
 | `js/preserve-drawing.js` | Property-level DrawingML/VML merges, including compatibility choices, picture effects and anchor edits |
-| `js/bibliography.js`, `js/bibliography-data.js`, `js/bibliography-format.js`, `js/bibliography-ui.js` | Document sources, form fields by style, formatting, OOXML bibliography storage, and the References controls |
+| `js/bibliography.js`, `js/bibliography-data.js`, `js/bibliography-format.js`, `js/bibliography-gbt7714.js`, `js/bibliography-ui.js` | Document sources, form fields by style, formatting, OOXML bibliography storage, and the References controls |
 | `js/docx-read.js`, `js/docx-write.js`, `../common/dml.js` | `.docx` import/export, DrawingML/VML shapes, charts, themes |
 | `js/rtf.js`, `js/htmlio.js` | RTF and HTML import/export |
 | `js/markdown.js`, `js/mdio.js` | Markdown reader (CommonMark + GitHub extensions, with source lines; also loads in Node) and Markdown/`.zip` import and export |
