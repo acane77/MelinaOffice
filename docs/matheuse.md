@@ -17,10 +17,12 @@ Open https://acane.net/melinaoffice/matheuse/. It starts with a blank workbook (
 they start with `tools/`. To run it locally, see [testing.md](testing.md). Everything runs in the browser; there is no back end and no network
 service behind any feature. Two things are fetched at run time: the spelling word lists in
 `../common/dict/`, shared with Ecrivaine (which is why the site should be served rather than opened from disk — from a `file://` page
-everything works except Tools ▸ Spelling), and, from the site's own `../fonts/` and only when the
-computer lacks the real font, the metric-compatible faces Carlito, Caladea and Gelasio, which stand
+everything works except Tools ▸ Spelling), and font faces from the site's own `../fonts/`. When the
+computer lacks the requested font, the metric-compatible faces Carlito, Caladea and Gelasio stand
 in for Calibri, Cambria and Georgia so that text fits cells the way it does in Excel. Arial, Times New
 Roman and Courier New use the computer's own copies or, on Linux, the Liberation fonts of the same widths.
+**Computer Modern** is a bundled serif family in the Font box and Format Cells, available offline
+without a system installation.
 
 `index.html` is generated: edit `tools/matheuse/build/template.html`, `tools/matheuse/build/*.css` or the
 script list in `tools/matheuse/build/make.py`, then run `python3 tools/matheuse/build/make.py`.

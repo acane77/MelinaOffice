@@ -1,4 +1,4 @@
-// East Asian fonts (docs/i18n.md, Fonts): the names Japanese, Korean and Chinese Office write are the fonts every table
+// Bundled fonts and East Asian fonts (docs/i18n.md, Fonts): the names Japanese, Korean and Chinese Office write are the fonts every table
 // knows by their English names, a run draws its East Asian characters from its East Asian font, and Matheuse sizes rows
 // for a Japanese or Korean Excel's default font:  node --test tests/fonts.test.mjs
 import { test } from 'node:test';
@@ -12,6 +12,28 @@ globalThis.window = globalThis;
 require('../public/common/core.js');
 require('../public/matheuse/js/model.js');
 const L = globalThis.L;
+
+test('Computer Modern is selectable and standalone exports embed its bundled faces', async () => {
+  const base = process.env.BASE ? new URL(process.env.BASE.replace(/\/?$/, '/')) : new URL('../public/', import.meta.url);
+  const get = async (url) => url.protocol === 'file:' ? fs.readFile(url) : Buffer.from(await (await fetch(url)).arrayBuffer());
+  const source = await get(new URL('common/core.js', base));
+  const c = {
+    location: new URL('ecrivaine/', base), URL, btoa,
+    fetch: async (url) => new Response(await get(new URL(url))),
+  };
+  c.window = c;
+  vm.runInNewContext(source.toString(), c);
+  assert.ok(c.L.fontSections().includes('Computer Modern'));
+  assert.equal(c.L.fontStack('Computer Modern'), '"Computer Modern",serif');
+  const markup = '<span style="font-family:computer modern">Roman</span>';
+  const regular = await c.L.embedFonts(markup);
+  assert.match(regular, /font-family:'Computer Modern';font-style:normal;font-weight:400/);
+  assert.equal(regular.split('\n').length, 1);
+  const all = await c.L.embedFonts(markup.replace('computer modern', 'computer modern;font-weight:700;font-style:italic'));
+  assert.deepEqual([...all.matchAll(/font-style:(\w+);font-weight:(\d+);src:url\(data:font\/woff2;base64,([^)]*)\)/g)]
+    .map(([, style, weight, data]) => [style, weight, Buffer.from(data, 'base64').subarray(0, 4).toString()]),
+    [['normal', '400', 'wOF2'], ['normal', '700', 'wOF2'], ['italic', '400', 'wOF2'], ['italic', '700', 'wOF2']]);
+});
 
 test('localized names are the English fonts', () => {
   assert.equal(L.fontKey('ＭＳ 明朝'), 'ms mincho');

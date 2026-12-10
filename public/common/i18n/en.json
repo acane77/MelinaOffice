@@ -10901,6 +10901,11 @@
    "common/clipart.js:18"
   ]
  },
+ "Computer Modern": {
+  "where": [
+   "common/core.js:824"
+  ]
+ },
  "Con&ditional Formatting...": {
   "where": [
    "matheuse/js/commands.js:151"

@@ -364,6 +364,8 @@ Licences for the word lists are in `public/common/dict/LICENSES.txt`.
   Roman/Arial/Courier New where installed; TeX Gyre
   fonts for Palatino, Bookman, Century Schoolbook and Century Gothic), so line breaks and page counts
   stay close to Word's.
+- Choose **Computer Modern** in the Font box for the bundled TeX-style serif font, available
+  offline in regular, bold, italic and bold italic without a system installation.
 
 ## File formats
 
