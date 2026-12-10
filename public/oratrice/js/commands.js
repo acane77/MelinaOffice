@@ -25,6 +25,7 @@
   C('close', { label: '&Close', run: () => A().closePresentation() });
   C('save', { label: '&Save', icon: 'save', key: 'Ctrl+S', tip: 'Save', run: () => A().save() });
   C('saveAs', { label: 'Save &As...', key: 'F12', run: () => A().saveAs() });
+  window.VO?.addDownloadCommand(() => A().saveAs(true));
   C('saveWeb', { label: 'Save as Web Pa&ge...', icon: 'webPage', run: () => A().exportAs('html') });
   C('pageSetup', { label: 'Page Set&up...', icon: 'pageSetup', run: () => L.dlg.pageSetup() });
   C('printPreview', { label: 'Print Pre&view', icon: 'preview', tip: 'Print Preview', run: () => A().setView('preview') });

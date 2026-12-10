@@ -123,9 +123,10 @@ function install(app) {
     if (L.show?.active) await L.show.end();
   };
   VO.opened = VO.saved = () => {};
-  L.saveFile = async (name, blob) => { M.saved.push({ name, blob }); return M.decision; };
-  // Matheuse's dialog starts this asynchronous call but returns when the dialog
-  // closes. Capture its completion without replacing the real implementation.
+  const capture = async (name, blob) => { M.saved.push({ name, blob }); return M.decision; };
+  if (VO.writeSaveOutput) VO.writeSaveOutput = capture;
+  else L.saveFile = capture;
+  // Older Matheuse dialogs resolve when they close. Also wait for their save.
   if (app === 'matheuse') {
     const save = A.saveAs;
     A.saveAs = function (...args) { return M.exporting = save.apply(this, args); };
@@ -169,10 +170,10 @@ async function exercise([ext, mime, contentType]) {
 
   const identity = JSON.stringify(M.info());
   await M.saveAs(ext, 'cancelled', true);
-  M.check(JSON.stringify(M.info()) === identity && M.saved.length === 1, 'Cancel Save As keeps identity and does not download');
+  M.check(JSON.stringify(M.info()) === identity && M.saved.length === 1, 'Cancel Save As keeps identity and does not write');
   M.decision = 'declined';
   await M.saveAs(ext, 'declined');
-  M.check(JSON.stringify(M.info()) === identity, 'Declined download keeps identity');
+  M.check(JSON.stringify(M.info()) === identity, 'Declined write keeps identity');
   M.decision = 'saved';
   await M.saveAs(ext, 'renamed.' + ext);
   M.check(M.saved.at(-1).name === 'renamed.' + ext, 'Save As uses extension once');
@@ -215,15 +216,15 @@ async function checker() {
   let pending = L.app.save();
   await M.until(() => M.dialog('Compatibility Checker'), 'checker on Save');
   M.click('Compatibility Checker', 'Cancel'); await pending;
-  M.check(M.saved.length === 0 && L.opc.pendingLosses(doc).length === 1, 'Cancel checker prevents download and acknowledgement');
+  M.check(M.saved.length === 0 && L.opc.pendingLosses(doc).length === 1, 'Cancel checker prevents writing and acknowledgement');
   M.decision = 'declined'; pending = L.app.save();
   await M.until(() => M.dialog('Compatibility Checker'), 'checker after cancellation');
   M.click('Compatibility Checker', 'Continue'); await pending;
-  M.check(L.opc.pendingLosses(doc).length === 1, 'Declined download does not acknowledge losses');
+  M.check(L.opc.pendingLosses(doc).length === 1, 'Declined write does not acknowledge losses');
   M.decision = 'saved'; pending = L.app.save();
-  await M.until(() => M.dialog('Compatibility Checker'), 'checker after declined download');
+  await M.until(() => M.dialog('Compatibility Checker'), 'checker after declined write');
   M.click('Compatibility Checker', 'Continue'); await pending;
-  M.check(L.opc.pendingLosses(doc).length === 0, 'Successful download acknowledges current entries');
+  M.check(L.opc.pendingLosses(doc).length === 0, 'Successful write acknowledges current entries');
   const count = M.saved.length;
   await L.app.save();
   M.check(M.saved.length === count + 1 && !L.ui.dialogOpen(), 'Repeat save is quiet');

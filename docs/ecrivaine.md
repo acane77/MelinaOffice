@@ -11,6 +11,8 @@ Right-click a style to update it from the selection, modify it, select every ins
 the gallery. The arrow by the group's name still opens Styles and Formatting. Reveal Formatting stays on the Format
 menu and on Shift+F1.
 
+In the web app, **Save** and **Save As** keep files in the browser’s Recent Files. **Save and Download** opens the format and filename dialog and downloads a copy. Browser autosave updates supported documents already saved there and keeps recovery drafts for new files. See [browser saves and recovery](suite.md#recent-files-and-unsaved-versions).
+
 ## Using it
 
 Open https://acane.net/melinaoffice/ecrivaine/. It starts with a blank document (`Document1`). The first time, the task pane stays closed on every device; opening it keeps that choice ([suite.md](suite.md#the-ribbon)). The app is `public/ecrivaine/`; every path below is relative to it.

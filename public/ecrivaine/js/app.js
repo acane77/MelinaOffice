@@ -56,7 +56,7 @@
   function buildMenus() {
     const recentItems = () => (window.VO ? VO.recentMenuItems(4) : []);
     const menus = [
-      { label: '&File', items: () => ['new', 'open', 'close', '-', 'save', 'saveAs', 'saveWeb', 'fileSearch', '-', 'webPreview', '-', 'pageSetup', 'printPreview', 'print', 'exportPDF', '-', { label: 'Sen&d To', sub: ['sendMail'] }, 'properties', ...((recentItemsList) => (recentItemsList.length ? ['-', ...recentItemsList] : []))(recentItems()), '-', 'exitApp'] },
+      { label: '&File', items: () => ['new', 'open', 'close', '-', 'save', 'saveAs', ...(window.VO?.downloadCommands || []), 'saveWeb', 'fileSearch', '-', 'webPreview', '-', 'pageSetup', 'printPreview', 'print', 'exportPDF', '-', { label: 'Sen&d To', sub: ['sendMail'] }, 'properties', ...((recentItemsList) => (recentItemsList.length ? ['-', ...recentItemsList] : []))(recentItems()), '-', 'exitApp'] },
       {
         label: '&Edit', items: () => ['undo', 'redo', '-', 'cut', 'copy', 'officeClipboard', 'paste', 'pasteSpecial', 'pasteHyperlink', '-',
           { label: 'Cle&ar', sub: ['clearFormats', 'clearContents'] }, 'selectAll', '-', 'find', 'replace', 'goTo', '-', 'links', 'editObject'],
@@ -1040,13 +1040,13 @@
   };
   A.save = async function () {
     if (!A.saved) return A.saveAs();
-    return A.exportAs(A.fileType || 'docx', A.fileName);
+    return A.exportAs(A.fileType || 'docx', A.fileName, undefined, { browser: true });
   };
-  A.saveAs = function () {
-    if (!L.dlg?.saveAs) return A.exportAs('docx', A.fileName);
+  A.saveAs = function (download = false) {
+    if (!L.dlg?.saveAs) return A.exportAs('docx', A.fileName, undefined, { browser: true, download });
     return new Promise(resolve => {
       let writing = false;
-      const dialog = L.dlg.saveAs(async (name, type, folder) => { writing = true; resolve(await A.exportAs(type, name, folder)); });
+      const dialog = L.dlg.saveAs(async (name, type, folder) => { writing = true; resolve(await A.exportAs(type, name, folder, { browser: true, download })); }, download);
       dialog.done.then(() => { if (!writing) resolve('declined'); });
     });
   };
@@ -1055,11 +1055,14 @@
     const st = D.stats(D.allParas(d));
     return { pages: LY.pages.length || 1, words: st.words, chars: st.chars, charsNoSp: st.charsNoSp, paras: st.paras, lines: Math.max(st.paras, Math.round(st.chars / 70)) };
   };
-  A.exportAs = async function (type, name, folder) {
+  A.exportAs = async function (type, name, folder, options = {}) {
     name = name || A.fileName;
     const d = doc();
+    const browser = VO.web && options.browser;
+    if (browser && !VO.beginBrowserSave(d)) return 'declined';
     try {
       if (L.fields && L.fields.beforeSave) L.fields.beforeSave();
+      const version = VO.editVersion(d);
       if (d.macros && d.macros.length && /^(html|txt|rtf|md|mdzip)$/.test(type)) {
         const keep = await ui.msg('The macros in this document cannot be stored in this file type. Save as a Word document to keep them.', { icon: 'warn', title: 'Macros', buttons: [L.t('Save anyway'), L.t('Cancel')] });
         if (keep !== 0) return 'declined';
@@ -1089,7 +1092,7 @@
         if (L.mdio.newPictures(d)) {
           const r = await ui.msg('This document has pictures that a .md file cannot hold. Save it as Markdown with pictures (.zip), which holds the .md file and its pictures?', { icon: 'warn', buttons: ['Save as .&zip', 'Save .md &without them', 'Cancel'] });
           if (r !== 0 && r !== 1) return;
-          if (r === 0) { type = ext = 'mdzip'; if (A.fileType === 'md') A.fileType = 'mdzip'; }
+          if (r === 0) { type = ext = 'mdzip'; if (!browser && A.fileType === 'md') A.fileType = 'mdzip'; }
         }
         if (type === 'md') blob = new Blob([L.mdio.write(d).text], { type: 'text/markdown;charset=utf-8' });
       }
@@ -1102,14 +1105,24 @@
       if (!blob) return;
       const losses = L.opc.formats[type] ? await ui.compatibility(d, blob.dropped) : [];
       if (losses === null) return 'declined';
-      const r = await L.saveFile(`${name}.${ext}`, blob, folder ? { folder } : undefined);
+      const output = `${name}.${ext}`;
+      const adopt = ['docx', 'docm', 'dotx', 'dotm', 'md', 'mdzip'].includes(type);
+      const r = await VO.writeSaveOutput(output, blob, { browser, download: options.download, folder, doc: d, adopt, downloadOnly: type === 'pdf', version });
       if (r === 'saved') L.opc.acknowledge(d, losses);
-      if (r === 'saved' && ['docx', 'docm', 'dotx', 'dotm', 'md', 'mdzip'].includes(type)) { A.fileName = name; A.fileType = type; A.saved = true; A.updateTitle(); d.dirty = false; A.status(L.t('Saved {0}', `${name}.${ext}`)); ui.refresh(); if (window.VO) VO.saved(`${name}.${ext}`, blob, d); }
-      return r;
+      if (r === 'saved' && adopt) {
+        const w = browser ? winOf(d) : A;
+        w.fileName = name; w.fileType = type; w.saved = true;
+        if (!browser || VO.editVersion(d) === version) d.dirty = false;
+        A.updateTitle(); A.status(L.t('Saved {0}', output)); ui.refresh();
+        if (!browser) VO.saved(output, blob, d);
+      }
+      return browser && !adopt && r === 'saved' ? 'exported' : r;
     } catch (e) {
       ui.busy(false);
       console.error(e);
       ui.msg(L.t('The file could not be saved: {0}', e.message || e), { icon: 'error' });
+    } finally {
+      if (browser) VO.endBrowserSave(d);
     }
   };
 
@@ -1506,6 +1519,7 @@
     'Ctrl+Alt+P': 'viewPrint', 'Ctrl+Alt+N': 'viewNormal', 'Ctrl+Alt+O': 'viewOutline', 'Alt+Ctrl+S': 'splitWindow', 'Ctrl+Alt+Shift+S': 'stylesPane',
     'Ctrl+Shift+F12': 'print', 'Alt+F8': 'macros', 'F8': 'extendSel', 'Shift+F5': 'goBack', 'Alt+Ctrl+Z': 'goBack',
   };
+  if (window.VO?.web) A.SHORTCUTS['Ctrl+Shift+S'] = 'saveDownload';
   A.shortcut = function (e) {
     const k = keyName(e);
     const cmd = A.SHORTCUTS[k];
@@ -1742,15 +1756,24 @@
       /* a Markdown document's unsaved version is Markdown too, so recovering it loses nothing */
       async snapshot(d) {
         const t = winOf(d).fileType;
+        if (VO.web && t === 'md' && L.mdio?.newPictures(d)) return L.mdio.writeZip(d, winOf(d).fileName);
         if (t === 'md' && L.mdio) return new Blob([L.mdio.write(d).text], { type: 'text/markdown' });
         if (t === 'mdzip' && L.mdio) return L.mdio.writeZip(d, winOf(d).fileName);
         const format = L.opc.formats[t] ? t : d.ooxmlFormat || 'docx';
         const blob = await L.docx.write(d, { stats: A.docStats(), format });
         return d.openPassword && L.officeCrypto ? new Blob([await L.officeCrypto.encrypt(new Uint8Array(await blob.arrayBuffer()), d.openPassword)], { type: blob.type }) : blob;
       },
-      docInfo(d) { const w = winOf(d); const ext = { md: '.md', mdzip: '.zip' }[w.fileType] || '.' + (L.opc.formats[w.fileType] ? w.fileType : d.ooxmlFormat || 'docx'); return { name: (w.fileName || 'Document') + ext, lossState: L.opc.lossState(d) }; },
+      docInfo(d) {
+        const w = winOf(d);
+        const ext = { md: '.md', mdzip: '.zip' }[w.fileType] || '.' + (L.opc.formats[w.fileType] ? w.fileType : d.ooxmlFormat || 'docx');
+        const base = w.fileName || 'Document';
+        const draftName = VO.web && w.fileType === 'md' && L.mdio?.newPictures(d) ? base + '.zip' : undefined;
+        return { name: base + ext, draftName, lossState: L.opc.lossState(d) };
+      },
       isDirty: (d) => !!(d && d.dirty),
       current: () => doc(),
+      autoCommit: (d) => !!L.opc.formats[winOf(d).fileType],
+      didAutoSave(d, name) { d.dirty = false; if (d === doc()) A.status(L.t('Saved {0}', name)); },
       autosave: () => A.opts.autoRecover !== false,
       showRecovery() { if (!L.panes) return; A.opts.taskOpen = true; L.$('#taskpane').hidden = false; L.panes.task.show('recovery'); },
       thumb: pageThumb,

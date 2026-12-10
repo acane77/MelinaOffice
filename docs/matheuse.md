@@ -11,6 +11,8 @@ Formatting toolbars, the Name Box and formula bar, sheet tabs with the four scro
 pane, the status bar with AutoCalculate, and the dialogs where you expect them (Format Cells, Page
 Setup, Sort, Chart Wizard, Insert Function, Text Import Wizard and some forty more).
 
+In the web app, **Save** and **Save As** keep files in the browser’s Recent Files. **Save and Download** opens the format and filename dialog and downloads a copy. Browser autosave updates supported workbooks already saved there and keeps recovery drafts for new files. See [browser saves and recovery](suite.md#recent-files-and-unsaved-versions).
+
 ## Using it
 
 Open https://acane.net/melinaoffice/matheuse/. It starts with a blank workbook (`Book1`). The first time, the task pane stays closed on every device; opening it keeps that choice ([suite.md](suite.md#the-ribbon)). The app is `public/matheuse/`; paths below are relative to it unless

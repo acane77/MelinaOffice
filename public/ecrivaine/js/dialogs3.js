@@ -653,7 +653,7 @@
     ui.dialog({ title: 'Options', width: 740, sidebar: true, body: tabs, buttons: [{ label: 'OK', primary: true, onClick: () => {
       const newPw = pwInp.value;
       if (newPw !== (d.openPassword || '')) {
-        if (!newPw) { d.openPassword = null; A().status(L.N('The password to open was removed; the next save is not encrypted.')); }
+        if (!newPw) { d.openPassword = null; if (window.VO?.web) { d.dirty = true; VO.changed(d); } A().status(L.N('The password to open was removed; the next save is not encrypted.')); }
         else {
           /* Word asks for the password a second time before using it */
           const again = h('input', { type: 'password', id: 'op-pw2', style: 'width:100%' });
@@ -662,7 +662,8 @@
             if (val == null) return;
             if (val !== newPw) { ui.msg('The password confirmation does not match.', { icon: 'warn' }); return; }
             d.openPassword = newPw;
-            A().dirty && A().dirty();
+            if (window.VO?.web) { d.dirty = true; VO.changed(d); }
+            else A().dirty && A().dirty();
             A().status('The document will be encrypted with this password when you save it.');
           });
           setTimeout(() => again.focus(), 0);
@@ -676,7 +677,7 @@
       A().saveOpts();
       A().applyOpts();
       if (look) look.apply();
-      if (rerender) { LY.root.classList.toggle('marks', !!LY.opts.showMarks); LY.render(); E.restoreDom(true); }
+      if (rerender) { if (window.VO?.web) VO.changed(d); LY.root.classList.toggle('marks', !!LY.opts.showMarks); LY.render(); E.restoreDom(true); }
     } }, { label: 'Cancel' }] });
   };
 
@@ -775,11 +776,11 @@
   };
 
   /* ================= Save As ================= */
-  G.saveAs = function (cb) {
+  G.saveAs = function (cb, download = false) {
     const name = h('input', { type: 'text', id: 'sa-name', value: A().fileName, style: 'width:100%' });
     const type = ui.select([['docx', 'Word Document (*.docx)'], ['docm', 'Word Macro-Enabled Document (*.docm)'], ['dotx', 'Word Template (*.dotx)'], ['dotm', 'Word Macro-Enabled Template (*.dotm)'], ['html', 'Single File Web Page (*.htm)'], ['rtf', 'Rich Text Format (*.rtf)'], ['txt', 'Plain Text (*.txt)'], ['md', 'Markdown (*.md)'], ['mdzip', 'Markdown with pictures (*.zip)'], ['pdf', 'PDF (*.pdf)']], ['docm', 'dotx', 'dotm', 'md', 'mdzip'].includes(A().fileType) ? A().fileType : 'docx', null, { id: 'sa-type' });
     const loc = ui.saveLocation();
-    const note = loc ? null : h('div', { class: 'tp-note', text: 'Your browser asks where to save the file, or saves it to the Downloads folder.' });
+    const note = loc ? null : h('div', { class: 'tp-note', text: VO.saveDestinationNote(download) });
     return ui.dialog({ title: 'Save As', width: loc ? 520 : 430, focus: name, body: h('div', { class: 'col' }, G.f('File &name:', name, 'wide'), loc && loc.el, G.f('Save as &type:', type, 'wide'), note), buttons: [{ label: '&Save', primary: true, onClick: () => { const n = name.value.trim().replace(/\.(docx|docm|dotx|dotm|htm|html|rtf|txt|md|zip|pdf)$/i, '') || 'Document'; cb(n, type.value, loc && loc.uri()); } }, { label: 'Cancel' }] });
   };
   G.pasteSpecial = function () {

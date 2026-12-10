@@ -30,6 +30,7 @@
   cmd('close', { label: '&Close', run: async () => { const r = await A().closeWorkbook(); if (r === 'tab' && window.VO) VO.exit(); } });
   cmd('save', { label: '&Save', icon: 'save', key: 'Ctrl+S', run: run(() => A().save()) });
   cmd('saveAs', { label: 'Save &As...', key: 'F12', run: run(() => D().saveAs()) });
+  window.VO?.addDownloadCommand(run(() => D().saveAs(true)));
   cmd('saveWeb', { label: 'Save as Web Pa&ge...', icon: 'webPage', run: run(() => A().saveAs('html')) });
   cmd('exportPDF', { label: 'Export to &PDF...', icon: 'print', run: run(() => L.print.exportPDF()) });
   cmd('exportCSV', { label: 'Save as &CSV', run: run(() => A().saveAs('csv')) });

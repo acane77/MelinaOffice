@@ -21679,6 +21679,7 @@
  },
  "Matheuse did not find anything to print.": {
   "where": [
+   "matheuse/js/app.js:284",
    "matheuse/js/print.js:569",
    "matheuse/js/print.js:613"
   ]
@@ -25696,6 +25697,7 @@
  },
  "Preparing pages...": {
   "where": [
+   "matheuse/js/app.js:282",
    "matheuse/js/print.js:565"
   ]
  },
@@ -29785,6 +29787,11 @@
    "common/vb-ide.js:897"
   ]
  },
+ "Save and &Download...": {
+  "where": [
+   "common/suite.js:473"
+  ]
+ },
  "Save anyway": {
   "where": [
    "ecrivaine/js/app.js:1049",
@@ -29888,8 +29895,9 @@
  "Saved {0}": {
   "where": [
    "common/suite.js:334",
-   "ecrivaine/js/app.js:1085",
-   "oratrice/js/app.js:505"
+   "ecrivaine/js/app.js:1116",
+   "ecrivaine/js/app.js:1771",
+   "matheuse/js/app.js:1575"
   ]
  },
  "Saving timed out.": {
@@ -34758,6 +34766,11 @@
    "common/suite.js:854"
   ]
  },
+ "The file is saved in this browser. Open it again from Recent Files.": {
+  "where": [
+   "common/suite.js:489"
+  ]
+ },
  "The file is too large to import": {
   "where": [
    "common/legacy/base.js:69"
@@ -39133,9 +39146,7 @@
  },
  "Your browser asks where to save the file, or saves it to the Downloads folder.": {
   "where": [
-   "ecrivaine/js/dialogs3.js:734",
-   "matheuse/js/dialogs.js:664",
-   "oratrice/js/dialogs.js:1038"
+   "common/suite.js:490"
   ]
  },
  "Your browser does not let pages read the clipboard from a menu.\nPress Ctrl+V to paste.": {

@@ -240,6 +240,7 @@
   C('close', { label: '&Close', icon: 'close', run: async () => { const r = await A.closeDocument(); if (r === 'tab' && window.VO) VO.exit(); } });
   C('save', { label: '&Save', icon: 'save', key: 'Ctrl+S', enabled: () => !!D.doc, run: () => A.save() });
   C('saveAs', { label: 'Save &As...', key: 'F12', run: () => A.saveAs() });
+  window.VO?.addDownloadCommand(() => A.saveAs(true));
   C('saveWeb', { label: 'Save as Web Pa&ge...', icon: 'webPage', run: () => A.exportAs('html') });
   C('fileSearch', { label: 'File Searc&h...', icon: 'find', run: pane('search') });
   C('webPreview', { label: 'We&b Page Preview', icon: 'webPage', run: () => A.setView('web') });
