@@ -558,6 +558,7 @@
     { id: 'ribbon2010', name: N('Ribbon 2010'), layout: 'ribbon', note: 'The Office 2010 ribbon. Windows, buttons, scroll bars and the type stay as in Windows 7.' },
     { id: 'win7', name: N('Classic 7'), sep: true, hidden: true, note: 'Glass buttons and dialogs. The menus stay the blue of Office 2003.' },
     { id: 'xp', name: N('Classic XP'), hidden: true, note: 'Luna windows and menus, on the classic blue toolbars.' },
+    { id: 'win98', name: 'Windows 98', hidden: true },
     { id: 'classic', name: N('Classic'), hidden: true, note: 'The classic blue toolbars and menus.' }];
   const vscodeHost = () => !!(window.__VO_HOST__ && window.__VO_HOST__.kind === 'vscode');
   /* nothing stored: Golden Gate, or Follow VS Code inside a VS Code or code-server webview */

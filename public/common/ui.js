@@ -667,7 +667,7 @@
    * floats in the ordinary modeless window (isToolBoxWindow). The place is kept per app. Closing the window, or
    * turning the toolbar off, forgets it, so the next time it is shown it is back where the app first built it. */
   ui.tbDock = (function () {
-    const DOCKS = { classic: 1, win7: 1, xp: 1 };
+    const DOCKS = { classic: 1, win7: 1, xp: 1, win98: 1 };
     const home = new Map();
     const defaults = {};
     const bars = new Map();

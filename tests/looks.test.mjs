@@ -108,6 +108,12 @@ test('Golden Gate is the stored default, and the Windows 7 default button keeps 
   assert.match(looks, /\[data-look="win7"\] \.scout-balloon::before[\s\S]*?background-image:\s*var\(--w7-blt-up\)/);
 });
 
+test('Windows 98 is a hidden dockable look with its own active and inactive captions', () => {
+  assert.match(read('common/suite.js'), /\{ id: 'win98', name: 'Windows 98', hidden: true \}/);
+  assert.match(read('common/ui.js'), /const DOCKS = \{[^}]*win98: 1/);
+  assert.match(looks, /\[data-look="win98"\] \.dlg\.inactive \.dlg-title \{ background: var\(--w98-title-off\); \}/);
+});
+
 test('Windows XP keeps the reference images and the transparent veil', () => {
   assert.match(read('common/suite.js'), /id: 'xp', name: N\('Classic XP'\)/);
   assert.match(looks, /--xp-close:\s*url\("data:image\/svg\+xml/);
