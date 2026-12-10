@@ -9,6 +9,7 @@ import '../../public/common/zip.js';
 globalThis.window = globalThis;
 await import('../../public/oratrice/js/model.js');
 await import('../../public/oratrice/js/properties.js');
+await import('../../public/oratrice/js/preserve.js');
 await import(process.env.FRAMES_SOURCE ? pathToFileURL(process.env.FRAMES_SOURCE).href : '../../public/oratrice/js/frames.js');
 const K = L.opc, N = K.NS, part = 'ppt/slides/slide1.xml';
 L.comments = { shapeIdentity: (s, ctx, xml) => xml };
@@ -17,6 +18,23 @@ const pkg = async xml => K.open(new Uint8Array(await (await L.zip.write([
   { name: part, data: xml },
 ])).arrayBuffer()));
 const transform = (tag, attrs = '') => `<${tag}${attrs}><a:off x="127000" y="254000"/><a:ext cx="1270000" cy="762000"/></${tag}>`;
+
+test('saving an existing presentation retains the position of its notes master list', () => {
+  const part = 'ppt/presentation.xml';
+  const presentation = content => `<p:presentation xmlns:p="${N.p}" xmlns:r="${N.rel}">${content}<p:notesSz cx="6858000" cy="9144000"/></p:presentation>`;
+  const master = '<p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>';
+  const slide = (id, rel) => `<p:sldId id="${id}" r:id="${rel}"/>`;
+  const slides = content => `<p:sldIdLst>${content}</p:sldIdLst>`;
+  const notes = '<p:notesMasterIdLst><p:notesMasterId r:id="rId3"/></p:notesMasterIdLst>';
+  const source = presentation(master + slides(slide(256, 'rId2')) + notes);
+  const doc = { slides: [], keep: { values: {} } };
+  const writer = { pkg: { xml: () => K.parse(source), rels: () => [] }, emit: fragment => fragment.xml };
+  for (const list of [slides(slide(256, 'rId2')), slides(slide(257, 'rId4') + slide(256, 'rId2'))]) {
+    const saved = K.parse(L.preserve.mergePackage(doc, part, part, presentation(master + notes + list), writer));
+    assert.deepEqual(saved.children.map(e => e.localName), ['sldMasterIdLst', 'sldIdLst', 'notesMasterIdLst', 'notesSz']);
+    assert.deepEqual(saved.children[1].children.map(e => e.getAttribute('id')), K.parse(presentation(list)).children[0].children.map(e => e.getAttribute('id')));
+  }
+});
 
 test('charts and groups containing charts have no rotation command', () => {
   assert.equal(L.model.canRotate({ type: 'chart' }), false);

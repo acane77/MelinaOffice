@@ -413,7 +413,7 @@ All 15 batch-4 samples passed PowerPoint. Reports:
 
 | Edit | Save behavior |
 |---|---|
-| Save unchanged slides | Keep original slide IDs, section names/IDs, empty sections and custom-show order, including repeated show entries |
+| Save unchanged slides | Keep original slide IDs, the relative position of the slide and notes master lists, section names/IDs, empty sections and custom-show order, including repeated show entries |
 | Insert or copy slides | Use fresh IDs above the source maximum; join the preceding slide's section (the following section when inserting first). Copies are not automatically added to custom shows |
 | Move slides | Join the destination section and retain original slide IDs; custom shows keep their own playback order |
 | Delete slides | Remove their section and custom-show references; retain empty section definitions |

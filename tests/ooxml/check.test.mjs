@@ -41,6 +41,14 @@ test('valid shared targets and cyclic relationships do not look like missing par
   const file = await pkg('cycle', { 'a.xml': '<x/>', 'b.xml': '<y/>', '_rels/a.xml.rels': rels(rel('one', 'b.xml') + rel('two', 'b.xml')), '_rels/b.xml.rels': rels(rel('back', 'a.xml')) });
   assert.equal(run('check', file).status, 'ok');
 });
+test('compares the retained order of slide and notes master lists', async () => {
+  const presentation = lists => ({ 'ppt/presentation.xml': `<p:presentation xmlns:p="${P}">${lists}<p:notesSz cx="6858000" cy="9144000"/></p:presentation>` });
+  const original = await pkg('presentation-list-order-original', presentation('<p:sldIdLst/><p:notesMasterIdLst/>'));
+  const moved = await pkg('presentation-list-order-moved', presentation('<p:notesMasterIdLst/><p:sldIdLst/>'));
+  assert.deepEqual(run('compare', original, original).newIssues, []);
+  assert.deepEqual(run('compare', moved, moved).newIssues, []);
+  assert.deepEqual(run('compare', original, moved).newIssues.map(i => i.code), ['moved-notes-master-list']);
+});
 test('OLE spid resolves in its related VML preview rather than slide shape IDs', async () => {
   const parts = id => ({ 'slide.xml': slide(`<p:oleObj spid="${id}"/>`),
     '_rels/slide.xml.rels': rels(rel('vml', 'vml.xml', 'vmlDrawing')),

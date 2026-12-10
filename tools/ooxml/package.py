@@ -176,10 +176,21 @@ def added_issues(original, saved):
 def conversion_issues(original, saved):
     """Office-found incompatibilities requiring comparison with the source."""
     issues = []
+    def presentation_lists(root):
+        namespace, tag = split(root.tag)
+        if namespace in P and tag == 'presentation':
+            return [name for ns, name in map(lambda child: split(child.tag), root)
+                    if ns == namespace and name in ('sldIdLst', 'notesMasterIdLst')]
+        return []
+
     for part, root in original.xml.items():
         if root.tag == LEGACY_COMMENTS and part in saved.xml and saved.xml[part].tag == MODERN_COMMENTS:
             issues.append(dict(code='promoted-comment-extension', part=part, path='',
                                detail='Pre-release comment metadata was promoted to the released namespace. Word repairs this conversion; retain its source vocabulary.'))
+        if (part in saved.xml and presentation_lists(root) == ['sldIdLst', 'notesMasterIdLst']
+                and presentation_lists(saved.xml[part]) == ['notesMasterIdLst', 'sldIdLst']):
+            issues.append(dict(code='moved-notes-master-list', part=part, path='',
+                               detail='Moving an existing notes master list ahead of the slide list can trigger PowerPoint repair.'))
     return issues
 
 def rels_owner(name):
