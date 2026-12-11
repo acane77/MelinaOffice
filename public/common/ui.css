@@ -772,7 +772,7 @@ html:not([data-look="win7"]):not([data-look="ribbon2010"]):not([data-look="xp"])
 .sg-strip { display: flex; align-items: stretch; gap: 2px; }
 /* the same card in the ribbon and in the colour menu: the sample fills the button, the name sits on the bottom */
 .tb-btn.rb-large[data-style] { justify-content: stretch; align-items: stretch; width: 74px; padding: 3px 3px 1px; gap: 2px; overflow: hidden; }
-.tb-btn.rb-large[data-style] .sg-sample { flex: 1 1 auto; min-height: 0; max-width: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; padding: 0 2px; border: 1px solid var(--box-line); }
+.tb-btn.rb-large[data-style] .sg-sample { flex: 1 1 auto; min-height: 0; max-width: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; padding: 0 2px; border: 1px solid var(--box-line); background: var(--surface); color: var(--ink); }
 .tb-btn.rb-large[data-style] .tb-lbl { display: block; flex: none; max-width: 100%; white-space: nowrap; text-overflow: ellipsis; line-height: 1.2; padding: 0 1px; }
 .color-menu .sg-grid { display: grid; grid-template-columns: repeat(4, 74px); gap: 4px; justify-content: start; }
 :is(.ribbon, .rb-pop) .sg > .tb-dd { align-self: stretch; height: auto; width: 16px; padding: 0; margin: 0; }
