@@ -236,8 +236,7 @@
     setLanguage(id, reload) { if (inVs) vsPost({ type: 'lang', lang: String(id || ''), reload: !!reload }); },
     /** Browse after a save: the Downloads folder, with this window's last saved file selected (desktop) */
     async showDownloads() { if (native) return call('host_show_downloads'); },
-    /** fn(files) for the files the system asks us to open (Open with, a double-click on an associated
-     *  file, the installed PWA's file handlers); the page that calls this takes them */
+    /** fn(files) for files the operating system passes to the desktop app */
     onFiles(fn) {
       if (native) {
         // at start, and again when another start of the app hands this one its files (vo-files: Windows)
@@ -247,10 +246,6 @@
         }).catch((e) => console.error('host:', e));
         take();
         window.addEventListener('vo-files', take);
-      } else if (!inVs && 'launchQueue' in window) {
-        window.launchQueue.setConsumer(async (params) => {
-          if (params.files && params.files.length) fn(await Promise.all(params.files.map((h) => h.getFile())));
-        });
       }
     },
     /** the workspace file this editor was opened on (vscode). One File, once the extension has sent it. */

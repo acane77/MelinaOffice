@@ -34,7 +34,7 @@ One interface between the pages and what runs them, so a page never asks which: 
 | `platform` | `'web'` | `'windows'`, `'macos'`, `'linux'` (Rust's `std::env::consts::OS`) |
 | `updates` | `true` (the page never checks) | `true`; `false` in the Mac App Store edition, which the store updates (the Start Center never checks) |
 | `version` | `0` | `host::VERSION`, raised when a command changes shape |
-| `onFiles(fn)` | `launchQueue` (the PWA's file handlers) | `host_launch_files`, then `host_read` for each; again on `vo-files`, when another start of the app hands over its files (Windows) or Finder does (macOS) |
+| `onFiles(fn)` | No-op | `host_launch_files`, then `host_read` for each; again on `vo-files`, when another start of the app hands over its files (Windows) or Finder does (macOS) |
 | `openUrl(url)` | a new tab | `host_open_url`: http, https and mailto only, to the system (`ShellExecuteW`, `NSWorkspace openURL:`, `xdg-open`) |
 | `newWindow(url)` | `window.open` (false if blocked) | `host_new_window`: one of the app's own pages (same scheme, host and port) in a full window (`doc-N`) with the host script and handlers |
 | `closeWindow()` | `false` | `host_close_window`: closes an app window (true); the Start Center's (`main`) stays (false) |
@@ -52,7 +52,7 @@ UI size (the web view's zoom, kept in `settings.json`; the Start Center no longe
 
 Rules for growing it:
 
-- Pages call `VO.host`, never Tauri, `launchQueue` or the File System Access API directly; both sides get each new method, the web side doing what the browser can (or reporting that it cannot).
+- Pages call `VO.host`, never Tauri or the File System Access API directly; both sides get each new method, the web side doing what the browser can (or reporting that it cannot).
 - Files cross as handles: numbers the native side gives out for paths the user or the system chose (command line now; Open and Save dialogs next), never paths from the page, so a page reads and writes only what it was given.
 - Commands are named `host_<verb>`, take named arguments and return JSON or raw bytes (`tauri::ipc::Response`, an `ArrayBuffer` in the page) for file contents.
 - App commands are allowed only for the app's own pages: Tauri refuses them from any other origin while the app has no ACL manifest.
