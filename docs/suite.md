@@ -102,8 +102,13 @@ One copy of everything the three apps share; a change here is a change in every 
 What each app provides:
 
 - before `core.js`: `<script>window.L = { APP_ID: 'ecrivaine', APP_NAME: 'Ecrivaine', APP: 'Ecrivaine' };</script>`. `APP_ID` prefixes the app's settings in localStorage (`ecrivaine.…`), so it must never change.
-- in its `app.js`, at load: `L.icons.app` (its icon), `ui.hooks = { beforeExec, refocus, commitEdit }` (its editor around commands, toolbar boxes and dialogs); Oratrice also `ui.schemeColors` / `ui.currentDesign` (theme colours in colour menus) and PowerPoint's `L.SIZE_LIST`.
+- in its `app.js`, at load: `L.icons.app` (its icon), `ui.hooks = { beforeExec, refocus, commitEdit }` (its editor around commands, toolbar boxes and dialogs), and `ui.schemeColors` (theme colours). Oratrice also provides `ui.currentDesign` for the active slide and PowerPoint's `L.SIZE_LIST`.
 - a spelling UI sets `L.spell.refreshSoon` if it draws underlines (Ecrivaine).
+
+The shared colour palette in `ui.js` opens from `ui.colorMenu`, `ui.colorButton` or a submenu built with
+`ui.colorPalette`. Apps supply document theme swatches through `ui.schemeColors`. A control can configure
+`automatic`, `noneLabel` and `effects` according to the choices its format supports. More Colors opens the
+same RGB and hex dialog from every palette.
 
 **Drags.** Every press-and-drag of the apps (moving a shape, a ruler marker, a cell range, drawing a shape, a
 splitter) is a `ui.drag(e, { move, up, cancel, threshold, capture })` from `ui.js`: one at a time; `move` only after

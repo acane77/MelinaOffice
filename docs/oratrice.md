@@ -6,6 +6,9 @@ Open https://acane.net/melinaoffice/oratrice/ (to run it locally, see [testing.m
 
 In the Classic looks, drag the dotted grips to float the menu bar or a toolbar. Drag the floating menu bar by its title back to the top to dock it. See [Looks](suite.md#looks).
 
+Text, shape, table and chart colors share a palette with the slide's theme colors, standard colors and
+More Colors for custom RGB. Automatic is available for colors such as text that can follow the design.
+
 In the web app, **Save** and **Save As** keep files in the browser’s Recent Files. **Save and Download** opens the format and filename dialog and downloads a copy. Browser autosave updates supported presentations already saved there and keeps recovery drafts for new files. See [browser saves and recovery](suite.md#recent-files-and-unsaved-versions).
 
 ## What's in the box

@@ -11,6 +11,9 @@ Formatting toolbars, the Name Box and formula bar, sheet tabs with the four scro
 pane, the status bar with AutoCalculate, and the dialogs where you expect them (Format Cells, Page
 Setup, Sort, Chart Wizard, Insert Function, Text Import Wizard and some forty more).
 
+Font, border, fill, pattern and sheet tab colors share a palette with the workbook's theme colors, standard
+colors and More Colors for custom RGB. Controls such as font and border color also offer Automatic.
+
 In the Classic looks, drag the dotted grips to float the menu bar or a toolbar. Drag the floating menu bar by its title back to the top to dock it. See [Looks](suite.md#looks).
 
 In the web app, **Save** and **Save As** keep files in the browser’s Recent Files. **Save and Download** opens the format and filename dialog and downloads a copy. Browser autosave updates supported workbooks already saved there and keeps recovery drafts for new files. See [browser saves and recovery](suite.md#recent-files-and-unsaved-versions).
