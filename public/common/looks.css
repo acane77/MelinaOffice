@@ -384,7 +384,7 @@
 [data-look="win7"] .readbar, [data-look="win7"] .preview-bar { background: #f0f0f0; border-bottom-color: #c8c8c8; border-radius: 0; }
 
 [data-look="win7"] .taskpane { background: #f0f0f0; }
-[data-look="win7"] .tp-head { background: var(--w7-btn); border-bottom-color: #cfcfcf; }
+/* task pane title: the Explorer command bar, shared with the other non-glass looks, at the end of this file */
 [data-look="win7"] .statusbar { height: 23px; background: #f0f0f0; border-top: 0; box-shadow: inset 0 1px 2px #808080; }
 [data-look="win7"] .sb-cell { border-right-color: rgba(208, 206, 191, .75); box-shadow: 1px 0 0 rgba(255, 255, 255, .75); }
 
@@ -519,8 +519,8 @@
 [data-look="win7"] :is(.btn, dialog form button, dialog .btn, .tab:not(.on)):hover:not(:disabled)::before { opacity: 1; }
 [data-look="win7"] :is(.btn, dialog form button, dialog .btn, .tab:not(.on)):active:not(:disabled) { transition-duration: 250ms; }
 [data-look="win7"] :is(.btn, dialog form button, dialog .btn, .tab:not(.on)):active:not(:disabled)::after { opacity: 1; }
-[data-look="win7"] :is(.shape-grid button, .style-list button, .cp-wide, .border-grid button, .dm-item, .tp-nav, .tp-title, .sf-item, .clip-it, .cb-item, .search-hit, .sb-cell, .sb-zoom-btn, .sb-zoom-pct, .floatbar .fb-title button, .rb-tab, .rb-launch, .rb-pin, .dlg-x.dlg-help, .combo) { transition: background-color 1s var(--w7-ease), border-color 1s var(--w7-ease), color 1s var(--w7-ease), box-shadow 1s var(--w7-ease); }
-[data-look="win7"] :is(.sb-zoom-btn, .tp-nav, .dlg-x.dlg-help):active { transition-duration: 250ms; }
+[data-look="win7"] :is(.shape-grid button, .style-list button, .cp-wide, .border-grid button, .dm-item, .sf-item, .clip-it, .cb-item, .search-hit, .sb-cell, .sb-zoom-btn, .sb-zoom-pct, .floatbar .fb-title button, .rb-tab, .rb-launch, .rb-pin, .dlg-x.dlg-help, .combo) { transition: background-color 1s var(--w7-ease), border-color 1s var(--w7-ease), color 1s var(--w7-ease), box-shadow 1s var(--w7-ease); }
+[data-look="win7"] :is(.sb-zoom-btn, .dlg-x.dlg-help):active { transition-duration: 250ms; }
 
 [data-look="win7"] .dlg input[type=text], [data-look="win7"] .dlg input[type=number], [data-look="win7"] .dlg input[type=password], [data-look="win7"] .dlg textarea,
 [data-look="win7"] .tp-body input[type=text] { border: 1px solid #ccc; border-top-color: #8e8f8f; border-radius: 2px; transition: border-color 1s var(--w7-ease), background-color 1s var(--w7-ease), box-shadow 1s var(--w7-ease); }
@@ -748,7 +748,7 @@
 [data-look="ribbon2010"] .readbar, [data-look="ribbon2010"] .preview-bar { background: #f0f0f0; border-bottom-color: #c8c8c8; border-radius: 0; }
 
 [data-look="ribbon2010"] .taskpane { background: #f0f0f0; }
-[data-look="ribbon2010"] .tp-head { background: var(--w7-btn); border-bottom-color: #cfcfcf; }
+/* task pane title: the Explorer command bar, shared with the other non-glass looks, at the end of this file */
 [data-look="ribbon2010"] .statusbar { height: 23px; background: #f0f0f0; border-top: 0; box-shadow: inset 0 1px 2px #808080; }
 [data-look="ribbon2010"] .sb-cell { border-right-color: rgba(208, 206, 191, .75); box-shadow: 1px 0 0 rgba(255, 255, 255, .75); }
 
@@ -864,8 +864,8 @@
 [data-look="ribbon2010"] :is(.btn, dialog form button, dialog .btn, .tab:not(.on)):hover:not(:disabled)::before { opacity: 1; }
 [data-look="ribbon2010"] :is(.btn, dialog form button, dialog .btn, .tab:not(.on)):active:not(:disabled) { transition-duration: 250ms; }
 [data-look="ribbon2010"] :is(.btn, dialog form button, dialog .btn, .tab:not(.on)):active:not(:disabled)::after { opacity: 1; }
-[data-look="ribbon2010"] :is(.shape-grid button, .style-list button, .cp-wide, .border-grid button, .dm-item, .tp-nav, .tp-title, .sf-item, .clip-it, .cb-item, .search-hit, .sb-cell, .sb-zoom-btn, .sb-zoom-pct, .floatbar .fb-title button, .rb-tab, .rb-launch, .rb-pin, .dlg-x.dlg-help, .combo) { transition: background-color 1s var(--w7-ease), border-color 1s var(--w7-ease), color 1s var(--w7-ease), box-shadow 1s var(--w7-ease); }
-[data-look="ribbon2010"] :is(.sb-zoom-btn, .tp-nav, .dlg-x.dlg-help):active { transition-duration: 250ms; }
+[data-look="ribbon2010"] :is(.shape-grid button, .style-list button, .cp-wide, .border-grid button, .dm-item, .sf-item, .clip-it, .cb-item, .search-hit, .sb-cell, .sb-zoom-btn, .sb-zoom-pct, .floatbar .fb-title button, .rb-tab, .rb-launch, .rb-pin, .dlg-x.dlg-help, .combo) { transition: background-color 1s var(--w7-ease), border-color 1s var(--w7-ease), color 1s var(--w7-ease), box-shadow 1s var(--w7-ease); }
+[data-look="ribbon2010"] :is(.sb-zoom-btn, .dlg-x.dlg-help):active { transition-duration: 250ms; }
 
 [data-look="ribbon2010"] .dlg input[type=text], [data-look="ribbon2010"] .dlg input[type=number], [data-look="ribbon2010"] .dlg input[type=password], [data-look="ribbon2010"] .dlg textarea,
 [data-look="ribbon2010"] .tp-body input[type=text] { border: 1px solid #ccc; border-top-color: #8e8f8f; border-radius: 2px; transition: border-color 1s var(--w7-ease), background-color 1s var(--w7-ease), box-shadow 1s var(--w7-ease); }
@@ -5105,4 +5105,83 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] {
   .leftpane .lp-tab.on, .leftpane .lp-tab.on:hover, .leftpane .lp-tab.on:active
 ) {
   font-weight: 540;
+}
+
+/* Task pane title bar: the Explorer command bar (.references/win7-css gui/_commandbar.scss).
+   The strip is pale blue. Back, Forward, Home, the pane name and Close stay clear until
+   the pointer is over them; press uses the darker band. Golden Gate keeps its glass title. */
+:is([data-look="classic"], [data-look="xp"], [data-look="win7"], [data-look="win98"], [data-look="ribbon2010"]) .tp-head {
+  box-sizing: border-box;
+  align-items: center;
+  gap: 2px;
+  min-height: 26px;
+  padding: 0 3px;
+  background: linear-gradient(to bottom, #f2f7fd 21%, #e9f2fc 48%, #e3eefb 48%, #e3eefb);
+  border-bottom: 1px solid #c1d1e6;
+  color: #1e395b;
+  user-select: none;
+}
+:is([data-look="classic"], [data-look="xp"], [data-look="win7"], [data-look="win98"], [data-look="ribbon2010"]) .tp-head :is(.tp-nav, .tp-title) {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 22px;
+  margin: 0;
+  min-width: 0;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  box-shadow: none;
+  color: #1e395b;
+  font-weight: 400;
+  cursor: default;
+  animation: none;
+  transition: none;
+  white-space: nowrap;
+}
+:is([data-look="classic"], [data-look="xp"], [data-look="win7"], [data-look="win98"], [data-look="ribbon2010"]) .tp-head .tp-nav {
+  width: 22px;
+  min-width: 22px;
+  padding: 0;
+}
+:is([data-look="classic"], [data-look="xp"], [data-look="win7"], [data-look="win98"], [data-look="ribbon2010"]) .tp-head .tp-title {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: space-between;
+  max-width: none;
+  font-weight: bold;
+}
+:is([data-look="classic"], [data-look="xp"], [data-look="win7"], [data-look="win98"], [data-look="ribbon2010"]) .tp-head .tp-title .dd-arrow {
+  flex: none;
+  margin-left: 3px;
+  border-top-color: #1e395b;
+}
+:is([data-look="classic"], [data-look="xp"], [data-look="win7"], [data-look="win98"], [data-look="ribbon2010"]) .tp-head :is(.tp-nav, .tp-title):not(:hover):not(:active) {
+  border-color: transparent;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+:is([data-look="classic"], [data-look="xp"], [data-look="win7"], [data-look="win98"], [data-look="ribbon2010"]) .tp-head :is(.tp-nav:not(:disabled):hover, .tp-title:hover) {
+  border-color: #7da2ce;
+  background: linear-gradient(to bottom, #f2f7fe, #d6e7fc 50%, #c5ddfc 50%, #d8e8fd);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+:is([data-look="classic"], [data-look="xp"], [data-look="win7"], [data-look="win98"], [data-look="ribbon2010"]) .tp-head :is(.tp-nav:not(:disabled):active, .tp-title:active) {
+  border-color: #6f97c4;
+  background: linear-gradient(to bottom, #e3eefb, #c5daf8 50%, #b7d0f6 50%, #d0e3fa);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+:is([data-look="classic"], [data-look="xp"], [data-look="win7"], [data-look="win98"], [data-look="ribbon2010"]) .tp-head :is(.tp-nav, .tp-title):is(:focus, :focus-visible) {
+  animation: none;
+  outline: none;
+}
+:is([data-look="classic"], [data-look="xp"], [data-look="win7"], [data-look="win98"], [data-look="ribbon2010"]) .tp-head .tp-nav:disabled {
+  opacity: .4;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
 }

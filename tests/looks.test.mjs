@@ -148,6 +148,17 @@ test('the app pages pick the look before the first paint and load looks.css firs
   }
 });
 
+test('the task pane title is the Explorer command bar outside Golden Gate', () => {
+  const looksOf = ':is\\(\\[data-look="classic"\\], \\[data-look="xp"\\], \\[data-look="win7"\\], \\[data-look="win98"\\], \\[data-look="ribbon2010"\\]\\)';
+  assert.match(looks, new RegExp(looksOf + ' \\.tp-head \\{[^}]*background: linear-gradient\\(to bottom, #f2f7fd 21%, #e9f2fc 48%, #e3eefb 48%, #e3eefb\\)[^}]*border-bottom: 1px solid #c1d1e6'));
+  assert.match(looks, new RegExp(looksOf + ' \\.tp-head :is\\(\\.tp-nav:not\\(:disabled\\):hover, \\.tp-title:hover\\) \\{[^}]*border-color: #7da2ce[^}]*#f2f7fe, #d6e7fc 50%, #c5ddfc 50%, #d8e8fd'));
+  assert.match(looks, new RegExp(looksOf + ' \\.tp-head :is\\(\\.tp-nav:not\\(:disabled\\):active, \\.tp-title:active\\) \\{[^}]*border-color: #6f97c4[^}]*#e3eefb, #c5daf8 50%, #b7d0f6 50%, #d0e3fa'));
+  assert.match(looks, new RegExp(looksOf + ' \\.tp-head \\.tp-title \\{[^}]*display: flex[^}]*flex: 1 1 auto[^}]*justify-content: space-between[^}]*font-weight: bold'));
+  assert.match(looks, new RegExp(looksOf + ' \\.tp-head :is\\(\\.tp-nav, \\.tp-title\\):is\\(:focus, :focus-visible\\) \\{[^}]*outline: none'));
+  assert.doesNotMatch(looks, /\[data-look="win7"\] \.tp-head \{ background: var\(--w7-btn\)/);
+  assert.doesNotMatch(looks, /\[data-look="ribbon2010"\] \.tp-head \{ background: var\(--w7-btn\)/);
+});
+
 test('Ribbon Golden Gate copies its window motion and leaves Ribbon 2010 alone', () => {
   assert.match(read('common/suite.js'), /id: 'goldengate', name: N\('Golden Gate'\)/);
   assert.match(looks, /@keyframes goldengate-open[\s\S]*?scale\(0\.94\)/);
