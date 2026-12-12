@@ -23,6 +23,12 @@ document theme changes.
 Font, border, drawing and page colors use the same palette. Automatic is available for colors that can follow
 the document's default, such as font color. Text Highlight Color has its own set of highlighter colors.
 
+The Font dialog's **Advanced** tab groups scale, spacing, position and kerning under **Character Spacing**.
+**OpenType Features** controls ligatures, number spacing, number forms, stylistic sets and contextual
+alternates. The preview and document use the selected features where the font supports them. DOCX saves
+these settings on the text or style. The legacy Text Effects tab is hidden, and existing text animations
+stay in the file.
+
 In the Classic looks, drag the dotted grips to float the menu bar or a toolbar. Drag the floating menu bar by its title back to the top to dock it. See [Looks](suite.md#looks).
 
 In the web app, **Save** and **Save As** keep files in the browser’s Recent Files. **Save and Download** opens the format and filename dialog and downloads a copy. Browser autosave updates supported documents already saved there and keeps recovery drafts for new files. See [browser saves and recovery](suite.md#recent-files-and-unsaved-versions).
