@@ -1,4 +1,4 @@
-/* Matheuse — Home > Styles for the ribbon. Workbook styles and rules use the sheet's theme. */
+/* Matheuse — Styles menus and the Home ribbon gallery. Workbook styles and rules use the sheet's theme. */
 (function () {
   'use strict';
   const L = window.L, { h, ui, model: M, ops: O, formula: F, layout: LY, dlg: D, cellStyle: CS, tstyle: TS } = L;
@@ -34,39 +34,6 @@
       sample.style['border' + side] = width + 'px ' + (width === 3 ? 'double' : 'solid') + ' ' + M.colorHex(wb, line.color, '#000000');
     }
     return sample;
-  }
-
-  function galleryKeys(menu) {
-    if (!menu) return;
-    const controls = () => [...menu.querySelectorAll('.ms-tile, .m-item:not(.dis)')];
-    menu._keys = (e) => {
-      const items = controls(), at = items.indexOf(document.activeElement);
-      if (e.key === 'Enter' || e.key === ' ') {
-        if (at < 0) items[0]?.focus();
-        else items[at].click();
-        return true;
-      }
-      if (e.key === 'Tab' || ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) {
-        let index = at;
-        if (e.key === 'Home' || at < 0) index = 0;
-        else if (e.key === 'End') index = items.length - 1;
-        else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-          const row = items[at].closest('.ms-gallery');
-          const columns = row ? getComputedStyle(row).gridTemplateColumns.split(' ').length : 1;
-          index += e.key === 'ArrowUp' ? -columns : columns;
-        } else index += e.key === 'ArrowLeft' || e.shiftKey ? -1 : 1;
-        items[Math.max(0, Math.min(items.length - 1, index))]?.focus();
-        return true;
-      }
-      return false;
-    };
-    for (const item of controls()) item.tabIndex = -1;
-    menu.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { ui.closeMenus(); G().focus(); }
-      else if (!menu._keys(e)) return;
-      e.preventDefault();
-      e.stopPropagation();
-    });
   }
 
   function tile(label, body, run, raw = false) {
@@ -143,15 +110,15 @@
   const tableGroups = [
     ['Light', N('Light|table styles'), 21], ['Medium', N('Medium|table styles'), 28], ['Dark', N('Dark|table styles'), 11],
   ];
-  S.tableMenu = (rect) => {
+  function tableStyleItems() {
     const wb = book();
-    if (!wb) return;
+    if (!wb) return [];
     const groups = [];
     const custom = wb.tableStyles?.custom.filter((t) => t.table);
     if (custom?.length) groups.push([N('Custom'), custom.map((t) => t.name), true]);
     let start = 0;
     for (const [, label, count] of tableGroups) { groups.push([label, TS.NAMES.slice(start, start + count)]); start += count; }
-    const menu = ui.openMenu([
+    return [
       ...groups.flatMap(([label, names, raw]) => [
         { heading: label },
         { custom: (close) => h('div', { class: 'ms-gallery ms-table-gallery' }, ...names.map((name) => {
@@ -161,9 +128,10 @@
         })) },
       ]),
       '-', action(N('New Table Style...'), newTableStyle, 'table'),
-    ], rect, { cls: 'cs-pop ms-styles-menu' });
-    galleryKeys(menu);
-  };
+    ];
+  }
+  S.tableGallery = { items: tableStyleItems, cls: 'cs-pop ms-styles-menu', onOpen: (menu) => ui.galleryKeys(menu, '.ms-gallery', '.ms-tile') };
+  S.tableMenu = (rect) => ui.openMenu(S.tableGallery.items, rect, S.tableGallery);
 
   const tableElements = [
     ['wholeTable', N('Whole Table')], ['headerRow', N('Header Row')], ['totalRow', N('Total Row')],
@@ -235,22 +203,25 @@
     }
   }
 
-  function openCellStyles(rect) {
+  function cellStyleItems() {
     const wb = book();
-    if (!wb) return;
+    if (!wb) return [];
     const groups = CS.groups();
     const custom = wb.cellStyles.filter((c) => c.builtinId == null && !c.hidden);
     if (custom.length) groups.unshift([N('Custom'), custom]);
-    const menu = ui.openMenu([
+    return [
       ...groups.flatMap(([label, styles]) => [
         { heading: label },
         { custom: (close) => h('div', { class: 'ms-gallery ms-cell-gallery' }, ...styles.map((def) => cellTile(wb, CS.resolve(wb, def), close))) },
       ]),
       '-', action(N('New Cell Style...'), newCellStyle, 'stylesPane'), action(N('Merge Styles...'), mergeStyles, 'stylesPane'),
-    ], rect, { cls: 'cs-pop ms-styles-menu' });
-    galleryKeys(menu);
-    if (menu) markActiveStyle(menu);
+    ];
   }
+  S.cellGallery = { items: cellStyleItems, cls: 'cs-pop ms-styles-menu', onOpen: (menu) => {
+    ui.galleryKeys(menu, '.ms-gallery', '.ms-tile');
+    markActiveStyle(menu);
+  } };
+  S.cellMenu = (rect) => ui.openMenu(S.cellGallery.items, rect, S.cellGallery);
 
   S.cellStrip = () => {
     const tiles = h('div', { class: 'ms-cell-strip-tiles' });
@@ -260,7 +231,7 @@
     const pageButton = (label, text, run) => h('button', { type: 'button', 'aria-label': label, title: label, onclick: run }, text);
     const up = pageButton(N('Previous styles'), '▴', () => { page--; draw(); });
     const down = pageButton(N('Next styles'), '▾', () => { page++; draw(); });
-    const more = pageButton(N('Cell Styles'), '⌄', () => openCellStyles(strip.getBoundingClientRect()));
+    const more = pageButton(N('Cell Styles'), '⌄', () => S.cellMenu(strip.getBoundingClientRect()));
     more.setAttribute('aria-haspopup', 'menu');
     controls.append(up, down, more);
     function draw() {
@@ -702,7 +673,7 @@
     return iconGroups.flatMap(([label, sets]) => [{ heading: label }, ...sets.map(([set, name]) => visual(L.t(name), makeIcons(set), iconSample(set)))])
       .concat('-', moreRules(makeIcons('3TrafficLights1')));
   }
-  S.conditionalMenu = (rect) => ui.openMenu([
+  S.conditionalItems = () => [
     { label: 'Highlight Cells Rules', icon: 'condFormat', sub: [...comparisons.map(quickRule), '-', moreRules()] },
     { label: 'Top/Bottom Rules', icon: 'sortDesc', sub: [...ranked.map(quickRule), '-', moreRules({ type: 'top' })] },
     '-',
@@ -716,5 +687,6 @@
       cfAction(N('Clear Rules from Entire Sheet'), () => { const sh = sheet(); O.tx(sh.wb, N('Conditional Formatting'), () => O.setCF(sh, [])); refresh(); }),
     ] },
     cfAction(N('Manage Rules...'), manageRules, 'condFormat'),
-  ], rect);
+  ];
+  S.conditionalMenu = (rect) => ui.openMenu(S.conditionalItems, rect);
 })();

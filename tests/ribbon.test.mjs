@@ -24,9 +24,6 @@ const EXCEPTIONS = {
     showAssistant: 'not in Office 2016; Search commands finds it',
   },
   matheuse: {
-    autoFormat: 'the classic Format menu; the ribbon creates or restyles an Excel table',
-    conditionalFormat: 'the classic three-condition dialog; the ribbon opens the rule menu',
-    styleDlg: 'the classic Style dialog; the ribbon uses the Cell Styles gallery',
     customize: 'customizes the classic toolbars',
     gettingStarted: 'Help (F1)',
     keyboardHelp: 'Help (F1)',
@@ -58,7 +55,7 @@ const menuCmds = (items, out) => {
   for (const x of (typeof items === 'function' ? items() : items) || []) {
     if (typeof x === 'string') { if (x !== '-') out.add(x); }
     else if (x && x.cmd) out.add(x.cmd);
-    else if (x && x.sub) menuCmds(x.sub, out);
+    else if (x && x.sub) menuCmds(x.sub.items || x.sub, out);
   }
   return out;
 };

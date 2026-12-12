@@ -6,7 +6,10 @@ In a ribbon look (Golden Gate, the default, or Ribbon 2010; Help ▸ Theme, or T
 ribbon with Word 2016's tabs (Home, Insert, Design, Layout, References, Mailings, Review, View and
 the tool tabs) takes the place of the menus and toolbars. Home's Styles group is a gallery of the document's quick
 styles. A sample is drawn in the style on a background that follows the current look, and the style's name is
-under it. The arrow opens the rest in the colour menu, with Clear Formatting along the bottom.
+under it. The arrow opens the full gallery, with New Style, Clear Formatting and Styles and Formatting
+along the bottom. In classic looks, Format ▸ Styles and the Style box on the Formatting toolbar
+open the same gallery. The mini toolbar uses the Style box in every look. The box shows the current
+style name, accepts a typed name, and keeps the previews in the dropdown gallery.
 Right-click a style to update it from the selection, modify it, select every instance, rename it or take it out of
 the gallery. The arrow by the group's name still opens Styles and Formatting. Reveal Formatting stays on the Format
 menu and on Shift+F1.

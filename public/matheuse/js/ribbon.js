@@ -29,9 +29,9 @@
           { row: [{ drop: 'Number Format', icon: 'formatCells', size: 'medium', menu: open(['fmtGeneral', 'fmtNumber', 'fmtCurrency', 'fmtDate', 'fmtTime', 'fmtExp', '-', 'formatCells']) }] },
           { row: ['currencyStyle', 'percentStyle', 'commaStyle', '|', 'incDecimal', 'decDecimal'] }] },
         { label: 'Styles', items: [
-          { drop: 'Conditional Formatting', icon: 'condFormat', size: 'large', menu: L.ribbonStyles.conditionalMenu },
-          { drop: 'Format as Table', icon: 'tableAutoFormat', size: 'large', menu: L.ribbonStyles.tableMenu },
-          { make: L.ribbonStyles.cellStrip, size: 'large' },
+          { cmd: 'conditionalFormat', drop: 'Conditional Formatting', icon: 'condFormat', size: 'large', menu: L.ribbonStyles.conditionalMenu },
+          { cmd: 'autoFormat', drop: 'Format as Table', icon: 'tableAutoFormat', size: 'large', menu: L.ribbonStyles.tableMenu },
+          { cmd: 'styleDlg', make: L.ribbonStyles.cellStrip, size: 'large' },
         ] },
         { label: 'Cells', items: [
           { drop: 'Insert', icon: 'insertCells', size: 'large', menu: open(['insertCells', 'insertRows', 'insertCols', 'insertSheet']) },
