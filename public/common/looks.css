@@ -368,7 +368,8 @@
 [data-look="win7"] .menu:not(.combo-list, .color-menu, .grid-menu, .cs-pop) .m-ico.on,
 [data-look="win7"] .menu:not(.combo-list, .color-menu, .grid-menu, .cs-pop) > .m-item.chk .m-ico { background: linear-gradient(#fff9, #e6ecf5cc 90%, #fffc); box-shadow: 0 0 0 1px #b3d3f9; border: 0; border-radius: 3px; width: 22px; height: 22px; }
 [data-look="win7"] .menu:not(.combo-list, .color-menu, .grid-menu, .cs-pop) .m-check { color: #0c12a1; }
-[data-look="win7"] .menu:not(.combo-list, .color-menu, .grid-menu, .cs-pop) .m-sub:not(:empty) { font-size: 0; width: 0; height: 0; border: 4px solid transparent; border-left-color: currentColor; margin-right: 4px; justify-self: end; }
+[data-look="win7"] .menu:not(.combo-list, .color-menu, .grid-menu, .cs-pop) .m-sub:not(:empty),
+[data-look="ribbon2010"] .menu .m-sub:not(:empty) { font-size: 0; width: 0; height: 0; border: 4px solid transparent; border-left-color: currentColor; margin-right: 4px; justify-self: end; }
 [data-look="win7"] .toolbars { background: #f0f0f0; padding: 1px 2px 2px; }
 [data-look="win7"] .toolbar { background: transparent; border: 0; border-radius: 0; height: 28px; }
 [data-look="win7"] .tb-sep { border-left-color: #b5b5b5; border-right-color: #fff; }
@@ -733,18 +734,6 @@
 [data-look="ribbon2010"] .mb-item:hover, [data-look="ribbon2010"] .mb-item.open { background: #3399ff; color: #fff; border-color: #3399ff; }
 [data-look="ribbon2010"] .menu { font: 11px/13.75px "Microsoft Yahei UI", "Segoe UI", system-ui, var(--ui-cjk, sans-serif); }
 [data-look="ribbon2010"] :is(.tooltip, .rf-tree, .rf-tree h5, .help-topic h4, .about .about-marks, .rb-label, .rb-ctx-name, .stab, .namebox input, .ftip, .acl, .af-panel, .lbox-i, .af-list, .pp-status, .pp-empty, .swatch-btn, .fr-table, .hl-kind, .afmt-item, .fc-preset, .revpane) { font-family: "Microsoft Yahei UI", "Segoe UI", system-ui, var(--ui-cjk, sans-serif); font-size: 11px; }
-/* 7.css menus: gray face, gutter line, blue hover. The File menu and right-click menus. Lists on the ribbon are restyled with the ribbon chrome. */
-[data-look="ribbon2010"] .menu:not(.combo-list, .color-menu, .grid-menu, .cs-pop) { background: #f0f0f0; color: #000; border: 1px solid #0006; box-shadow: 4px 4px 3px -2px #00000080; padding: 2px; }
-[data-look="ribbon2010"] .menu:not(.combo-list, .color-menu, .grid-menu, .cs-pop)::before { content: ""; pointer-events: none; position: absolute; left: 28px; top: 2px; width: 2px; height: calc(100% - 4px); box-shadow: inset 1px 0 #00000026, inset -1px 0 #fff; }
-[data-look="ribbon2010"] .menu:not(.combo-list, .color-menu, .grid-menu, .cs-pop) > .m-item { border-radius: 3px; min-height: 22px; }
-[data-look="ribbon2010"] .menu:not(.combo-list, .color-menu, .grid-menu, .cs-pop) > .m-item.act:not(.dis) { background: linear-gradient(#fff9, #e6ecf5cc 90%, #fffc); border-color: #aaddfa; }
-[data-look="ribbon2010"] .menu:not(.combo-list, .color-menu, .grid-menu, .cs-pop) > .m-item.dis { opacity: .5; color: #000; }
-[data-look="ribbon2010"] .menu:not(.combo-list, .color-menu, .grid-menu, .cs-pop) > .m-sep { height: 2px; margin: 3px 0 2px 28px; background: none; box-shadow: inset 0 1px #00000026, inset 0 -1px #fff; }
-[data-look="ribbon2010"] .menu:not(.combo-list, .color-menu, .grid-menu, .cs-pop) > .m-head { color: #000; background: transparent; border: 0; }
-[data-look="ribbon2010"] .menu:not(.combo-list, .color-menu, .grid-menu, .cs-pop) .m-ico.on,
-[data-look="ribbon2010"] .menu:not(.combo-list, .color-menu, .grid-menu, .cs-pop) > .m-item.chk .m-ico { background: linear-gradient(#fff9, #e6ecf5cc 90%, #fffc); box-shadow: 0 0 0 1px #b3d3f9; border: 0; border-radius: 3px; width: 22px; height: 22px; }
-[data-look="ribbon2010"] .menu:not(.combo-list, .color-menu, .grid-menu, .cs-pop) .m-check { color: #0c12a1; }
-[data-look="ribbon2010"] .menu:not(.combo-list, .color-menu, .grid-menu, .cs-pop) .m-sub:not(:empty) { font-size: 0; width: 0; height: 0; border: 4px solid transparent; border-left-color: currentColor; margin-right: 4px; justify-self: end; }
 [data-look="ribbon2010"] .toolbars { background: #f0f0f0; padding: 1px 2px 2px; }
 [data-look="ribbon2010"] .toolbar { background: transparent; border: 0; border-radius: 0; height: 28px; }
 [data-look="ribbon2010"] .tb-sep { border-left-color: #b5b5b5; border-right-color: #fff; }
@@ -1187,23 +1176,25 @@
 /* tabs change at once; toolbar buttons fade like the Windows 7 toolbar (1s, 250ms while pressed) */
 [data-look="ribbon2010"] .ribbon .rb-tab:not(.dis) { transition: none; }
 [data-look="ribbon2010"] :is(.ribbon, .rb-pop, .sg-menu) :is(.tb-btn, .tb-dd, .rb-launch, .rb-pin):not(.dis) { transition: background 1s var(--w7-ease), border-color 1s var(--w7-ease); }
-/* lists opened from the ribbon (font, colour, grid): Paper 2016's rounded menu, in the ribbon gray, with the gold selection */
-[data-look="ribbon2010"] .menu:is(.combo-list, .color-menu, .grid-menu, .cs-pop) {
+/* Command search, context menus, submenus and pickers share the ribbon's rounded glass and gold selection. */
+[data-look="ribbon2010"] :is(.menu, .menu.grid-menu, .menu.cs-pop) {
   background: rgba(234, 237, 241, .75); backdrop-filter: blur(5px); color: #444; border: 1px solid #b6babf; border-radius: 10px; padding: 4px;
   box-shadow: 0 6px 24px rgba(40, 44, 52, .16), 0 1px 3px rgba(40, 44, 52, .08);
 }
-[data-look="ribbon2010"] .menu:is(.combo-list, .color-menu, .grid-menu, .cs-pop) .m-item,
+[data-look="ribbon2010"] :where(.menu) > .m-item,
 [data-look="ribbon2010"] .menu.combo-list.fonts .m-item { border: 0; border-radius: 6px; min-height: 26px; }
-[data-look="ribbon2010"] .menu:is(.combo-list, .color-menu, .grid-menu, .cs-pop) .m-ico.on { border: 0; border-radius: 4px; background: transparent; }
-[data-look="ribbon2010"] .menu:is(.combo-list, .color-menu, .grid-menu, .cs-pop) .m-sep { margin: 4px 8px 4px 30px; background: #b6babf; }
-[data-look="ribbon2010"] .menu:is(.combo-list, .color-menu, .grid-menu, .cs-pop) .m-head { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; padding: 8px 8px 3px; color: #5B626C; background: transparent; border: 0; }
-[data-look="ribbon2010"] .menu:is(.combo-list, .color-menu, .grid-menu, .cs-pop) > .m-item.chk:not(.dis) { background: #fdeeb3; box-shadow: inset 0 0 0 1px #f1c43f; }
-[data-look="ribbon2010"] .menu:is(.combo-list, .color-menu, .grid-menu, .cs-pop) > .m-item.act:not(.dis) { background: linear-gradient(#fdf9e8 0%, #fdeeb3 8%, #fde38a 40%, #fde48c 48%, #fdf4c6 78%, #fdfdeb 100%); box-shadow: inset 0 0 0 1px #f1ca58; }
-[data-look="ribbon2010"] .menu:is(.combo-list, .color-menu, .grid-menu, .cs-pop) .m-check { color: #444; }
-[data-look="ribbon2010"] .menu:is(.combo-list, .color-menu, .grid-menu, .cs-pop) :is(.shape-grid, .style-list, .color-panel, .border-grid, .tbl-grid-pick) { background: transparent; }
-[data-look="ribbon2010"] .menu:is(.combo-list, .color-menu, .grid-menu, .cs-pop) :is(.shape-grid button:hover, .style-list button:hover, .cp-wide:hover, .border-grid button:hover) { background: linear-gradient(#fdf9e8 0%, #fdeeb3 8%, #fde38a 40%, #fde48c 48%, #fdf4c6 78%, #fdfdeb 100%); border-color: #f1ca58; border-bottom-color: #f6d74b; border-radius: 3px; }
-[data-look="ribbon2010"] .menu:is(.combo-list, .color-menu, .grid-menu, .cs-pop) .cp-sw:hover { outline-color: #f1c43f; }
-[data-look="ribbon2010"] .menu:is(.combo-list, .color-menu, .grid-menu, .cs-pop) .tgp-cells span.on { background: #fdeeb3; border-color: #f1c43f; }
+[data-look="ribbon2010"] .menu .m-ico.on { border: 0; border-radius: 4px; background: transparent; }
+[data-look="ribbon2010"] .menu .m-sep { margin: 4px 8px 4px 30px; background: #b6babf; }
+[data-look="ribbon2010"] .menu .m-head { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; padding: 8px 8px 3px; color: #5B626C; background: transparent; border: 0; }
+[data-look="ribbon2010"] .menu > .m-item.chk:not(.dis),
+html[data-look="ribbon2010"] .menu.border-menu > .m-item.chk:not(.dis) { color: inherit; background: #fdeeb3; box-shadow: inset 0 0 0 1px #f1c43f; }
+[data-look="ribbon2010"] .menu > .m-item.act:not(.dis),
+html[data-look="ribbon2010"] .menu.border-menu > .m-item.chk.act:not(.dis) { color: inherit; background: linear-gradient(#fdf9e8 0%, #fdeeb3 8%, #fde38a 40%, #fde48c 48%, #fdf4c6 78%, #fdfdeb 100%); box-shadow: inset 0 0 0 1px #f1ca58; }
+[data-look="ribbon2010"] .menu .m-check { color: #444; }
+[data-look="ribbon2010"] .menu :is(.shape-grid, .style-list, .color-panel, .border-grid, .tbl-grid-pick) { background: transparent; }
+[data-look="ribbon2010"] .menu :is(.shape-grid button:hover, .style-list button:hover, .cp-wide:hover, .border-grid button:hover) { background: linear-gradient(#fdf9e8 0%, #fdeeb3 8%, #fde38a 40%, #fde48c 48%, #fdf4c6 78%, #fdfdeb 100%); border-color: #f1ca58; border-bottom-color: #f6d74b; border-radius: 3px; }
+[data-look="ribbon2010"] .menu .cp-sw:hover { outline-color: #f1c43f; }
+[data-look="ribbon2010"] .menu .tgp-cells span.on { background: #fdeeb3; border-color: #f1c43f; }
 
 
 /* Ribbon Golden Gate. A copy of the Ribbon 2010 window, buttons, scroll bars, menus and type, under its own data-look. The Ribbon 2010 rules above are left as they are. The macOS faces are restated after this copy. */
