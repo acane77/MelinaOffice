@@ -1176,9 +1176,10 @@
 /* tabs change at once; toolbar buttons fade like the Windows 7 toolbar (1s, 250ms while pressed) */
 [data-look="ribbon2010"] .ribbon .rb-tab:not(.dis) { transition: none; }
 [data-look="ribbon2010"] :is(.ribbon, .rb-pop, .sg-menu) :is(.tb-btn, .tb-dd, .rb-launch, .rb-pin):not(.dis) { transition: background 1s var(--w7-ease), border-color 1s var(--w7-ease); }
-/* Command search, context menus, submenus and pickers share the ribbon's rounded glass and gold selection. */
+/* Command search, context menus, submenus and pickers share the ribbon's rounded glass and gold selection.
+   Enabled items are black. Disabled items keep --dis-ink; group labels keep their own gray. */
 [data-look="ribbon2010"] :is(.menu, .menu.grid-menu, .menu.cs-pop) {
-  background: rgba(234, 237, 241, .75); backdrop-filter: blur(5px); color: #444; border: 1px solid #b6babf; border-radius: 10px; padding: 4px;
+  background: rgba(234, 237, 241, .75); backdrop-filter: blur(5px); color: #000; border: 1px solid #b6babf; border-radius: 10px; padding: 4px;
   box-shadow: 0 6px 24px rgba(40, 44, 52, .16), 0 1px 3px rgba(40, 44, 52, .08);
 }
 [data-look="ribbon2010"] :where(.menu) > .m-item,

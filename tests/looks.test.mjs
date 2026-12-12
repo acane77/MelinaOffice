@@ -198,6 +198,7 @@ test('Ribbon Golden Gate copies its window motion and leaves Ribbon 2010 alone',
   assert.match(looks, /\[data-look="goldengatedark"\] \{[^}]*--menu-hot: var\(--gg-hover\)/);
   assert.match(looks, /\[data-look="vscodegg"\] \{[^}]*--menu-hot: var\(--gg-hover\)/);
   assert.match(looks, /:is\(\[data-look="goldengate"\], \[data-look="goldengatedark"\], \[data-look="vscodegg"\]\) :is\(\s*\.dm-item\.on, \.dm-item\.on:hover[\s\S]*?\) \{\s*border-color: transparent; outline: none; background: var\(--gg-on\)/);
+  assert.match(looks, /\[data-look="ribbon2010"\] :is\(\.menu, \.menu\.grid-menu, \.menu\.cs-pop\) \{[^}]*color: #000/);
   assert.match(looks, /\[data-look="ribbon2010"\] \.rb-tab\.file \{/);
   assert.match(looks, /\[data-look="ribbon2010"\] \.dlg\.is-opening \{ animation: win7-open /);
   assert.doesNotMatch(looks, /\[data-look="goldengate"\][^{]*\.ico[^{]*filter:\s*grayscale/);
