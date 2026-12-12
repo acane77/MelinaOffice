@@ -96,6 +96,11 @@ run in the cell. Rows and columns have height, width, AutoFit, Hide and Unhide; 
 AutoFormat (the sixteen Excel 2003 table formats), Conditional Formatting (three conditions, cell value
 or formula), Style (Normal, Comma, Currency, Percent and your own). The Borders menu lists Bottom, Top, Left and Right, then No Border, All Borders, Outside Borders and Thick Outside Borders, then the double and thick bottom presets. Line Color and Line Style set the line the next preset draws. A preset whose name says double or thick keeps that line, and every thick line is drawn 2px. The colour still follows. A border applies to every cell of the selection, including empty ones. The line between two cells is one edge: the heavier line is the one drawn, and setting the edge writes that line on both cells. More Borders opens Format Cells on the Border tab.
 
+In Golden Gate, Golden Gate (Dark), Golden Gate (Follow VS Code Color Theme), and Ribbon 2010, **Home ▸ Styles** has three controls.
+**Conditional Formatting** provides highlight, top/bottom, data-bar, colour-scale and icon-set presets, plus New Rule, Clear Rules and Manage Rules. The manager can scope its list to the selection or worksheet, edit supported rule types, change their ranges and priority, and delete rules.
+**Format as Table** shows Light, Medium, Dark and workbook custom styles. Choose a style and confirm the editable range and header option in Create Table. An explicitly selected rectangle keeps its blank cells. Without headers, a blank first row receives Column1, Column2 and so on. If the first row contains data, Matheuse moves the selected data down one row in those columns when there is room; the cells outside the table columns stay in place. A selection inside an existing table changes its style directly. New Table Style saves element formatting and can set the workbook's default table style. **Cell Styles** has ribbon shortcuts and a grouped gallery of workbook styles. New Cell Style samples the active cell and lets the user choose which formatting properties to include. Merge Styles copies styles from another workbook open in Matheuse and asks how to handle duplicate names.
+
+
 **Tools.** Spelling (offline, English U.S. and U.K.), Error Checking, Protection (sheet and workbook,
 with passwords), Goal Seek, Scenarios (with summary report), Formula Auditing (trace precedents,
 dependents and errors with arrows, Evaluate Formula step by step, Watch Window, Show Formulas),
@@ -623,6 +628,7 @@ layout or support for every formula or external data source.
 | `js/fn-core.js`, `js/fn-lookup.js`, `js/fn-stat.js`, `js/fn-fin.js`, `js/fn-eng.js`, `js/fninfo.js` | The 519 worksheet functions and their catalogue for Insert Function |
 | `../common/numfmt.js`, `js/layout.js`, `js/render.js`, `js/cf.js`, `js/styles.js` | Number formats, text measurement, the canvas renderer (with the 17 cell fill patterns, as Excel draws them: docs/testing.md), conditional formats, list styles |
 | `js/grid.js`, `js/editor.js`, `js/clipboard.js` | Selection, scrolling, keyboard and mouse; in-cell editing and point mode; clipboard |
+| `js/ribbon-styles.js` | Home Styles galleries, Create Table and modern formatting dialogs |
 | `js/preserve.js` | Package ownership, workbook/property merges and retained style indices |
 | `js/xlsx-read.js`, `js/xlsx-write.js`, `js/csv.js`, `js/xmlss.js` | File formats |
 | `../common/dml.js`, `../common/charts.js`, `js/xchart.js`, `js/drawing.js`, `../common/geometry.js`, `../common/metafile.js` | DrawingML, chart model and SVG drawing, Chart Wizard, pictures and AutoShapes, WMF/EMF |

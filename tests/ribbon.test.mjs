@@ -24,6 +24,9 @@ const EXCEPTIONS = {
     showAssistant: 'not in Office 2016; Search commands finds it',
   },
   matheuse: {
+    autoFormat: 'the classic Format menu; the ribbon creates or restyles an Excel table',
+    conditionalFormat: 'the classic three-condition dialog; the ribbon opens the rule menu',
+    styleDlg: 'the classic Style dialog; the ribbon uses the Cell Styles gallery',
     customize: 'customizes the classic toolbars',
     gettingStarted: 'Help (F1)',
     keyboardHelp: 'Help (F1)',
