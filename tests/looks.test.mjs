@@ -99,7 +99,7 @@ test('Golden Gate is the stored default, and the Windows 7 default button keeps 
      the keyframes rule was not valid, and nothing selected the default button */
   assert.match(looks, /--w7-btn-default-line:\s*#5586a3/);
   assert.match(looks, /--w7-btn-default:\s*linear-gradient\([^)]*#c3dcea/);
-  assert.match(looks, /\[data-look="win7"\] \.btn\.primary:not\(:disabled\)[\s\S]*?background:\s*var\(--w7-btn-default\)/);
+  assert.match(looks, /:is\(\[data-look="win7"\], \[data-look="ribbon2010"\]\) \.btn\.primary:not\(:disabled\)[^{]*\{[^}]*--w7-btn-face:\s*var\(--w7-btn-default\)/);
   assert.match(looks, /@keyframes win7-pulse[\s\S]*?rgba\(52, 222, 255/);
   /* balloon face and shadow on tooltips and the assistant; the tail is his alone */
   assert.match(looks, /\[data-look="win7"\] :is\(\.tooltip, \.scout-balloon\)[\s\S]*?background:\s*var\(--w7-bl-bg\)[\s\S]*?box-shadow:\s*var\(--w7-bl-sd\)/);
