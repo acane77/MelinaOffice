@@ -96,9 +96,10 @@ const FIND = ['Alpha beta gamma.', 'Second beta paragraph.', 'Third beta paragra
 test('Q1 Find Next keeps the keyboard in the Find box: a second Enter finds the next match and never edits the text', () => inEcrivaine(PARAS(FIND), async (u) => {
   await u.key('f', { ctrl: true }); await pause(300);
   await u.type('beta');
+  assert.equal(await u.evaluate("document.querySelectorAll('.fp-hit mark').length"), 3, 'live matches are visible before Enter');
   await u.key('Enter'); await u.key('Enter');
   assert.deepEqual(await body(u), FIND, 'the document is unchanged');
-  assert.equal(await u.focused(), 'fr-find', 'the Find box has the keyboard');
+  assert.equal(await u.focused(), 'fp-find', 'the Find box has the keyboard');
   assert.deepEqual([await selBlock(u), await selected(u)], [1, 'beta'], 'the second "beta" is selected');
   await u.esc();
   await u.type('X');
@@ -108,14 +109,35 @@ test('Q1 Find Next keeps the keyboard in the Find box: a second Enter finds the 
 test('Find and Replace: Replace goes one match at a time and keeps the keyboard; typing after Esc replaces the next match', () => inEcrivaine(PARAS(FIND), async (u) => {
   await u.key('h', { ctrl: true }); await pause(300);
   await u.type('beta');
-  await u.click(await u.el('#fr-repl')); await u.type('X');
-  const replace = await u.evaluate(`(() => { const b = [...document.querySelectorAll('.dlg button.btn')].find((b) => b.textContent === 'Replace'); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  await u.click(await u.el('#fp-repl')); await u.type('X');
+  const replace = await u.evaluate(`(() => { const b = [...document.querySelectorAll('.dm-search button.btn')].find((b) => b.textContent === 'Replace'); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
   for (let i = 0; i < 3; i++) await u.click(replace);
   assert.deepEqual(await body(u), ['Alpha X gamma.', 'Second X paragraph.', 'Third beta paragraph.'], 'the first click finds, then each replaces one');
-  assert.notEqual(await u.focused(), 'pages', 'the dialog keeps the keyboard');
+  assert.notEqual(await u.focused(), 'pages', 'the sidebar keeps the keyboard');
   await u.esc();
   await u.type('Y');
   assert.equal((await body(u))[2], 'Third Y paragraph.', 'typing replaces the match found next');
+}));
+
+test('Find sidebar switches tabs, jumps to a result, replaces all and opens the advanced dialog', () => inEcrivaine(PARAS(FIND), async (u) => {
+  await u.key('f', { meta: true }); await pause(150);
+  await u.type('beta');
+  assert.equal(await u.evaluate("document.querySelectorAll('.fp-hit').length"), 3);
+  await u.click(await u.el('.fp-hit:nth-child(3)'));
+  assert.deepEqual([await selBlock(u), await selected(u)], [2, 'beta']);
+  await u.click(await u.el('.dm-tab:first-child'));
+  assert.equal(await u.evaluate("document.querySelector('.dm-tab:first-child').getAttribute('aria-pressed')"), 'true');
+  await u.click(await u.el('.dm-tab:nth-child(2)'));
+  await u.click(await u.el('#fp-repl')); await u.type('zeta');
+  const all = await u.evaluate(`(() => { const b = [...document.querySelectorAll('.dm-search button.btn')].find(b => b.textContent === 'Replace All'); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  await u.click(all);
+  assert.deepEqual(await body(u), FIND.map(s => s.replace('beta', 'zeta')));
+  assert.equal(await u.evaluate("document.querySelectorAll('.fp-hit').length"), 0);
+  await u.click(await u.el('.fp-settings'));
+  await u.click(await u.el('.menu .m-item'));
+  await pause(150);
+  assert.equal(await u.evaluate("document.querySelector('#fr-find').value"), 'beta');
+  assert.equal(await u.evaluate("document.querySelector('#fr-repl').value"), 'zeta');
 }));
 
 test('R2 Find after a floating shape was selected: the found word is the selection, typing replaces it, the shape stays', () => inEcrivaine(PARAS(FIND) + SHAPE(2), async (u) => {
