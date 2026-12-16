@@ -218,12 +218,15 @@ test('Ribbon Golden Gate copies its window motion and leaves Ribbon 2010 alone',
 
 test('Aero and Golden Gate share list, sidebar and status states without recolouring commands', () => {
   assert.match(looks, /--list-hot: linear-gradient\(to bottom, #fafbfd, #ebf3fd\); --list-hot-line: #b8d6fb/);
-  assert.match(looks, /--list-on: linear-gradient\(to bottom, #dcebfc, #c1dbfc\); --list-on-line: #7da2ce/);
+  assert.match(looks, /--list-on: linear-gradient\(to bottom, #dcebfc, #c1dbfc\); --list-on-line: rgba\(125,162,206,\.5\)/);
   assert.match(looks, /--list-hot: var\(--gg-hover\); --list-hot-line: transparent/);
   assert.match(looks, /--list-on: var\(--gg-on\); --list-on-line: transparent/);
   assert.match(looks, /--list-down: var\(--gg-down\); --list-down-line: transparent/);
   const rule = looks.slice(looks.indexOf('/* List and picker states'), looks.indexOf('/* Inputs and buttons stay Regular.'));
-  const list = rule.match(/:is\(\[data-look="ribbon2010"\][^\n]*\) :is\(\n([\s\S]*?)\n\) \{/)[1];
+  assert.match(rule, /\[data-look="ribbon2010"\], \[data-look="win7"\] \{\s*--list-radius: 3px/);
+  const list = rule.match(/:is\(\[data-look="ribbon2010"\], \[data-look="win7"\][^\n]*\) :is\(\n([\s\S]*?)\n\) \{/)[1];
+  assert.match(list, /\.dlg\.dlg-sidebar \.tab:where\(\[data-look="win7"\] \*\)/);
+  assert.match(rule, /\[data-look="win7"\] \.dlg\.dlg-sidebar \.tabs-head \.tab::after \{ content: none; \}/);
   for (const name of ['.dm-item', '.hl-kind', '.sb-zoom-btn', '.sb-zoom-pct', '.statusbar .sb-pane', '.sb-zoom .zs-step',
     '.statusbar .sb-group .tb-btn', '.sa-cat', '.bd-setting button', '.ms-rule-row', '.listbox .li']) {
     assert.ok(list.includes(name), name + ' shares the list states');
@@ -232,5 +235,22 @@ test('Aero and Golden Gate share list, sidebar and status states without recolou
   assert.match(rule, /:hover \{\s*background: var\(--list-hot\)/);
   assert.match(rule, /aria-pressed="true"[^\n]*\{\s*background: var\(--list-on\)/);
   assert.match(rule, /:active \{\s*background: var\(--list-down\)/);
+  for (const state of ['hot', 'on', 'down']) {
+    assert.ok(rule.includes('border: 1px solid var(--list-' + state + '-line);'));
+  }
+  assert.doesNotMatch(rule, /box-shadow:\s*inset/);
   assert.match(looks, /\[data-look="ribbon2010"\] \.dlg-sidebar \.tab\.on,[\s\S]*?border: 1px solid #F1C43F; background: #fdeeb3/);
+});
+
+test('Ribbon 2010 gold faces opt into the same white inner glow, including menu selections', () => {
+  const ribbon = looks.slice(looks.indexOf('/* Ribbon 2010 ribbon chrome.'), looks.indexOf('/* Ribbon Golden Gate.'));
+  assert.match(ribbon, /--rb-gold-inner-glow: inset 0 0 0 1px rgba\(255,255,255,[^)]*\), inset 0 0 4px 1px rgba\(255,255,255,[^)]*\)/);
+  const gold = [...ribbon.matchAll(/([^{}]+)\{([^{}]*background: (?:#fdeeb3|linear-gradient\(#(?:fdf9e8|f3c25f))[^{}]*)\}/gi)];
+  assert.ok(gold.length >= 13, 'hover, checked and pressed faces, side tabs, menu and picker rows');
+  for (const [, selector, face] of gold) assert.match(face, /--rb-gold-glow-opacity: \.35/, selector.trim());
+  const overlay = ribbon.slice(ribbon.indexOf('/* Gold plates all share'));
+  assert.match(overlay, /--rb-gold-glow-opacity: 0/);
+  assert.match(overlay, /\.menu > \.m-item \{ --rb-gold-glow-inset: 1px; \}/);
+  assert.match(overlay, /\)::after \{[^}]*inset: var\(--rb-gold-glow-inset\)[^}]*box-shadow: var\(--rb-gold-inner-glow\)[^}]*opacity: var\(--rb-gold-glow-opacity\)[^}]*pointer-events: none/);
+  assert.doesNotMatch(looks.slice(looks.indexOf('/* Ribbon Golden Gate.')), /--rb-gold-glow-opacity/);
 });
