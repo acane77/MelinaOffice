@@ -199,6 +199,8 @@ test('Ribbon Golden Gate copies its window motion and leaves Ribbon 2010 alone',
   assert.match(looks, /\[data-look="vscodegg"\] \{[^}]*--menu-hot: var\(--gg-hover\)/);
   assert.match(looks, /\[data-look="ribbon2010"\] :is\(\.menu, \.menu\.grid-menu, \.menu\.cs-pop\) \{[^}]*color: #000/);
   assert.match(looks, /\[data-look="ribbon2010"\] \.rb-tab\.file \{/);
+  assert.match(looks, /\[data-look="ribbon2010"\] \.statusbar \{[^}]*background: linear-gradient\(#e6e9ec, #d6d9dd 50%, #bdc2c7\);/);
+  assert.match(looks, /\[data-look="ribbon2010"\] \.statusbar > \.sb-cell:not\(\.grow\) \{ border-right-color: #a3a8ad; box-shadow: 1px 0 0 #f2f4f6; \}/);
   assert.match(looks, /\[data-look="ribbon2010"\] \.dlg\.is-opening \{ animation: win7-open /);
   assert.doesNotMatch(looks, /\[data-look="goldengate"\][^{]*\.ico[^{]*filter:\s*grayscale/);
   assert.match(read('common/suite.js'), /id: 'goldengatedark', name: N\('Golden Gate \(Dark\)'\)/);
@@ -227,6 +229,9 @@ test('Aero and Golden Gate share list, sidebar and status states without recolou
   const list = rule.match(/:is\(\[data-look="ribbon2010"\], \[data-look="win7"\][^\n]*\) :is\(\n([\s\S]*?)\n\) \{/)[1];
   assert.match(list, /\.dlg\.dlg-sidebar \.tab:where\(\[data-look="win7"\] \*\)/);
   assert.match(rule, /\[data-look="win7"\] \.dlg\.dlg-sidebar \.tabs-head \.tab::after \{ content: none; \}/);
+  assert.match(rule, /\[data-look="win7"\] \.dlg\.dlg-sidebar \.tabs-side-glass \.tabs-head \.tab \{\s*border: 1px solid transparent;/);
+  assert.match(looks, /:is\(\[data-look="ribbon2010"\], \[data-look="win7"\]\) \.dlg\.dlg-sidebar \.tabs-side-glass \{[^}]*background: transparent;[^}]*backdrop-filter: none;/);
+  assert.match(looks, /:is\(\[data-look="ribbon2010"\], \[data-look="win7"\]\) \.dlg\.dlg-sidebar \{ background: var\(--w7-stripes\); \}/);
   for (const name of ['.dm-item', '.hl-kind', '.sb-zoom-btn', '.sb-zoom-pct', '.statusbar .sb-pane', '.sb-zoom .zs-step',
     '.statusbar .sb-group .tb-btn', '.sa-cat', '.bd-setting button', '.ms-rule-row', '.listbox .li']) {
     assert.ok(list.includes(name), name + ' shares the list states');
@@ -239,6 +244,8 @@ test('Aero and Golden Gate share list, sidebar and status states without recolou
     assert.ok(rule.includes('border: 1px solid var(--list-' + state + '-line);'));
   }
   assert.doesNotMatch(rule, /box-shadow:\s*inset/);
+  assert.match(rule, /:is\(\[data-look="ribbon2010"\], \[data-look="win7"\]\) \.statusbar > \.sb-cell\.act \{\s*border-block: 1px solid transparent; border-left: 1px solid transparent;\s*padding-left: 7px; line-height: 14px;/);
+  assert.match(rule, /\.statusbar > \.sb-cell\.act\.flag \{ padding-left: 4px; \}/);
   assert.match(looks, /\[data-look="ribbon2010"\] \.dlg-sidebar \.tab\.on,[\s\S]*?border: 1px solid #F1C43F; background: #fdeeb3/);
 });
 
