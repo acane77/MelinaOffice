@@ -127,7 +127,13 @@ test('Find sidebar switches tabs, jumps to a result, replaces all and opens the 
   assert.deepEqual([await selBlock(u), await selected(u)], [2, 'beta']);
   await u.click(await u.el('.dm-tab:first-child'));
   assert.equal(await u.evaluate("document.querySelector('.dm-tab:first-child').getAttribute('aria-pressed')"), 'true');
-  await u.click(await u.el('.dm-tab:nth-child(2)'));
+  await u.click(await u.el('.dm-tab[aria-label="Thumbnails"]'));
+  assert.equal(await u.evaluate("document.querySelector('.dm-tab[aria-label=Thumbnails]').getAttribute('aria-pressed')"), 'true');
+  assert.equal(await u.evaluate("document.querySelector('.dm-head').hidden"), false, 'all tabs stay visible in thumbnails mode');
+  assert.ok(await u.evaluate("document.querySelectorAll('.dm-content .thumb').length > 0"), 'page thumbnails are shown');
+  assert.equal(await u.evaluate("[...document.querySelectorAll('.dm-tab')].every(b => !b.textContent.trim())"), true, 'tabs are icon-only');
+  await u.click(await u.el('.dm-tab[aria-label="Find and Replace"]'));
+  assert.equal(await u.evaluate("document.querySelectorAll('.fp-hit').length"), 3, 'the query is still present');
   await u.click(await u.el('#fp-repl')); await u.type('zeta');
   const all = await u.evaluate(`(() => { const b = [...document.querySelectorAll('.dm-search button.btn')].find(b => b.textContent === 'Replace All'); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
   await u.click(all);

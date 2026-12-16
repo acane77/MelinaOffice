@@ -1600,7 +1600,7 @@
       const map = L.$('#docmap'), w0 = map.offsetWidth, style0 = map.style.width;
       ui.drag(e, {
         move: (ev, d) => { map.style.width = L.clamp(w0 + d.dx, 100, 480) + 'px'; },
-        up: (ev, d) => { if (d.moved) LY.fitSizer(); },
+        up: (ev, d) => { if (d.moved) { LY.fitSizer(); if (A.opts.thumbs) L.panes.thumbs.render(); } },
         cancel: () => { map.style.width = style0; },
       });
     });
@@ -1763,6 +1763,7 @@
     if (L.panes && A.opts.taskOpen) L.panes.task.show('getting-started');
     A.applyOpts();
     if (A.opts.docMap) A.toggleDocMap(true);
+    else if (A.opts.thumbs) A.toggleThumbs(true);
     ui.refresh();
     if (window.VO) VO.attach('ecrivaine', {
       adoptBlank(name) {

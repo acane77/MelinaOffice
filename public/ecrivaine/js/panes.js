@@ -571,25 +571,27 @@
   const DM = (P.docmap = { collapsed: new Set() });
   DM.mount = function (el) {
     DM.root = el;
-    const tab = (label, icon, run) => h('button', { type: 'button', class: 'tb-btn with-label dm-tab lp-tab', 'aria-pressed': 'false', 'aria-label': label, 'data-tip': label, onclick: run }, h('span', { class: 'dm-tab-icon', html: L.icons.get(icon) }), h('span', { class: 'dm-tab-label', text: label }));
+    const tab = (label, icon, run) => h('button', { type: 'button', class: 'tb-btn dm-tab lp-tab', 'aria-pressed': 'false', 'aria-label': label, 'data-tip': label, onclick: run }, h('span', { class: 'dm-tab-icon', html: L.icons.get(icon), 'aria-hidden': 'true' }));
     DM.mapTab = tab(L.N('Document Map'), 'docMap', () => { A().toggleDocMap(true); E.refocus(); });
+    DM.thumbsTab = tab(L.N('Thumbnails'), 'thumbnails', () => { A().toggleThumbs(true); E.refocus(); });
     DM.findTab = tab(L.N('Find and Replace'), 'find', () => A().toggleFind(true));
     const close = h('button', { type: 'button', class: 'tp-nav lp-close', 'aria-label': 'Close', 'data-tip': 'Close', html: L.icons.get('close', 12), onclick: () => { A().closeDocPane(); E.refocus(); } });
-    DM.head = h('div', { class: 'tp-head dm-head lp-tabs' }, DM.mapTab, DM.findTab, close);
+    DM.head = h('div', { class: 'tp-head dm-head lp-tabs' }, DM.mapTab, DM.thumbsTab, DM.findTab, close);
     DM.el = h('div', { class: 'dm-content' });
     DM.search = h('div', { class: 'dm-search', hidden: true });
     el.append(DM.head, DM.el, DM.search);
     L.find.pane.mount(DM.search);
     const render = () => { if (!el.hidden && !A().findPane) (A().opts.thumbs ? P.thumbs.render() : DM.render()); };
-    L.bus.on('doc-changed', L.debounce(render, 400));
+    const refresh = L.debounce(render, 400);
+    L.bus.on('doc-changed', refresh);
+    L.bus.on('layout-done', () => { if (A().opts.thumbs) refresh(); });
     L.bus.on('sel', L.debounce(() => { if (!el.hidden && A().opts.docMap) DM.mark(); }, 120));
     L.bus.on('doc-loaded', render);
   };
   DM.show = function (mode) {
-    DM.head.hidden = mode === 'thumbs';
     DM.el.hidden = mode === 'find';
     DM.search.hidden = mode !== 'find';
-    for (const [button, active] of [[DM.mapTab, mode === 'map'], [DM.findTab, mode === 'find']]) {
+    for (const [button, active] of [[DM.mapTab, mode === 'map'], [DM.thumbsTab, mode === 'thumbs'], [DM.findTab, mode === 'find']]) {
       button.classList.toggle('on', active);
       button.setAttribute('aria-pressed', String(active));
     }
