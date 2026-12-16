@@ -9,6 +9,7 @@ const b = ['Public Sub B()', '  ' + title + ' = "called"', 'End Sub'].join('\n')
 test('presentation macros call each other without replacing Immediate or the saved project', { timeout: 120000 }, async () => {
   await boot();
   if (!L.t) L.t = (s, ...args) => s.replace(/\{(\d+)\}/g, (m, i) => (args[i] != null ? String(args[i]) : m));
+  require('../../public/common/macros.js');
   require('../../public/oratrice/js/macros.js');
   fresh();
   assert.equal(await evalVB6('scratch = 7'), undefined);

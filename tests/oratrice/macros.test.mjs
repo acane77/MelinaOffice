@@ -8,6 +8,7 @@ await import('../../public/common/opc.js');
 await import('../../public/common/zip.js');
 await import('../../public/oratrice/js/model.js');
 if (!L.t) L.t = (s, ...args) => s.replace(/\{(\d+)\}/g, (m, i) => (args[i] != null ? String(args[i]) : m));
+await import('../../public/common/macros.js');
 await import('../../public/oratrice/js/macros.js');
 
 const K = L.opc;
@@ -87,17 +88,18 @@ test('saving and deleting a macro can be undone', () => {
   L.pres = L.model.newPresentation();
   L.hist.clear();
   assert.equal(L.macros.commit('Hello', 'Public Sub Hello()\nEnd Sub\n', { created: '2026-10-21', author: 'Miyuki' }), true);
-  assert.equal(L.pres.macros[0].name, 'Hello');
+  assert.deepEqual(L.macroHost.names('document'), ['Hello']);
   assert.equal(L.hist.lastLabel, 'Save Macro');
   L.hist.doUndo();
   assert.deepEqual(L.pres.macros, []);
   L.hist.doRedo();
-  assert.equal(L.pres.macros[0].source, 'Public Sub Hello()\nEnd Sub\n');
+  assert.match(L.pres.macros[0].source, /Public Sub Hello\(\)/);
+  assert.equal(L.pres.macros[0].moduleName, 'Module1');
   L.macros.remove('hello');
   assert.equal(L.pres.macros.length, 0);
   assert.equal(L.hist.lastLabel, 'Delete Macro');
   L.hist.doUndo();
-  assert.equal(L.pres.macros[0].name, 'Hello');
+  assert.deepEqual(L.macroHost.names('document'), ['Hello']);
 });
 
 test('all templates and documents is stored apart from the current presentation', () => {

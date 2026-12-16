@@ -209,7 +209,7 @@
   };
 
   function procedure(machine, name) {
-    const key = String(name).toLowerCase();
+    const parts = String(name).toLowerCase().split('.'), key = parts.pop();
     let found = null;
     for (const instance of machine.instances.values()) {
       const mod = instance.module;
@@ -217,6 +217,7 @@
       const proc = mod.procedures.get(key);
       if (!proc || proc.kind !== 'sub' || proc.scope === 'private') continue;
       const modName = String(mod.name || '').toLowerCase();
+      if (parts.length && parts[0] !== modName) continue;
       if (modName === key) return { instance: instance, proc: proc };
       if (!found && modName !== 'oratricedom') found = { instance: instance, proc: proc };
     }
@@ -238,6 +239,10 @@
       if (called) used.add(called);
     }
     for (let i = 0; i < macros.length; i++) {
+      if (macros[i].moduleName) {
+        modules.push({id:'m'+(i+1),name:macros[i].moduleName,kind:'module',code:String(macros[i].source)});
+        continue;
+      }
       let name = 'VibeMacro' + (i + 1);
       while (used.has(name.toLowerCase())) name += 'X';
       used.add(name.toLowerCase());
@@ -418,7 +423,7 @@
     this.auto = null;
     let machine = null;
     try {
-      machine = new this.engine.VirtualMachine(projectOf('oratrice-vb-macros', macroModules(macros)), this.machineHost(this.registry()), { debuggerEnabled: false });
+      machine = new this.engine.VirtualMachine(projectOf('oratrice-vb-macros', macroModules(macros)), L.nativeMacros?.restrictHost(this.machineHost(this.registry()), macros, this.engine) || this.machineHost(this.registry()), { debuggerEnabled: false });
       await machine.initialize();
       await this.bindOratrice(machine);
       machine.setState('running');
@@ -473,7 +478,7 @@
     let machine = null;
     this.script = true;
     try {
-      machine = new this.engine.VirtualMachine(projectOf('oratrice-vb-draft', macroModules(macros)), this.machineHost(this.registry()), { debuggerEnabled: false });
+      machine = new this.engine.VirtualMachine(projectOf('oratrice-vb-draft', macroModules(macros)), L.nativeMacros?.restrictHost(this.machineHost(this.registry()), macros, this.engine) || this.machineHost(this.registry()), { debuggerEnabled: false });
       this.script = machine;
       await machine.initialize();
       await this.bindOratrice(machine);

@@ -5368,6 +5368,11 @@
    "common/smartart.js:337"
   ]
  },
+ "A legacy macro could not be converted to a public VBA procedure.": {
+  "where": [
+   "common/macros.js:273"
+  ]
+ },
  "A line ending in _ continues on the next line. An unfinished Sub, Function, If or With stays open until it ends.": {
   "where": [
    "common/vb-dom-ref.js:21"
@@ -6343,21 +6348,6 @@
    "matheuse/js/vb-dom-ref.js:229"
   ]
  },
- "Additionally, macros created in Ecrivaine cannot be loaded or executed by Microsoft Word, nor can macros created in Word be loaded or executed by Ecrivaine.": {
-  "where": [
-   "ecrivaine/js/dialogs3.js:523"
-  ]
- },
- "Additionally, macros created in Matheuse cannot be loaded or executed by Microsoft Excel, nor can macros created in Excel be loaded or executed by Matheuse.": {
-  "where": [
-   "matheuse/js/macros.js:332"
-  ]
- },
- "Additionally, macros created in Oratrice cannot be loaded or executed by Microsoft PowerPoint, nor can macros created in PowerPoint be loaded or executed by Oratrice.": {
-  "where": [
-   "oratrice/js/dialogs.js:1224"
-  ]
- },
  "Addr&ess:": {
   "where": [
    "common/dialogs.js:162"
@@ -6627,6 +6617,7 @@
  },
  "All": {
   "where": [
+   "ecrivaine/js/dialogs.js:237",
    "ecrivaine/js/find.js:495",
    "matheuse/js/fninfo.js:536",
    "oratrice/js/diagram.js:362"
@@ -8251,11 +8242,10 @@
  },
  "Blue": {
   "where": [
-   "common/ui.js:2180",
+   "common/ui.js:2222",
    "ecrivaine/js/app.js:183",
-   "ecrivaine/js/dialogs3.js:588",
-   "matheuse/js/ribbon-styles.js:354",
-   "oratrice/js/slideshow.js:889"
+   "ecrivaine/js/dialogs3.js:631",
+   "matheuse/js/ribbon-styles.js:354"
   ]
  },
  "Blue tissue paper": {
@@ -11525,6 +11515,11 @@
    "ecrivaine/js/dialogs3.js:578"
   ]
  },
+ "Convert these legacy macros to a native VBA project? Save in a macro-enabled format. Microsoft Office compatibility must still be checked.": {
+  "where": [
+   "common/macros.js:278"
+  ]
+ },
  "Convert to Number": {
   "where": [
    "matheuse/js/dialogs3.js:354",
@@ -13196,7 +13191,10 @@
  },
  "Default": {
   "where": [
-   "ecrivaine/js/bibliography-ui.js:145"
+   "ecrivaine/js/bibliography-ui.js:145",
+   "ecrivaine/js/dialogs.js:239",
+   "ecrivaine/js/dialogs.js:246",
+   "ecrivaine/js/dialogs.js:247"
   ]
  },
  "Default Design": {
@@ -13361,9 +13359,10 @@
  },
  "Delete Macro": {
   "where": [
-   "ecrivaine/js/macros.js:240",
-   "matheuse/js/macros.js:257",
-   "oratrice/js/macros.js:240"
+   "ecrivaine/js/macros.js:256",
+   "ecrivaine/js/macros.js:258",
+   "matheuse/js/macros.js:273",
+   "matheuse/js/macros.js:275"
   ]
  },
  "Delete Number Format": {
@@ -14975,6 +14974,11 @@
    "ecrivaine/js/dialogs3.js:596"
   ]
  },
+ "Editing signed VBA projects is not supported yet.": {
+  "where": [
+   "common/macros.js:333"
+  ]
+ },
  "Edition": {
   "where": [
    "ecrivaine/js/bibliography-data.js:39",
@@ -15967,6 +15971,11 @@
    "matheuse/js/panes.js:134"
   ]
  },
+ "External access is not available to native VBA macros": {
+  "where": [
+   "common/macros.js:244"
+  ]
+ },
  "Extracts data stored in a PivotTable.": {
   "where": [
    "matheuse/js/fninfo.js:331"
@@ -16346,10 +16355,10 @@
  },
  "Fill": {
   "where": [
-   "ecrivaine/js/dialogs.js:463",
    "ecrivaine/js/dialogs3.js:28",
    "ecrivaine/js/dialogs3.js:97",
-   "matheuse/js/dialogs.js:153"
+   "matheuse/js/dialogs.js:153",
+   "matheuse/js/dialogs.js:615"
   ]
  },
  "Fill &Effects...": {
@@ -18241,11 +18250,10 @@
  },
  "Green": {
   "where": [
-   "common/ui.js:2180",
+   "common/ui.js:2222",
    "ecrivaine/js/app.js:184",
-   "ecrivaine/js/dialogs3.js:588",
-   "matheuse/js/ribbon-styles.js:354",
-   "oratrice/js/slideshow.js:889"
+   "ecrivaine/js/dialogs3.js:631",
+   "matheuse/js/ribbon-styles.js:354"
   ]
  },
  "Green Fill with Dark Green Text": {
@@ -18651,6 +18659,11 @@
  "Hidden": {
   "where": [
    "ecrivaine/js/commands.js:361"
+  ]
+ },
+ "Hidden VBA attributes cannot be changed in this editor.": {
+  "where": [
+   "common/macros.js:229"
   ]
  },
  "Hidden applies to a whole row or a whole column. Width 0 hides a column. A hidden row reports height 0.": {
@@ -20084,6 +20097,11 @@
    "common/vb-forms.js:151"
   ]
  },
+ "Invalid Word VBA supplemental data": {
+  "where": [
+   "common/macros.js:321"
+  ]
+ },
  "Invalid Word binary header": {
   "where": [
    "common/legacy/doc-read.js:17"
@@ -20911,6 +20929,11 @@
   "where": [
    "ecrivaine/js/vb-dom-ref.js:194",
    "ecrivaine/js/vb-dom-ref.js:302"
+  ]
+ },
+ "Legacy macro storage replaced by the native VBA project.": {
+  "where": [
+   "common/macros.js:351"
   ]
  },
  "Legal": {
@@ -21847,25 +21870,10 @@
  },
  "Macros": {
   "where": [
-   "common/macros.js:89",
-   "common/macros.js:99",
-   "common/macros.js:128",
-   "ecrivaine/js/app.js:1090"
-  ]
- },
- "Macros created by Microsoft Excel are not executed in Matheuse. A VBA project in a .xlsm file is kept in the package and is not run.": {
-  "where": [
-   "matheuse/js/macros.js:331"
-  ]
- },
- "Macros created by Microsoft PowerPoint are not executed in Oratrice. A VBA project in a .pptm file is kept in the package and is not run.": {
-  "where": [
-   "oratrice/js/dialogs.js:1223"
-  ]
- },
- "Macros created by Microsoft Word are not executed in Ecrivaine. While VBA projects in .docm files are preserved when saved via Microsoft Word, Ecrivaine saves only the document text.": {
-  "where": [
-   "ecrivaine/js/dialogs3.js:522"
+   "common/macros.js:95",
+   "common/macros.js:111",
+   "common/macros.js:140",
+   "common/macros.js:258"
   ]
  },
  "Made possible by open source software: {0}.": {
@@ -22416,10 +22424,10 @@
  },
  "Medium": {
   "where": [
-   "ecrivaine/js/bibliography-data.js:279",
-   "ecrivaine/js/bibliography-data.js:340",
-   "ecrivaine/js/bibliography-data.js:399",
-   "matheuse/js/dialogs.js:213"
+   "matheuse/js/dialogs.js:213",
+   "oratrice/js/dialogs.js:56",
+   "oratrice/js/panes.js:850",
+   "oratrice/js/slideshow.js:99"
   ]
  },
  "Medium dash dot": {
@@ -22642,6 +22650,16 @@
  "Midnight": {
   "where": [
    "oratrice/js/diagram.js:28"
+  ]
+ },
+ "Migrate Macros": {
+  "where": [
+   "common/macros.js:280"
+  ]
+ },
+ "Migrate VBA...": {
+  "where": [
+   "common/macros.js:43"
   ]
  },
  "Millimeters": {
@@ -22901,8 +22919,7 @@
    "ecrivaine/js/bibliography-ui.js:108",
    "ecrivaine/js/commands.js:562",
    "ecrivaine/js/outline.js:107",
-   "matheuse/js/ribbon-styles.js:624",
-   "oratrice/js/commands.js:130"
+   "matheuse/js/ribbon-styles.js:624"
   ]
  },
  "Move Object": {
@@ -22954,8 +22971,7 @@
    "ecrivaine/js/bibliography-ui.js:104",
    "ecrivaine/js/commands.js:561",
    "ecrivaine/js/outline.js:107",
-   "matheuse/js/ribbon-styles.js:624",
-   "oratrice/js/commands.js:129"
+   "matheuse/js/ribbon-styles.js:624"
   ]
  },
  "Move down": {
@@ -23205,6 +23221,13 @@
  "Narrow vertical": {
   "where": [
    "common/geometry.js:608"
+  ]
+ },
+ "Native VBA projects are disabled until you explicitly choose to run a macro. Only supported VBA language and document features can run.": {
+  "where": [
+   "ecrivaine/js/dialogs3.js:522",
+   "matheuse/js/macros.js:363",
+   "oratrice/js/dialogs.js:1223"
   ]
  },
  "Navigation": {
@@ -23652,10 +23675,10 @@
  },
  "No Fill": {
   "where": [
-   "common/ui.js:1897",
-   "common/ui.js:2142",
-   "ecrivaine/js/dialogs.js:453",
-   "ecrivaine/js/dialogs.js:463"
+   "common/ui.js:1910",
+   "common/ui.js:2203",
+   "ecrivaine/js/dialogs3.js:18",
+   "ecrivaine/js/dialogs3.js:27"
   ]
  },
  "No Format Set": {
@@ -23890,8 +23913,8 @@
   "where": [
    "common/charts.js:397",
    "ecrivaine/js/app.js:194",
-   "ecrivaine/js/dialogs.js:525",
-   "matheuse/js/dialogs.js:31"
+   "ecrivaine/js/dialogs.js:229",
+   "ecrivaine/js/dialogs.js:558"
   ]
  },
  "Normal": {
@@ -27632,11 +27655,10 @@
  },
  "Red": {
   "where": [
-   "common/ui.js:2180",
+   "common/ui.js:2222",
    "ecrivaine/js/app.js:183",
-   "ecrivaine/js/dialogs3.js:588",
-   "matheuse/js/ribbon-styles.js:354",
-   "oratrice/js/slideshow.js:889"
+   "ecrivaine/js/dialogs3.js:631",
+   "matheuse/js/ribbon-styles.js:354"
   ]
  },
  "Red Border": {
@@ -30418,6 +30440,11 @@
    "ecrivaine/js/dom-console.js:878"
   ]
  },
+ "Run code from this VBA project? Only run macros you trust.": {
+  "where": [
+   "common/macros.js:258"
+  ]
+ },
  "Run, SendKeys, Wait, OnTime": {
   "where": [
    "matheuse/js/vb-dom-ref.js:57"
@@ -30641,9 +30668,10 @@
  },
  "Save Macro": {
   "where": [
-   "ecrivaine/js/macros.js:233",
-   "matheuse/js/macros.js:250",
-   "oratrice/js/macros.js:233"
+   "ecrivaine/js/macros.js:237",
+   "ecrivaine/js/macros.js:246",
+   "matheuse/js/macros.js:254",
+   "matheuse/js/macros.js:263"
   ]
  },
  "Save Options": {
@@ -30720,6 +30748,12 @@
    "matheuse/js/dom-console.js:861"
   ]
  },
+ "Save this document in a macro-enabled file format to keep the VBA project.": {
+  "where": [
+   "common/macros.js:301",
+   "common/macros.js:316"
+  ]
+ },
  "Save was cancelled.": {
   "where": [
    "common/suite.js:782"
@@ -30768,6 +30802,11 @@
    "ecrivaine/js/app.js:1139",
    "ecrivaine/js/app.js:1801",
    "matheuse/js/app.js:1581"
+  ]
+ },
+ "Saving changes to sheet VBA bindings is not supported yet. Undo the sheet additions, copies or deletions before saving this VBA project.": {
+  "where": [
+   "common/macros.js:321"
   ]
  },
  "Saving timed out.": {
@@ -35913,6 +35952,11 @@
    "matheuse/js/dialogs3.js:329"
   ]
  },
+ "The legacy macros could not be compiled for migration.": {
+  "where": [
+   "common/macros.js:277"
+  ]
+ },
  "The link type is not published.": {
   "where": [
    "oratrice/js/vb-dom-ref.js:244"
@@ -36321,21 +36365,6 @@
  "The pronoun \"I\" is always capitalized.": {
   "where": [
    "ecrivaine/js/spell.js:97"
-  ]
- },
- "The purpose of introducing Visual Basic-based macros in Ecrivaine is to automate document editing using existing VB6 code and to provide MCP (Model Context Protocol) capabilities for AI agents, rather than to achieve compatibility with Microsoft Word's .docm format or VBA projects.": {
-  "where": [
-   "ecrivaine/js/dialogs3.js:524"
-  ]
- },
- "The purpose of introducing Visual Basic-based macros in Matheuse is to automate workbook editing using existing VB6 code and to provide MCP (Model Context Protocol) capabilities for AI agents, rather than to achieve compatibility with Microsoft Excel's .xlsm format or VBA projects.": {
-  "where": [
-   "matheuse/js/macros.js:333"
-  ]
- },
- "The purpose of introducing Visual Basic-based macros in Oratrice is to automate presentation editing using existing VB6 code and to provide MCP (Model Context Protocol) capabilities for AI agents, rather than to achieve compatibility with Microsoft PowerPoint's .pptm format or VBA projects.": {
-  "where": [
-   "oratrice/js/dialogs.js:1225"
   ]
  },
  "The range address is not valid.": {
@@ -37149,6 +37178,16 @@
    "ecrivaine/js/dialogs2.js:940",
    "ecrivaine/js/dialogs2.js:963",
    "oratrice/js/dialogs.js:1310"
+  ]
+ },
+ "This VBA project could not be read. Its original binary is preserved.": {
+  "where": [
+   "common/macros.js:296"
+  ]
+ },
+ "This VBA project is protected.": {
+  "where": [
+   "common/macros.js:297"
   ]
  },
  "This Worksheet": {

@@ -744,6 +744,7 @@
     opts = opts || {};
     const format = K.format(wb, opts.type, 'xlsx'), type = format.ext;
     const macro = format.macro && wb.extra && wb.extra.vba;
+    L.nativeMacros?.prepare(wb, "xl/workbook.xml", format);
     const pack = L.preserve.begin(wb, format);
     const relsFor = owner => {
       const r = pack.rels(owner);
@@ -1157,7 +1158,7 @@
     L.slicers.write(slicers);
     L.threads.write(wb, pack);
     for (const file of files) pack.put(file.name, file.data, overrides.get('/' + file.name) || defaults.get(file.name.split('.').pop()));
-    if (L.macros) L.macros.finish(wb, pack);
+    if (L.macros) await L.macros.finish(wb, pack, format);
     const result = pack.finish();
     /* A worksheet's part was put as a placeholder so its bytes never had to be assembled; hand
        the streaming rows to the archive in its place. The ZIP entry order is unchanged, so every

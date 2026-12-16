@@ -32,11 +32,12 @@ test('VBA packaging preserves short, cutoff, empty and multi-FAT streams plus fo
     cutoff: Buffer.alloc(4096, 0x71), long: Buffer.alloc(7 * 1024 * 1024, 0x53),
     'Form1/f': Buffer.from([8, 9]), 'Form1/i01/o': Buffer.from([4, 5, 6]) });
   const clsid = Buffer.from('0123456789abcdef0123456789abcdef', 'hex');
-  const input = source(streams, { Form1: { clsid } });
+  const input = source(streams, { Form1: { clsid, stateBits: 0x12345678 } });
   const bytes = pack(input);
   const output = B.cfb(bytes);
   assert.deepEqual(snapshot(output), snapshot(input));
   assert.deepEqual(Buffer.from(output.entries.find(e => e.path === 'Form1').clsid), clsid);
+  assert.equal(output.entries.find(e => e.path === 'Form1').stateBits, 0x12345678);
   assert.ok(new DataView(bytes.buffer).getUint32(72, true) > 0, 'DIFAT extension is exercised');
   assert.deepEqual(output.issues, []);
 });

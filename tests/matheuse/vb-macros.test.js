@@ -10,6 +10,9 @@ test('workbook macros and the browser-wide list stay separate', { timeout: 12000
   await boot();
   if (!L.t) L.t = (s, ...args) => s.replace(/\{(\d+)\}/g, (_, i) => (args[i] != null ? String(args[i]) : ''));
   require('../../public/common/xml.js');
+  require('../../public/common/opc.js');
+  require('../../public/common/macros.js');
+  L.ui = { msg: async () => 0 };
   require('../../public/matheuse/js/macros.js');
   const wb = new L.model.Workbook();
   wb.addSheet('Sheet1');

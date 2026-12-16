@@ -255,7 +255,7 @@
   A.save = async function () {
     const b = book();
     if (!b) return false;
-    if (b.untitled || b.type === 'xls') return L.dlg.saveAs();
+    if (b.untitled || b.type === 'xls' || L.nativeMacros.preferred(b.wb,b.type,'xlsx') !== b.type) return L.dlg.saveAs();
     return A.saveAs(b.type, b.name, undefined, { browser: true });
   };
   /** type: xlsx | xlsm | xltx | csv | txt | html | xmlss | pdf */
@@ -1571,11 +1571,11 @@
         if (o?.draft && b) L.opc.recoverLosses(b.wb, o.lossState);
         if (o && o.draft && b) { b.dirty = true; b.name = o.saved ? o.name : o.name.replace(/\.(xlsx|xlsm|xltx|xltm)$/i, ''); b.untitled = !o.saved; b.saved = !!o.saved; updateTitle(); A.status(L.t('Recovered the unsaved changes. Save the workbook to keep them.')); ui.refresh(); }
       },
-      snapshot: (b) => L.xlsxWrite.write(b.wb, { type: L.opc.formats[b.type] ? b.type : b.wb.ooxmlFormat || 'xlsx', password: b.password }),
+      snapshot: (b) => L.xlsxWrite.write(b.wb, { type: L.nativeMacros.preferred(b.wb,L.opc.formats[b.type] ? b.type : b.wb.ooxmlFormat || 'xlsx','xlsx'), password: b.password }),
       docInfo(b) {
         const type = L.opc.formats[b.type] ? b.type : b.wb.ooxmlFormat || 'xlsx';
         const name = /\.\w+$/.test(b.name) ? b.name : b.name + '.' + type;
-        return { name, draftName: name.replace(/\.(csv|txt|tsv|prn|xml|html?)$/i, '.' + type), lossState: L.opc.lossState(b.wb) };
+        return { name, draftName: L.nativeMacros.modules(b.wb).length ? name.replace(/\.[^.]+$/i, '.' + L.nativeMacros.preferred(b.wb,type,'xlsx')) : name.replace(/\.(csv|txt|tsv|prn|xml|html?)$/i, '.' + type), lossState: L.opc.lossState(b.wb) };
       },
       isDirty: (b) => !!(b && b.dirty),
       autoCommit: (b) => !!L.opc.formats[b.type],

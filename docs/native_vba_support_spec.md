@@ -1,6 +1,6 @@
 # Native VBA Support
 
-**Status:** Design specification; not implemented. The milestones below are proposed work, not claims of current interoperability.
+**Status (2026-12-16):** M1–M3 have a working, shared source-only implementation for a subset of real Office projects in all three apps. Microsoft Office acceptance is pending; none of these milestones is fully accepted yet. See the implementation record below.
 
 **Goal.** Open, inspect, edit, create, save and execute genuine Microsoft Visual Basic for Applications (VBA) projects in Ecrivaine, Matheuse and Oratrice. A macro written in Melina Office shall be stored in the standard Office VBA project and shall run in Microsoft Office when its language and object-model dependencies are supported. The corresponding Office-authored macro shall run in Melina Office without a source rewrite when those dependencies are implemented here. Complete the portable VB6 Forms integration, extending the current Run Form subset to the controls and form capabilities already supported by our VB6 project, and support live, editable, Office-compatible controls within documents, sheets and slides. Unsupported content shall remain intact.
 
@@ -43,7 +43,7 @@ A pure Rust parser could in principle be compiled to WebAssembly, but the inspec
 | `public/common/vb-ide.js`, `vb-complete.js`, `vb-forms.js` | Existing editor, completion and portable form rendering |
 | Existing app document/drawing models, Matheuse `js/objects.js`, shared OPC and legacy converters | Existing in-document object anchors, control/preview representation and preservation of native control parts and relationships; extend to live controls rather than replacing the preservation path |
 
-Currently the app-specific macro stores write separate name/source entries using the `https://acane.net/melinaoffice/macros` namespace. The VB hosts construct synthetic standard modules for those entries. Existing Office VBA projects are retained, not run. The current form project VM is separate from the macro VM and its simplified file importer does not provide the full VB6 project import or FRX capability.
+Before native support the app-specific macro stores wrote separate name/source entries using the private macro namespace. Those documents remain readable; explicit migration replaces the private part with a native project. The current form project VM remains separate from the macro VM and its simplified file importer does not provide the full VB6 project import or FRX capability.
 
 The new architecture is:
 
@@ -359,3 +359,68 @@ Primary sources for an independent implementation:
 - Office-authored test files, our existing VB6 submodule (inspected revision `bf59ee3`), and the app DOM specifications. Retain the existing Apache OpenOffice provenance of the OVBA code already in `public/common/legacy/`; do not replace the standards-based workflow with a port of another runtime.
 
 This specification does not introduce any external source code. Its proposed APIs, project representation, WASM decision and milestones describe design intent; no new codec, native macro writer, VBA profile, full VB6 Forms integration, MSForms or in-document control support, or Office acceptance is implied by this document.
+
+
+## Implementation record — 2026-12-16
+
+| Milestone | Implemented and tested | Outstanding |
+|---|---|---|
+| M1 — partial | Shared `legacy/vba-native.js`: CFB/dir/module source, code pages, hidden attributes, reference records, project protections, unchanged binary carry. Real Excel, PowerPoint and updated Word samples read, including Word NewMacros and ThisDocument. | More reference/encoding, protected, damaged, UserForm and host corpora; more genuine Word projects. |
+| M2 — partial | Source-only rewrite with cache invalidation, raw stream preservation, from-scratch project, macro-enabled OPC relations/content types, Word supplemental part, Excel document modules and CodeNames, explicit legacy migration (including cancellation and removal of the private part, verified for all three apps). Three app writers exercised in Node, including adding a standard module to an imported native project and deleting an individual standard Sub. | Microsoft Office opens/compiles/runs without repair; verify generated references and document-module metadata there, signed projects (edits refused), general module removal and class/form creation in existing projects (individual macro deletion now supported), structural host bindings (the Excel writer now refuses changed sheet bindings instead of emitting an inconsistent project), macro-free discard of edited projects, all variants. |
+| M3 — partial | Tools > Macro > Macros enumerates public zero-argument standard Subs, explicit per-run consent, real module names and shared VB6 VM, cross-module Sub and Function calls and project-level variables tested. Edit opens existing Run Script editor. Native use denies external file/network providers; no automatic execution on open, parse, save or sync. | Whole-project Visual Basic IDE/debugger integration, full VBA language and object-model conformance, robust enumeration/visibility, source & project editing beyond standard modules, real browser UI and Office execution. |
+| M4/M5 | No dialect milestones claimed. Initial generated document modules and CodeNames are persistence metadata, not runtime bindings. | VBA6/VBA7 profiles, ThisWorkbook/ThisDocument, Me, Application.Run, CodeName bindings and structural edits. |
+| M6–M8 | Explicit private-XML migration is an initial part of M6. Existing standalone scripts, forms and IDE continue using VB6. | All project/editor work and each of M7a, M7b, M7c, plus authorized events/calculation remain required. |
+
+The immutable OPC package owns the original binary. The app history models contain source records
+with module names and kinds; the original CFB is held in an adapter baseline. No performance-cache
+code is executed. New projects currently use code page 1252; unrepresentable edits are refused rather
+than replaced. Imported project source editing retains hidden attributes, and refuses protected/signed
+projects. The reader does not claim to resolve external references or support every reference/code page.
+Imported native and legacy private macros in the same package are not merged automatically.
+
+Run `node --test tests/vba/native.test.mjs` for the shared codec and three actual app reader/writer/VM
+integration harnesses. `VBA_EXPORT=1 node --test tests/vba/native.test.mjs` also generates twelve files
+under `tmp/native-vba-manual/` for desktop Office acceptance, including carried/edited/new and added-module projects for all three hosts. The reference fixtures are checked in under `tests/vba/fixtures/` and are never rewritten by the tests.
+All three were authored in Office, then anonymized: author and modification properties removed, local user paths in package XML and both VBA reference records and performance caches replaced with a neutral path, timestamps normalized. The original module source bytes, source offsets, reference structure and cache version were verified unchanged apart from the anonymized path. Word contains NewMacros.Hello.
+The Excel original macro displays `hello world`, PowerPoint displays `Hello world`; both edited
+projects display `hello world from MelinaOffice` when reopened in the Node VM. New projects display
+`MELINA_NATIVE_CREATED`. The Node harness observes MsgBox at the existing UI boundary, not a browser
+dialog; package checks and Node execution do not substitute for Microsoft Office acceptance.
+
+Verification: focused native/legacy/macros/crypto/i18n regression tests: 52 passed,
+1 skipped (unavailable pinned legacy corpus). All twelve exported
+packages pass `tools/ooxml/package.py check`. Word, Excel and PowerPoint original/carry VBA binaries
+have matching SHA-256; carry-to-edit differs only in the VBA bin for Excel, and VBA bin plus
+semantically identical content-type XML for PowerPoint and semantically identical VBA relationship XML for Word. The previous HEAD loader cannot extract
+the sample with the native API. The old large-sheet tests fail identically with HEAD public
+scripts; the full quick suite also has unavailable server/Chromium checks and an unrelated
+Windows XP license attribution failure. No browser or Office acceptance is claimed.
+
+### Existing-project Create update (2026-12-16)
+The Macros dialog enables Create for editable native projects. The shared codec appends
+a standard module, updating the dir module count and records, PROJECT declaration and
+PROJECTwm name map while retaining original source bytes, reference records and opaque
+streams. Word additionally inserts a macro descriptor in its supplemental XML without
+rewriting existing event or command metadata. Protected/signed/unreadable projects
+remain non-editable. Native tests exercise the dialog host Create callback, compile its
+stub, then save and reopen both Hello and the added Melina macro in each real sample.
+Microsoft Office acceptance and browser interaction remain pending.
+
+
+### Macro deletion (2026-12-16)
+The Macros dialog enables Delete for editable, unambiguously bounded standard Subs.
+Deletion removes the selected procedure (including its member attributes), preserves
+the other procedures, declarations and original line endings, and is a normal
+undoable document edit. An imported module is retained even when its last macro
+is deleted, which avoids disturbing native module identity, references and host
+bindings. A newly created module containing only its name attribute may be discarded.
+Protected, signed, read-only, malformed and conditionally declared or otherwise
+ambiguous source remains non-deletable from this dialog. Callers and external
+assignments are not automatically rewritten. Word removes the matching supplemental
+macro descriptor while retaining other descriptors and document events.
+
+The three Office fixtures exercise deletion, undo (original binary restored),
+redo, save/reopen, and preservation of other modules and same-module procedures.
+The focused suite has 54 passes and one unrelated corpus skip; the three exported
+`*-melina-delete` packages pass the OOXML structure checker. Microsoft Office desktop
+verification is pending. Module tree removal remains separate future work.

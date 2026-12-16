@@ -785,7 +785,9 @@
   /* ---------- main ---------- */
   async function write(pres, opts) {
     opts = opts || {};
-    const format = K.format(pres, opts.format, 'pptx'), pack = L.preserve.begin(pres, format), writer = pack.writer;
+    const format = K.format(pres, opts.format, 'pptx');
+    L.nativeMacros?.prepare(pres, 'ppt/presentation.xml', format);
+    const pack = L.preserve.begin(pres, format), writer = pack.writer;
     textLang = pres.lang || 'en-US';
     const freshName = (dir, base, ext) => pack.use(writer.name(dir, base, ext));
     const files = [];
@@ -1147,7 +1149,7 @@
     files.unshift({ name: '[Content_Types].xml', data: ct });
     const mime = format.mime;
     const types = new Map(overrides.map(([name, type]) => [name.slice(1), type]));
-    if (L.macros) L.macros.finish(pres, pack);
+    if (L.macros) await L.macros.finish(pres, pack, format);
     for (const file of files) pack.put(file.name, file.data, types.get(file.name) || defaults.get(file.name.split('.').pop()));
     const result = pack.finish();
     L.frames.reportConversions(writer);

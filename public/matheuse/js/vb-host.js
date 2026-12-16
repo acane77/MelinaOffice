@@ -2,7 +2,7 @@
    a workbook-macro VM that stays loaded so macros can call each other,
    a debug VM for the Visual Basic IDE (debugBegin / debugEnd),
    and a form VM started by loadProject (public/common/vb-forms.js).
-   vbaProject.bin is not run. createForm stays null until a form project is loaded.
+   Native document VBA uses the same source VM. createForm stays null until a form project is loaded.
    Build the engine first: node tools/vb6/build-engine.mjs */
 (function () {
   'use strict';
@@ -283,7 +283,7 @@
   }
 
   function procedure(machine, name) {
-    const key = String(name).toLowerCase();
+    const parts = String(name).toLowerCase().split('.'), key = parts.pop();
     let found = null;
     for (const instance of machine.instances.values()) {
       const mod = instance.module;
@@ -291,6 +291,7 @@
       const proc = mod.procedures.get(key);
       if (!proc || proc.kind !== 'sub' || proc.scope === 'private') continue;
       const modName = String(mod.name || '').toLowerCase();
+      if (parts.length && parts[0] !== modName) continue;
       if (modName === key) return { instance: instance, proc: proc };
       if (!found && modName !== 'matheusedom') found = { instance: instance, proc: proc };
     }
@@ -307,6 +308,10 @@
       if (called) used.add(called);
     }
     for (let i = 0; i < macros.length; i++) {
+      if (macros[i].moduleName) {
+        modules.push({id:'m'+(i+1),name:macros[i].moduleName,kind:'module',code:String(macros[i].source)});
+        continue;
+      }
       let name = 'VibeMacro' + (i + 1);
       while (used.has(name.toLowerCase())) name += 'X';
       used.add(name.toLowerCase());
@@ -456,7 +461,7 @@
     this.auto = null;
     let machine = null;
     try {
-      machine = new this.engine.VirtualMachine(projectOf('matheuse-vb-macros', macroModules(macros)), this.machineHost(this.registry()), { debuggerEnabled: false });
+      machine = new this.engine.VirtualMachine(projectOf('matheuse-vb-macros', macroModules(macros)), L.nativeMacros?.restrictHost(this.machineHost(this.registry()), macros, this.engine) || this.machineHost(this.registry()), { debuggerEnabled: false });
       await machine.initialize();
       await this.bindMatheuse(machine);
       machine.setState('running');
@@ -512,7 +517,7 @@
     let machine = null;
     this.script = true;
     try {
-      machine = new this.engine.VirtualMachine(projectOf('matheuse-vb-draft', macroModules(macros)), this.machineHost(this.registry()), { debuggerEnabled: false });
+      machine = new this.engine.VirtualMachine(projectOf('matheuse-vb-draft', macroModules(macros)), L.nativeMacros?.restrictHost(this.machineHost(this.registry()), macros, this.engine) || this.machineHost(this.registry()), { debuggerEnabled: false });
       this.script = machine;
       await machine.initialize();
       await this.bindMatheuse(machine);

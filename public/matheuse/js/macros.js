@@ -1,5 +1,5 @@
 /* Matheuse macros: VB6 source stored in the workbook, compiled together so they can call each other.
-   Office VBA (vbaProject.bin) is a different thing and stays unread.
+   Native VBA projects use the shared native codec; legacy macro XML remains readable.
    Current Document is this workbook. All templates and documents is this browser, not the file. */
 (function () {
   'use strict';
@@ -66,6 +66,7 @@
     return identifierEnd(s, 0) === s.length;
   }
   function find(d, name) {
+    if (L.nativeMacros.native(d)) return L.nativeMacros.find(d, name);
     const t = String(name || '').toLowerCase();
     return list(d).find((m) => m.name.toLowerCase() === t) || null;
   }
@@ -126,6 +127,7 @@
   function keptOf(d) { return d && d.extra && d.extra.vibeMacros; }
 
   function adopt(d) {
+    if (L.nativeMacros.native(d)) return L.nativeMacros.adopt(d);
     if (!d.macros) d.macros = [];
     const pkg = d.pkg;
     if (!pkg || !pkg.main) return;
@@ -171,7 +173,8 @@
   function inPackage(writer, part) {
     return !!(part && writer.pkg && writer.pkg.has && writer.pkg.has(part));
   }
-  function finish(d, pack) {
+  function finish(d, pack, format) {
+    if (L.nativeMacros.native(d)) return L.nativeMacros.finish(d, pack, "xl/workbook.xml", format);
     const writer = pack.writer;
     const macros = list(d);
     const kept = keptOf(d);
@@ -201,7 +204,7 @@
     writer.rels(owner).add(ITEM_REL, L.opc.relative(owner, item));
   }
 
-  function copies(macros) { return macros.map((m) => ({ name: m.name, source: m.source, created: m.created, author: m.author })); }
+  function copies(macros) { return macros.map((m) => ({ ...m })); }
   function change(label, fn) {
     const d = book();
     if (!d || !L.ops) return false;
@@ -244,7 +247,17 @@
     if (meta && meta.store === 'all') return allCommit(name, source, meta);
     const d = book();
     if (!d) return false;
+    if (L.nativeMacros.native(d) || !list(d).length) {
+      if (!L.nativeMacros.editable(d, name)) return false;
+      let record;
+      try { record = L.nativeMacros.record(d, name, source); } catch (e) { L.ui?.msg(e.message, {icon: 'error'}); return false; }
+      return change('Save Macro', next => {
+        const i = next.findIndex(m => m.moduleName === record.moduleName);
+        if (i >= 0) next[i] = record; else next.push(record);
+      });
+    }
     const existing = find(d, name);
+    if (!existing) return false;
     const created = (meta && meta.created) || (existing && existing.created) || today();
     const who = (meta && meta.author) || (existing && existing.author) || author();
     return change(N('Save Macro'), (next) => {
@@ -254,16 +267,25 @@
     });
   }
   function remove(name) {
+    if (L.nativeMacros.native(book())) return L.nativeMacros.remove(book(), name, change);
     return change(N('Delete Macro'), (next) => {
       const i = next.findIndex((m) => m.name.toLowerCase() === String(name).toLowerCase());
       if (i >= 0) next.splice(i, 1);
     });
   }
 
-  async function sync() {
+  async function sync(authorized = false) {
     const d = book();
     const macros = list(d);
     const sig = d ? signature(d) : '';
+    if (L.nativeMacros.native(d) && !authorized) {
+      const host = L.vb && L.vb.current && L.vb.current();
+      if (d !== loadedBook || sig !== loadedSig) {
+        ++ticket; if (host) host.unloadMacros();
+        loadedBook = null; loadedSig = ''; loadError = null;
+      }
+      return;
+    }
     if (d === loadedBook && sig === loadedSig) return;
     const n = ++ticket;
     if (!macros.length) {
@@ -281,7 +303,7 @@
     try {
       const host = await L.vb.session();
       if (n !== ticket) return;
-      await host.loadMacros(macros);
+      await host.loadMacros(L.nativeMacros.native(d) ? L.nativeMacros.runtime(d) : macros);
       if (n !== ticket) return;
       loadedBook = d; loadedSig = sig; loadError = null;
     } catch (e) {
@@ -297,12 +319,16 @@
       if (!L.vb || !L.vb.runDraft) throw new Error(L.t('The VB runtime is not running'));
       return L.vb.runDraft(allList(), name);
     }
-    await sync();
+    const d = book();
+    if (L.nativeMacros.native(d) && !await L.nativeMacros.authorize(d, book)) return;
+    await sync(true);
+    if (book() !== d) return;
     if (loadError) throw loadError;
     if (!L.vb || !L.vb.runSaved) throw new Error(L.t('The VB runtime is not running'));
     return L.vb.runSaved(name);
   }
   function draftModules(name, source, store) {
+    if (store !== 'all' && L.nativeMacros.native(book())) return L.nativeMacros.runtime(book(), name, source);
     const pool = store === 'all' ? allList() : list(book());
     const others = pool.filter((m) => m.name.toLowerCase() !== String(name).toLowerCase());
     others.push({ name: name, source: source });
@@ -310,6 +336,8 @@
   }
   async function runDraft(name, source, store) {
     if (!L.vb || !L.vb.runDraft) throw new Error(L.t('The VB runtime is not running'));
+    const d = book();
+    if (store !== 'all' && L.nativeMacros.native(d) && !await L.nativeMacros.authorize(d, book)) return;
     return L.vb.runDraft(draftModules(name, source, store), name);
   }
   function openEditor(macro) {
@@ -328,9 +356,7 @@
         title: 'Notice on Macros in Matheuse',
         width: 480,
         body: L.h('div', {},
-          L.h('p', { text: 'Macros created by Microsoft Excel are not executed in Matheuse. A VBA project in a .xlsm file is kept in the package and is not run.' }),
-          L.h('p', { text: 'Additionally, macros created in Matheuse cannot be loaded or executed by Microsoft Excel, nor can macros created in Excel be loaded or executed by Matheuse.' }),
-          L.h('p', { text: 'The purpose of introducing Visual Basic-based macros in Matheuse is to automate workbook editing using existing VB6 code and to provide MCP (Model Context Protocol) capabilities for AI agents, rather than to achieve compatibility with Microsoft Excel\'s .xlsm format or VBA projects.' }),
+          L.h('p', { text: L.t('Native VBA projects are disabled until you explicitly choose to run a macro. Only supported VBA language and document features can run.') }),
           check),
         buttons: [{ label: 'OK', primary: true }],
       }).done;
@@ -359,7 +385,13 @@
   };
   L.macroHost = {
     enabled: true,
-    names: (location) => (location === 'all' ? allList() : list(book())).map((m) => m.name),
+    canMigrate: location => location === 'document' && L.nativeMacros.canMigrate(book()),
+    migrate: () => L.nativeMacros.migrate(book(), book, change),
+    status: location => location === 'all' ? '' : L.nativeMacros.status(book()),
+    can: (action, name, location) => location === 'all' || (!L.nativeMacros.native(book()) && action !== 'create') ||
+      (action === 'create' ? L.nativeMacros.editable(book(), name) : action === 'edit' ? L.nativeMacros.editable(book(), name) :
+        action === 'del' ? !!L.nativeMacros.deletion(book(), name) : true),
+    names: (location) => (location === 'all' ? allList().map(m => m.name) : L.nativeMacros.native(book()) ? L.nativeMacros.names(book()) : list(book()).map(m => m.name)),
     describe: describe,
     run: run,
     edit: (name, location) => {

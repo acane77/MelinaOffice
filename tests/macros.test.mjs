@@ -127,17 +127,18 @@ test('saving and deleting a macro can be undone', () => {
   D.doc = D.newDoc();
   D.resetHistory();
   assert.equal(L.macros.commit('Hello', 'Public Sub Hello()\nEnd Sub\n', { created: '2026-10-21', author: 'Miyuki' }), true);
-  assert.equal(D.doc.macros[0].name, 'Hello');
+  assert.deepEqual(L.macroHost.names('document'), ['Hello']);
   assert.equal(D.undoLabel(), 'Save Macro');
   D.undo();
   assert.deepEqual(D.doc.macros, []);
   D.redo();
-  assert.equal(D.doc.macros[0].source, 'Public Sub Hello()\nEnd Sub\n');
+  assert.match(D.doc.macros[0].source, /Public Sub Hello\(\)/);
+  assert.equal(D.doc.macros[0].moduleName, 'Module1');
   L.macros.remove('hello');
   assert.equal(D.doc.macros.length, 0);
   assert.equal(D.undoLabel(), 'Delete Macro');
   D.undo();
-  assert.equal(D.doc.macros[0].name, 'Hello');
+  assert.deepEqual(L.macroHost.names('document'), ['Hello']);
 });
 
 test('all templates and documents is stored apart from the current document', () => {

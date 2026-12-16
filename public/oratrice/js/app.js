@@ -472,7 +472,7 @@
     }
   };
   A.save = async function () {
-    if (!A.saved) return A.saveAs();
+    if (!A.saved || L.nativeMacros.preferred(L.pres,A.fileType,'pptx') !== A.fileType) return A.saveAs();
     return A.exportAs(A.fileType || 'pptx', A.fileName, undefined, { browser: true });
   };
   A.saveAs = function (download = false) {
@@ -2614,8 +2614,8 @@ addEventListener('resize',fit);fit();show(0);<\/script></body></html>`], { type:
         /* an unsaved version: the changes are not saved yet, and a never-saved presentation still needs Save As */
         if (o && o.draft) { L.hist.dirty = true; A.saved = !!o.saved; A.fileName = o.name.replace(/\.(pptx|ppsx|potx|pptm|ppsm|potm)$/i, ''); A.updateTitle(); A.status('Recovered the unsaved changes. Save the presentation to keep them.'); ui.refresh(); }
       },
-      snapshot: (p) => L.pptx.write(p, { format: L.opc.formats[A.fileType] ? A.fileType : p.ooxmlFormat || 'pptx' }),
-      docInfo: () => ({ name: A.fileName + '.' + (A.fileType || L.pres.ooxmlFormat || 'pptx'), lossState: L.opc.lossState(L.pres) }),
+      snapshot: (p) => L.pptx.write(p, { format: L.nativeMacros.preferred(p,L.opc.formats[A.fileType] ? A.fileType : p.ooxmlFormat || 'pptx','pptx') }),
+      docInfo: () => ({ name: A.fileName + '.' + (A.fileType || L.pres.ooxmlFormat || 'pptx'), draftName: A.fileName + '.' + L.nativeMacros.preferred(L.pres,A.fileType || 'pptx','pptx'), lossState: L.opc.lossState(L.pres) }),
       isDirty: (p) => p === L.pres && !!L.hist.dirty,
       autoCommit: () => !!L.opc.formats[A.fileType],
       didAutoSave(p, name) { L.hist.dirty = false; A.status(L.t('Saved {0}', name)); },

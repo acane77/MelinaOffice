@@ -1062,7 +1062,7 @@
     return d;
   };
   A.save = async function () {
-    if (!A.saved) return A.saveAs();
+    if (!A.saved || L.nativeMacros.preferred(doc(),A.fileType,'docx') !== A.fileType) return A.saveAs();
     return A.exportAs(A.fileType || 'docx', A.fileName, undefined, { browser: true });
   };
   A.saveAs = function (download = false) {
@@ -1782,10 +1782,10 @@
       /* a Markdown document's unsaved version is Markdown too, so recovering it loses nothing */
       async snapshot(d) {
         const t = winOf(d).fileType;
-        if (VO.web && t === 'md' && L.mdio?.newPictures(d)) return L.mdio.writeZip(d, winOf(d).fileName);
-        if (t === 'md' && L.mdio) return new Blob([L.mdio.write(d).text], { type: 'text/markdown' });
-        if (t === 'mdzip' && L.mdio) return L.mdio.writeZip(d, winOf(d).fileName);
-        const format = L.opc.formats[t] ? t : d.ooxmlFormat || 'docx';
+        if (!L.nativeMacros.modules(d).length && VO.web && t === 'md' && L.mdio?.newPictures(d)) return L.mdio.writeZip(d, winOf(d).fileName);
+        if (!L.nativeMacros.modules(d).length && t === 'md' && L.mdio) return new Blob([L.mdio.write(d).text], { type: 'text/markdown' });
+        if (!L.nativeMacros.modules(d).length && t === 'mdzip' && L.mdio) return L.mdio.writeZip(d, winOf(d).fileName);
+        const format = L.nativeMacros.preferred(d,L.opc.formats[t] ? t : d.ooxmlFormat || 'docx','docx');
         const blob = await L.docx.write(d, { stats: A.docStats(), format });
         return d.openPassword && L.officeCrypto ? new Blob([await L.officeCrypto.encrypt(new Uint8Array(await blob.arrayBuffer()), d.openPassword)], { type: blob.type }) : blob;
       },
@@ -1793,7 +1793,8 @@
         const w = winOf(d);
         const ext = { md: '.md', mdzip: '.zip' }[w.fileType] || '.' + (L.opc.formats[w.fileType] ? w.fileType : d.ooxmlFormat || 'docx');
         const base = w.fileName || 'Document';
-        const draftName = VO.web && w.fileType === 'md' && L.mdio?.newPictures(d) ? base + '.zip' : undefined;
+        const nativeType = L.nativeMacros.preferred(d,w.fileType,'docx');
+        const draftName = nativeType !== w.fileType ? base + '.' + nativeType : VO.web && w.fileType === 'md' && L.mdio?.newPictures(d) ? base + '.zip' : undefined;
         return { name: base + ext, draftName, lossState: L.opc.lossState(d) };
       },
       isDirty: (d) => !!(d && d.dirty),

@@ -1169,6 +1169,7 @@
   W.write = async function (doc, opts) {
     opts = opts || {};
     const K = L.opc, format = K.format(doc, opts.format || (opts.template ? 'dotx' : null), 'docx');
+    L.nativeMacros?.prepare(doc, "word/document.xml", format);
     const pack = L.preserve.begin(doc, format);
     const files = [];
     const add = (name, data) => files.push({ name, data });
@@ -1449,7 +1450,7 @@
     const types = new Map(overrides);
     for (const file of files) pack.put(file.name, file.data, types.get(file.name) || defaults.get(file.name.split('.').pop()));
     L.preserve.writeBindings(doc, pack.writer);
-    if (L.macros) L.macros.finish(doc, pack);
+    if (L.macros) await L.macros.finish(doc, pack, format);
     L.bibliography?.write(doc, pack);
     const result = pack.finish();
     const blob = await L.zip.write(result.files, format.mime); blob.dropped = result.dropped;

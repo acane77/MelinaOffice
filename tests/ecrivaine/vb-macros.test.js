@@ -7,6 +7,7 @@ require('../../public/ecrivaine/js/ops.js');
 require('../../public/ecrivaine/js/dom.js');
 require('../../public/ecrivaine/js/dom-ir.js');
 if (!L.t) L.t = (s, ...args) => s.replace(/\{(\d+)\}/g, (m, i) => (args[i] != null ? String(args[i]) : m));
+require('../../public/common/macros.js');
 require('../../public/ecrivaine/js/macros.js');
 const { D } = L;
 

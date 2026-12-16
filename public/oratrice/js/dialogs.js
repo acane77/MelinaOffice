@@ -1032,7 +1032,7 @@
     const base = (L.app.fileName || 'Presentation1').replace(/\.[^.]+$/, '');
     const name = h('input', { type: 'text', id: 'sa-name', value: base, style: 'width:300px' });
     const types = [['pptx', L.N('PowerPoint Presentation (*.pptx)')], ['pptm', L.N('Macro-Enabled Presentation (*.pptm)')], ['ppsx', L.N('PowerPoint Show (*.ppsx)')], ['ppsm', L.N('Macro-Enabled Show (*.ppsm)')], ['potx', L.N('Design Template (*.potx)')], ['potm', L.N('Macro-Enabled Template (*.potm)')], ['pdf', L.N('PDF, one slide per page (*.pdf)')], ['html', L.N('Single File Web Page (*.html)')], ['png', L.N('PNG Graphics Format, current slide (*.png)')], ['txt', L.N('Outline (*.txt)')]];
-    const cur = types.some(([k]) => k === L.app.fileType) ? L.app.fileType : 'pptx';
+    const cur = L.nativeMacros.preferred(L.pres, types.some(([k]) => k === L.app.fileType) ? L.app.fileType : 'pptx', 'pptx');
     const type = ui.select(types, cur);
     const loc = ui.saveLocation();
     const note = loc ? null : h('div', { class: 'tp-note', text: VO.saveDestinationNote(download) });
@@ -1220,9 +1220,7 @@
         title: 'Notice on Macros in Oratrice',
         width: 480,
         body: h('div', {},
-          h('p', { text: 'Macros created by Microsoft PowerPoint are not executed in Oratrice. A VBA project in a .pptm file is kept in the package and is not run.' }),
-          h('p', { text: 'Additionally, macros created in Oratrice cannot be loaded or executed by Microsoft PowerPoint, nor can macros created in PowerPoint be loaded or executed by Oratrice.' }),
-          h('p', { text: 'The purpose of introducing Visual Basic-based macros in Oratrice is to automate presentation editing using existing VB6 code and to provide MCP (Model Context Protocol) capabilities for AI agents, rather than to achieve compatibility with Microsoft PowerPoint\'s .pptm format or VBA projects.' }),
+          h('p', { text: L.t('Native VBA projects are disabled until you explicitly choose to run a macro. Only supported VBA language and document features can run.') }),
           check),
         buttons: [{ label: 'OK', primary: true }],
       }).done;
