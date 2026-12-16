@@ -422,6 +422,7 @@
           for (const s of sheets) { if (copy) { const c = O.copySheet(w, s, at); at = w.sheets.indexOf(c) + 1; w.active = w.sheets.indexOf(c); } else { O.moveSheet(w, s, at); at = w.sheets.indexOf(s) + 1; } }
         } else {
           /* another open workbook: copy the cells, styles and settings across */
+          O.checkVbaSheetEdit(w);O.checkVbaSheetEdit(tw);
           for (const s of sheets) {
             const ns = O.addSheet(tw, tw.sheetByName(s.name) ? tw.nextSheetName(s.name) : s.name, before);
             const remap = new Map();

@@ -207,13 +207,13 @@
       const records=[], nameMap=[], declarations=[];
       for(const m of additions) {
         const name=m.name, key=name.toUpperCase(), path='VBA/'+name;
-        if(!/^[A-Za-z][A-Za-z0-9_]{0,30}$/.test(name) || m.kind!=='standard' || names.has(key) || paths.has(path.toUpperCase())) bad('Invalid or duplicate new module name');
+        if(!/^[A-Za-z][A-Za-z0-9_]{0,30}$/.test(name) || !['standard','class'].includes(m.kind) || names.has(key) || paths.has(path.toUpperCase())) bad('Invalid or duplicate new module name');
         if(!m.source.startsWith('Attribute VB_Name = "'+name+'"\r\n')) bad('New module is missing its identity');
         names.add(key);paths.add(path.toUpperCase());
-        records.push(moduleRecords(name,project.codepage));
+        records.push(moduleRecords(name,project.codepage,m.kind==='class'));
         const n=V.encode(name,project.codepage);
         nameMap.push(n,Uint8Array.of(0),wide(name),u16(0));
-        declarations.push('Module='+name);
+        declarations.push((m.kind==='class'?'Class=':'Module=')+name);
         const data=V.compress(V.encode(m.source,project.codepage));
         replacements.set(path.toUpperCase(),data);
         newEntries.push({path,name,type:2,size:data.length});
@@ -253,11 +253,11 @@
     for(const m of modules) {
       if(!/^[A-Za-z][A-Za-z0-9_]{0,30}$/.test(m.name)||names.has(m.name.toLowerCase())) bad('Invalid module name');
       names.add(m.name.toLowerCase());
-      const n=enc(m.name), w=wide(m.name), doc=m.kind==='document';
-      if(m.kind && !doc && m.kind!=='standard') bad('Unsupported new module kind');
-      lines.push(doc?'Document='+m.name+'/&H00000000':'Module='+m.name);
+      const n=enc(m.name), w=wide(m.name), doc=m.kind==='document', cls=m.kind==='class';
+      if(m.kind && !doc && !cls && m.kind!=='standard') bad('Unsupported new module kind');
+      lines.push(doc?'Document='+m.name+'/&H00000000':(cls?'Class=':'Module=')+m.name);
       wm.push(n,Uint8Array.of(0),w,u16(0));
-      records.push(moduleRecords(m.name,cp,doc));
+      records.push(moduleRecords(m.name,cp,doc||cls));
       const source='Attribute VB_Name = "'+m.name+'"\r\n'+String(m.source||'').replace(/\r\n|\r|\n/g,'\r\n');
       streams.set('VBA/'+m.name,V.compress(enc(source)));
     }

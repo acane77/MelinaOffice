@@ -261,15 +261,14 @@
     const d = doc();
     const macros = list(d);
     const sig = d ? signature(d) : '';
-    if (L.nativeMacros.native(d) && !authorized) {
-      const host = L.vb && L.vb.current && L.vb.current();
-      if (d !== loadedDoc || sig !== loadedSig) {
-        ++ticket; if (host) host.unloadMacros();
-        loadedDoc = null; loadedSig = ''; loadError = null;
-      }
-      return;
+    L.nativeMacros.invalidateProject(d);
+    if (L.nativeMacros.native(d)) {
+      ++ticket; loadedDoc = null; loadedSig = ''; loadError = null;
+      return; // native projects initialize only on explicit authorized Run
     }
-    if (d === loadedDoc && sig === loadedSig) return;
+    const activeHost=L.vb?.current?.();
+    if(!L.nativeMacros.parkProject(activeHost))return;
+    if (d === loadedDoc && sig === loadedSig && (!macros.length || activeHost?.macroMachine)) return;
     const n = ++ticket;
     if (!macros.length) {
       const host = L.vb && L.vb.current && L.vb.current();
@@ -303,7 +302,7 @@
       return L.vb.runDraft(allList(), name);
     }
     const d = doc();
-    if (L.nativeMacros.native(d) && !await L.nativeMacros.authorize(d, doc)) return;
+    if (L.nativeMacros.native(d)) return L.nativeMacros.runProject(d,doc,name);
     await sync(true);
     if (doc() !== d) return;
     if (loadError) throw loadError;
@@ -311,7 +310,7 @@
     return L.vb.runSaved(name);
   }
   function draftModules(name, source, store) {
-    if (store !== 'all' && L.nativeMacros.native(doc())) return L.nativeMacros.runtime(doc(), name, source);
+    if (store !== 'all' && L.nativeMacros.nativeDraft(doc())) return L.nativeMacros.runtime(doc(), name, source);
     const pool = store === 'all' ? allList() : list(doc());
     const others = pool.filter((m) => m.name.toLowerCase() !== String(name).toLowerCase());
     others.push({ name: name, source: source });
@@ -320,7 +319,7 @@
   async function runDraft(name, source, store) {
     if (!L.vb || !L.vb.runDraft) throw new Error(L.t('The VB runtime is not running'));
     const d = doc();
-    if (store !== 'all' && L.nativeMacros.native(d) && !await L.nativeMacros.authorize(d, doc)) return;
+    if (store !== 'all' && L.nativeMacros.nativeDraft(d) && !await L.nativeMacros.authorize(d, doc)) return;
     return L.vb.runDraft(draftModules(name, source, store), name);
   }
   function openEditor(macro) {
@@ -328,6 +327,10 @@
   }
 
   L.macros = {
+    projectDocument: doc,
+    projectDocumentTitle: () => L.app?.fileName || '',
+    applyProject: (d,token,records) => L.nativeMacros.applyProject(d,token,records,doc,change),
+
     adopt: adopt,
     ownsRel: ownsRel,
     finish: finish,

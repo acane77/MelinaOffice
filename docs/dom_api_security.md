@@ -24,6 +24,17 @@ The minute allowed for one agent script does not run while an approval window or
 
 Shell is AlwaysDeny. The function exists, `HasHostAbility("Shell")` is true on this host, and the call returns `E-DENIED` without starting a process. Declare stays unsupported. It is not an AlwaysDeny stub, and there is no Win32.
 
+## Native document VBA
+
+Native Office projects have a more restrictive policy than standalone VB6 or
+legacy private macros. Explicit Run authorizes document execution, not access
+to the host machine. Saved-project runs, draft runs and debugger runs all
+deny external capabilities at the VM providers and the Automation dispatch
+boundary, including members tagged with a host ability, approval/deny tiers,
+file/dialog collections, HasHostAbility, Close and Quit. Close and Quit may
+otherwise indirectly save a file. The denial is VBA error 70. In-memory
+document operations and the standalone VB6 host policy are unchanged.
+
 ## Members
 
 | Ability | Members | Tier | What the call does |

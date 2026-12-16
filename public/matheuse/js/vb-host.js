@@ -164,6 +164,11 @@
       const desc = L.domIr.member(type, names[i]);
       if (desc) members.push(memberMeta(names[i], desc));
     }
+    if (type === 'Application' && L.nativeMacros) {
+      const i = members.findIndex(m => m.name.toLowerCase() === 'run');
+      if (i >= 0) members.splice(i,1);
+      members.push(L.nativeMacros.runMember());
+    }
     if (members.length > 1024) throw new Error(type + ' exceeds the Automation member limit');
     const meta = { members: members };
     if ((spec && spec.gap) || type === 'WorksheetFunction') meta.acceptAnyMember = true;
@@ -243,13 +248,19 @@
     if (value && value.__missing === true) return L.domIr.Missing;
     if (isVbArray(value)) return this.fromArray(value);
     if (value && typeof value === 'object') {
-      const handle = this.byObject.get(value);
+      const handle = this.byObject.get(value?.__vbInstance && value.module.kind==='document' ? value.hostObject : value);
       if (handle != null) return { handle: handle };
     }
     return value;
   };
 
   MatheuseVbHost.prototype.dispatch = async function (handle, name, mode, values) {
+    if (handle === this.ir.root.handle && String(name).toLowerCase() === 'thisworkbook' && mode === 2 && !values.length) {
+      const owner = this.script?.instances.get('matheusedom')?.fields.get('melinaprojectbinding1');
+      if (owner) return {value:owner.get()};
+    }
+    if (handle === this.ir.root.handle && String(name).toLowerCase() === 'run' && (mode === 1 || mode === 2) && this.script?.program.settings?.nativeModuleNames)
+      return L.nativeMacros.applicationRun(this,values);
     const args = [];
     for (let i = 0; i < values.length; i++) args.push(this.toIr(values[i]));
     let req;
@@ -262,6 +273,7 @@
     } else {
       req = { op: 'get', handle: handle, member: name };
     }
+    L.nativeMacros?.guardDom(this,req);
     const result = await Promise.resolve(this.ir.exec(req));
     if (!result || !result.ok) {
       const err = new this.engine.VBError((result && result.message) || 'IR call failed', 438);
@@ -274,8 +286,8 @@
     return { value: result.kind === 'empty' ? undefined : result.value };
   };
 
-  function projectOf(id, modules) {
-    return { schema: 1, id: id, name: 'Matheuse', startup: '', modules: modules, settings: {}, references: [], assets: {} };
+  function projectOf(id, modules, settings = {}) {
+    return { schema: 1, id: id, name: 'Matheuse', startup: '', modules: modules, settings: settings, references: [], assets: {} };
   }
 
   function domModule() {
@@ -283,6 +295,7 @@
   }
 
   function procedure(machine, name) {
+    if (machine.program.settings?.nativeModuleNames) return L.nativeMacros.resolveProcedure(machine,name,true);
     const parts = String(name).toLowerCase().split('.'), key = parts.pop();
     let found = null;
     for (const instance of machine.instances.values()) {
@@ -301,7 +314,7 @@
   /* The engine treats a standard module's name as an object, and that object hides a procedure of the
      same name. The module is therefore not named after the macro, so another macro can call the public Sub. */
   function macroModules(macros) {
-    const modules = [domModule()];
+    const modules = [L.nativeMacros?.bindingModule(domModule(),macros) || domModule()];
     const used = new Set(['matheusedom']);
     for (const macro of macros) {
       const called = String((macro && macro.name) || '').toLowerCase();
@@ -309,7 +322,7 @@
     }
     for (let i = 0; i < macros.length; i++) {
       if (macros[i].moduleName) {
-        modules.push({id:'m'+(i+1),name:macros[i].moduleName,kind:'module',code:String(macros[i].source)});
+        modules.push({id:'m'+(i+1),name:macros[i].moduleName,kind:['class','document'].includes(macros[i].kind)?macros[i].kind:'module',code:String(macros[i].source)});
         continue;
       }
       let name = 'VibeMacro' + (i + 1);
@@ -439,11 +452,13 @@
   MatheuseVbHost.prototype.unloadMacros = function () {
     const machine = this.macroMachine;
     this.macroMachine = null;
+    const maps = this.macroMaps;
     this.macroMaps = null;
     if (this.script === machine) this.script = null;
     if (machine && machine.stop && machine.state !== 'stopped') {
       try { machine.stop(); } catch (e) { /* already stopped */ }
     }
+    maps?.ir?.release();
   };
 
   MatheuseVbHost.prototype.loadMacros = async function (macros) {
@@ -455,22 +470,28 @@
     }
     if (!this.vm || this.vm.state === 'stopped' || !this.ir || !this.engine) throw new Error('The VB runtime is not running');
     this.unloadMacros();
-    const saved = { byHandle: this.byHandle, byObject: this.byObject, auto: this.auto };
+    const saved = { ir: this.ir, byHandle: this.byHandle, byObject: this.byObject, auto: this.auto };
+    this.ir = L.domIr.open();
     this.byHandle = new Map();
     this.byObject = new WeakMap();
     this.auto = null;
     let machine = null;
     try {
-      machine = new this.engine.VirtualMachine(projectOf('matheuse-vb-macros', macroModules(macros)), L.nativeMacros?.restrictHost(this.machineHost(this.registry()), macros, this.engine) || this.machineHost(this.registry()), { debuggerEnabled: false });
+      machine = new this.engine.VirtualMachine(projectOf('matheuse-vb-macros', macroModules(macros), L.nativeMacros?.projectSettings(macros) || {}), L.nativeMacros?.restrictHost(this.machineHost(this.registry()), macros, this.engine) || this.machineHost(this.registry()), { debuggerEnabled: false });
+      this.script = machine;
       await machine.initialize();
       await this.bindMatheuse(machine);
+      L.nativeMacros?.bindProject(this,machine,machine.instances.get('matheusedom'),macros);
       machine.setState('running');
       this.macroMachine = machine;
-      this.macroMaps = { byHandle: this.byHandle, byObject: this.byObject, auto: this.auto };
+      this.macroMaps = { ir: this.ir, byHandle: this.byHandle, byObject: this.byObject, auto: this.auto };
     } catch (e) {
+      this.ir.release();
       if (machine && machine.stop) { try { machine.stop(); } catch (err) { /* already stopped */ } }
       throw e;
     } finally {
+      this.script = null;
+      this.ir = saved.ir;
       this.byHandle = saved.byHandle;
       this.byObject = saved.byObject;
       this.auto = saved.auto;
@@ -481,8 +502,9 @@
     await formBusy(this);
     if (this.script) throw new Error('A VB script is running');
     if (this.vm && this.vm.debugEvaluation) throw new Error('A VB statement is running');
-    if (!this.macroMachine || !this.macroMaps) throw new Error('The document macros are not loaded');
-    const saved = { byHandle: this.byHandle, byObject: this.byObject, auto: this.auto };
+    if (!this.macroMachine || !this.macroMaps || (L.nativeMacros && !L.nativeMacros.canRunSaved(this))) throw new Error('The document macros are not loaded');
+    const saved = { ir: this.ir, byHandle: this.byHandle, byObject: this.byObject, auto: this.auto };
+    this.ir = this.macroMaps.ir || this.ir;
     this.byHandle = this.macroMaps.byHandle;
     this.byObject = this.macroMaps.byObject;
     this.auto = this.macroMaps.auto;
@@ -496,8 +518,9 @@
       }
       await this.macroMachine.callProcedure(found.instance, found.proc, []);
     } finally {
-      this.macroMaps = { byHandle: this.byHandle, byObject: this.byObject, auto: this.auto };
+      this.macroMaps = { ir: this.ir, byHandle: this.byHandle, byObject: this.byObject, auto: this.auto };
       this.script = null;
+      this.ir = saved.ir;
       this.byHandle = saved.byHandle;
       this.byObject = saved.byObject;
       this.auto = saved.auto;
@@ -510,17 +533,19 @@
     if (this.script) throw new Error('A VB script is running');
     if (this.vm && this.vm.debugEvaluation) throw new Error('A VB statement is running');
     if (!this.vm || this.vm.state === 'stopped' || !this.ir || !this.engine) throw new Error('The VB runtime is not running');
-    const saved = { byHandle: this.byHandle, byObject: this.byObject, auto: this.auto };
+    const saved = { ir: this.ir, byHandle: this.byHandle, byObject: this.byObject, auto: this.auto };
+    this.ir = L.domIr.open();
     this.byHandle = new Map();
     this.byObject = new WeakMap();
     this.auto = null;
     let machine = null;
     this.script = true;
     try {
-      machine = new this.engine.VirtualMachine(projectOf('matheuse-vb-draft', macroModules(macros)), L.nativeMacros?.restrictHost(this.machineHost(this.registry()), macros, this.engine) || this.machineHost(this.registry()), { debuggerEnabled: false });
+      machine = new this.engine.VirtualMachine(projectOf('matheuse-vb-draft', macroModules(macros), L.nativeMacros?.projectSettings(macros) || {}), L.nativeMacros?.restrictHost(this.machineHost(this.registry()), macros, this.engine) || this.machineHost(this.registry()), { debuggerEnabled: false });
       this.script = machine;
       await machine.initialize();
       await this.bindMatheuse(machine);
+      L.nativeMacros?.bindProject(this,machine,machine.instances.get('matheusedom'),macros);
       machine.setState('running');
       const found = procedure(machine, entry);
       if (!found) {
@@ -530,6 +555,8 @@
       await machine.callProcedure(found.instance, found.proc, []);
     } finally {
       try { if (machine && machine.state !== 'stopped') machine.stop(); } catch (e) { /* already stopped */ }
+      this.ir?.release();
+      this.ir = saved.ir;
       this.script = null;
       this.byHandle = saved.byHandle;
       this.byObject = saved.byObject;
@@ -561,18 +588,18 @@
 
   MatheuseVbHost.prototype.compileDraft = function (macros) {
     if (!this.engine) throw new Error('The VB runtime is not running');
-    return compileResult(this.engine, projectOf('matheuse-vb-draft', macroModules(macros)));
+    return compileResult(this.engine, projectOf('matheuse-vb-draft', macroModules(macros), L.nativeMacros?.projectSettings(macros) || {}));
   };
 
   /* Debug VM for the Visual Basic IDE. The Immediate VM stays. Maps stay swapped until debugEnd. */
-  MatheuseVbHost.prototype.debugBegin = async function (source) {
+  MatheuseVbHost.prototype.debugBegin = async function (source, nativeRecords = null) {
     await formBusy(this);
     if (this.script) throw new Error('A VB script is running');
     if (this.vm && this.vm.debugEvaluation) throw new Error('A VB statement is running');
     if (!this.vm || this.vm.state === 'stopped' || !this.ir || !this.engine) {
       throw new Error('The VB runtime is not running');
     }
-    const project = projectOf('matheuse-vb-ide', [
+    const project = nativeRecords ? projectOf('matheuse-vb-native-debug', macroModules(nativeRecords), L.nativeMacros.projectSettings(nativeRecords)) : projectOf('matheuse-vb-ide', [
       domModule(),
       { id: 'module1', name: 'Module1', kind: 'module', code: String(source) },
     ]);
@@ -585,7 +612,8 @@
       err.number = 1002;
       throw err;
     }
-    const saved = { byHandle: this.byHandle, byObject: this.byObject, auto: this.auto };
+    const saved = { ir: this.ir, byHandle: this.byHandle, byObject: this.byObject, auto: this.auto };
+    this.ir = L.domIr.open();
     this.byHandle = new Map();
     this.byObject = new WeakMap();
     this.auto = null;
@@ -594,7 +622,7 @@
       const vmHost = this.machineHost(this.registry());
       vmHost.print = function () {};
       vmHost.error = function () {};
-      machine = new this.engine.VirtualMachine(program, vmHost, {
+      machine = new this.engine.VirtualMachine(program, nativeRecords ? L.nativeMacros.restrictHost(vmHost,nativeRecords,this.engine) : vmHost, {
         debuggerEnabled: true,
         debugStatements: true,
         errorTrapping: 'unhandled',
@@ -604,6 +632,7 @@
       machine.initialize = async function () {
         await initialize();
         await host.bindMatheuse(machine);
+        if (nativeRecords) L.nativeMacros.bindProject(host,machine,machine.instances.get('matheusedom'),nativeRecords);
       };
       this.script = machine;
       this.debugSaved = saved;
@@ -612,6 +641,8 @@
       if (machine && machine.stop && machine.state !== 'stopped') {
         try { machine.stop(); } catch (e) { /* already stopped */ }
       }
+      this.ir?.release();
+      this.ir = saved.ir;
       this.script = null;
       this.debugSaved = null;
       this.byHandle = saved.byHandle;
@@ -630,6 +661,8 @@
     if (machine && machine.stop && machine.state !== 'stopped') {
       try { machine.stop(); } catch (e) { /* already stopped */ }
     }
+    this.ir?.release();
+    this.ir = saved.ir;
     this.byHandle = saved.byHandle;
     this.byObject = saved.byObject;
     this.auto = saved.auto;
@@ -664,6 +697,7 @@
   MatheuseVbHost.prototype.close = function () {
     if (window.VO && VO.vbForms) VO.vbForms.stop(this);
     this.debugEnd();
+    L.nativeMacros?.closeProjects(this);
     if (this.unloadMacros) this.unloadMacros();
     const script = this.script;
     this.script = null;

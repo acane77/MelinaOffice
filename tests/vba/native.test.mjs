@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {load} from '../../tools/legacy/load.mjs';
+import {scanDeclarations} from '../../third_party/VB6/src/language/declaration-index.js';
+globalThis.VB6Engine={scanDeclarations};
 
 const B=load(), V=B.vba;
 await import('../../public/common/macros.js');
@@ -38,6 +40,14 @@ test('source-only project can be built without a donor binary',()=>{
   assert.deepEqual(p.cfb.stream('VBA/_VBA_PROJECT'),Uint8Array.of(0xcc,0x61,0xff,0xff,0,1,0));
   assert.throws(()=>V.writeNative({...p,protected:true},{Module1:p.modules[0].source.replace('hi','edited')}),{code:'VBA_NATIVE'});
   assert.throws(()=>V.writeNative(p,{Module1:'Attribute VB_Name = "Different"\r\n'}),{code:'VBA_NATIVE'});
+});
+test('source-only project supports regular class module metadata',()=>{
+  const cls={name:'Arithmetic',kind:'class',source:'Attribute VB_GlobalNameSpace = False\r\nAttribute VB_Creatable = False\r\nAttribute VB_PredeclaredId = False\r\nAttribute VB_Exposed = False\r\nPublic Function AddOne(ByVal n As Long) As Long\r\nAddOne = n + 1\r\nEnd Function\r\n'};
+  const p=V.openNative(V.createNative([cls],'{12345678-1234-4234-8234-123456789ABC}'));
+  assert.equal(p.modules[0].kind,'class');
+  assert.match(p.projectText,/^Class=Arithmetic$/m);
+  assert.match(p.modules[0].source,/Attribute VB_PredeclaredId = False/);
+  assert.deepEqual(V.writeNative(p),p.bytes);
 });
 test('delete a selected Sub without deleting other procedures, attributes or declarations',()=>{
   const source=[
@@ -110,5 +120,7 @@ for(const [app,ext,folder] of [['matheuse','xlsm','xl'],['oratrice','pptm','ppt'
     assert.match(r.stdout,/migration OK/);
     assert.match(r.stdout,/add module OK/);
     assert.match(r.stdout,/delete macro OK/);
+    assert.match(r.stdout,/project editor class import\/export, compile, history, save\/reopen OK/);
+    assert.match(r.stdout,/native multi-module debugger OK/);
   });
 }

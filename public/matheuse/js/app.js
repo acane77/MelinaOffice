@@ -83,7 +83,7 @@
     w.undo.onChange = () => { b.dirty = true; updateTitle(); ui.refresh(); if (window.VO) VO.changed(b); };
     /* replace a pristine untitled workbook (like Excel does with Book1) */
     const cur = book();
-    if (cur && cur.untitled && !cur.dirty && !o.untitled && A.books.length === 1) { A.books[A.cur] = b; }
+    if (cur && cur.untitled && !cur.dirty && !o.untitled && A.books.length === 1) { L.nativeMacros?.invalidateProject(cur.wb,true); A.books[A.cur] = b; }
     else { A.books.push(b); A.cur = A.books.length - 1; }
     A.cur = A.books.indexOf(b);
     showBook();
@@ -113,6 +113,7 @@
       if (r === 0) { const ok = await A.save(); if (!ok) return false; }
       if (r === 1 && window.VO) VO.discard(b);   // its unsaved version goes too
     }
+    L.nativeMacros?.invalidateProject(b.wb,true);
     if (A.books.length <= 1 && window.VO && VO.host.kind === 'vscode') return 'tab';
     A.books.splice(A.cur, 1);
     if (!A.books.length) { A.newWorkbook(); return true; }
@@ -489,7 +490,7 @@
   }
   A.insertSheet = function () {
     const w = wb();
-    const s = O.addSheet(w, null, w.active);
+    let s;try{s=O.addSheet(w, null, w.active);}catch(e){A.error(e);return;}
     w.active = w.sheets.indexOf(s);
     renderTabs(); G().paint(true); G().syncObjects(true); ui.refresh();
   };

@@ -1913,6 +1913,7 @@
   }
 
   function requireActive(wrap) {
+    if (wrap?.model === D.doc && wrap !== activeWrap) activeDocument();
     if (!wrap || wrap !== activeWrap || wrap.model !== D.doc) {
       const e = new Error('Activate the document first');
       e.code = 'inactive';
@@ -1936,11 +1937,19 @@
 
   function activeDocument() {
     if (!D.doc) return null;
+    // The editor has real document windows; retain their wrapper identity
+    // across activation, even when a parked VBA VM still holds ThisDocument.
+    const windows = L.app?.docs;
+    if (Array.isArray(windows)) {
+      const open = new Set([D.doc,...windows.filter(Boolean).map(w=>w.doc)]);
+      for (let i=wraps.length-1;i>=0;i--) if(!open.has(wraps[i].model)) wraps.splice(i,1);
+      for (const w of windows) if(w?.doc) adopt(w.doc,w.fileName);
+    }
     const found = wraps.find((w) => w.model === D.doc);
-    if (found) { activeWrap = found; return found; }
-    wraps.length = 0;
+    if (found && found === activeWrap) return found;
+    if (!found && !Array.isArray(windows)) wraps.length = 0;
     caret = null;
-    activeWrap = adopt(D.doc);
+    activeWrap = found || adopt(D.doc,L.app?.fileName);
     clearPending();
     return activeWrap;
   }
@@ -2460,6 +2469,7 @@
   }
 
   function finishClose(doc) {
+    L.nativeMacros?.invalidateProject(doc.model,true);
     const i = wraps.indexOf(doc);
     if (i >= 0) wraps.splice(i, 1);
     if (activeWrap === doc) {
@@ -4957,6 +4967,9 @@
   };
 
   dom.Application = Application;
+  dom.projectObjects = function (model) {
+    return [{name:'ThisDocument',object:D.doc===model?activeDocument():null,type:'Document'}];
+  };
   dom.gap = gap;
 
   const CONSTS = {

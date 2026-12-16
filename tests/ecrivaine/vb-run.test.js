@@ -76,15 +76,15 @@ test('runVB6 compiles a module without disturbing Immediate locals', { timeout: 
     let nestedRun;
     ir.exec = function (req) {
       if (!nestedEval) {
-        nestedEval = host.eval('x = 1');
-        nestedRun = host.run('Sub Main()\nEnd Sub');
+        nestedEval = assert.rejects(() => host.eval('x = 1'), /A VB script is running/);
+        nestedRun = assert.rejects(() => host.run('Sub Main()\nEnd Sub'), /A VB script is running/);
       }
       return exec.call(ir, req);
     };
     try {
       await runVB6('Sub Main()\n  ActiveDocument.Paragraphs(1).Range.Text = "ok"\nEnd Sub');
-      await assert.rejects(() => nestedEval, /A VB script is running/);
-      await assert.rejects(() => nestedRun, /A VB script is running/);
+      await nestedEval;
+      await nestedRun;
     } finally {
       ir.exec = exec;
     }

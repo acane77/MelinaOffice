@@ -28,7 +28,7 @@
     return null;
   }
   function list(d) { return (d && d.macros) || []; }
-  function signature(d) { return list(d).map((m) => m.name + '\n' + m.source).join('\n\0'); }
+  function signature(d) { return list(d).map((m) => m.name + '\n' + m.source).join('\n\0') + '\0' + L.nativeMacros.bindingSignature(d); }
   function author() { return (L.store && L.store.get('userName', 'Matheuse User')) || 'Matheuse User'; }
   function today() {
     const d = new Date();
@@ -210,14 +210,18 @@
     if (!d || !L.ops) return false;
     if (!d.macros) d.macros = [];
     const before = copies(list(d));
+    const bindings = () => [d,...d.sheets].map(obj=>[obj,obj.codeName]);
+    const restore = values=>values.forEach(([obj,name])=>{if(name===undefined)delete obj.codeName;else obj.codeName=name;});
+    const originalBindings=bindings();
     L.ops.tx(d, label, () => {
       const next = copies(before);
       fn(next);
       d.macros = next;
-      const saved = copies(next);
+      if(L.nativeMacros.modules(d).length)L.nativeMacros.ensureExcelBindings(d);
+      const saved = copies(next),newBindings=bindings();
       d.undo.op(
-        () => { d.macros = copies(before); sync(); },
-        () => { d.macros = copies(saved); sync(); });
+        () => { d.macros = copies(before); restore(originalBindings); L.nativeMacros.invalidateProject(d); sync(); },
+        () => { d.macros = copies(saved); restore(newBindings); L.nativeMacros.invalidateProject(d); sync(); });
     });
     sync();
     return true;
@@ -278,15 +282,14 @@
     const d = book();
     const macros = list(d);
     const sig = d ? signature(d) : '';
-    if (L.nativeMacros.native(d) && !authorized) {
-      const host = L.vb && L.vb.current && L.vb.current();
-      if (d !== loadedBook || sig !== loadedSig) {
-        ++ticket; if (host) host.unloadMacros();
-        loadedBook = null; loadedSig = ''; loadError = null;
-      }
-      return;
+    L.nativeMacros.invalidateProject(d);
+    if (L.nativeMacros.native(d)) {
+      ++ticket; loadedBook = null; loadedSig = ''; loadError = null;
+      return; // native projects initialize only on explicit authorized Run
     }
-    if (d === loadedBook && sig === loadedSig) return;
+    const activeHost=L.vb?.current?.();
+    if(!L.nativeMacros.parkProject(activeHost))return;
+    if (d === loadedBook && sig === loadedSig && (!macros.length || activeHost?.macroMachine)) return;
     const n = ++ticket;
     if (!macros.length) {
       const host = L.vb && L.vb.current && L.vb.current();
@@ -320,7 +323,7 @@
       return L.vb.runDraft(allList(), name);
     }
     const d = book();
-    if (L.nativeMacros.native(d) && !await L.nativeMacros.authorize(d, book)) return;
+    if (L.nativeMacros.native(d)) return L.nativeMacros.runProject(d,book,name);
     await sync(true);
     if (book() !== d) return;
     if (loadError) throw loadError;
@@ -328,7 +331,7 @@
     return L.vb.runSaved(name);
   }
   function draftModules(name, source, store) {
-    if (store !== 'all' && L.nativeMacros.native(book())) return L.nativeMacros.runtime(book(), name, source);
+    if (store !== 'all' && L.nativeMacros.nativeDraft(book())) return L.nativeMacros.runtime(book(), name, source);
     const pool = store === 'all' ? allList() : list(book());
     const others = pool.filter((m) => m.name.toLowerCase() !== String(name).toLowerCase());
     others.push({ name: name, source: source });
@@ -337,7 +340,7 @@
   async function runDraft(name, source, store) {
     if (!L.vb || !L.vb.runDraft) throw new Error(L.t('The VB runtime is not running'));
     const d = book();
-    if (store !== 'all' && L.nativeMacros.native(d) && !await L.nativeMacros.authorize(d, book)) return;
+    if (store !== 'all' && L.nativeMacros.nativeDraft(d) && !await L.nativeMacros.authorize(d, book)) return;
     return L.vb.runDraft(draftModules(name, source, store), name);
   }
   function openEditor(macro) {
@@ -367,6 +370,10 @@
   }
 
   L.macros = {
+    projectDocument: book,
+    projectDocumentTitle: () => (L.app?.books?.[L.app.cur]||L.app?.books?.[0])?.name || '',
+    applyProject: (d,token,records) => L.nativeMacros.applyProject(d,token,records,book,change),
+
     adopt: adopt,
     ownsRel: ownsRel,
     finish: finish,

@@ -1077,6 +1077,7 @@
       get() { return sh.name; },
       set(v) { O.renameSheet(sh.wb, sh, String(v)); mark(sh.wb); paint(); },
     });
+    Object.defineProperty(o, 'CodeName', { enumerable: true, get() { return sh.codeName || (!L.nativeMacros?.imported(sh.wb)&&L.nativeMacros?.excelCodeNames(sh.wb)?.sheets[sh.index]) || ''; } });
     Object.defineProperty(o, 'Index', { enumerable: true, get() { return sh.index + 1; } });
     Object.defineProperty(o, 'Visible', {
       enumerable: true,
@@ -1556,6 +1557,7 @@
     o = stamp({}, () => workbooks());
     o._wb = wb;
     books_.set(wb, o);
+    Object.defineProperty(o, 'CodeName', { enumerable: true, get() { return wb.codeName || (!L.nativeMacros?.imported(wb)&&L.nativeMacros?.excelCodeNames(wb)?.book) || ''; } });
     Object.defineProperty(o, 'Name', { enumerable: true, get() { const b = bookOf(wb); return (b && b.name) || wb.fileName || 'Book1'; } });
     Object.defineProperty(o, 'Saved', {
       enumerable: true,
@@ -1621,11 +1623,13 @@
       if (L.app && L.app.books && b) {
         if (L.app.closeWorkbook && L.app.books[L.app.cur] === b) L.app.closeWorkbook();
         else {
+          L.nativeMacros?.invalidateProject(wb,true);
           L.app.books.splice(i, 1);
           if (!L.app.books.length) L.app.newWorkbook && L.app.newWorkbook();
           else L.app.cur = Math.min(L.app.cur, L.app.books.length - 1);
         }
       } else if (i >= 0) {
+        L.nativeMacros?.invalidateProject(wb,true);
         hold.books.splice(i, 1);
         if (!hold.books.length) hold.books.push(blankRecord('Book1'));
         hold.cur = Math.min(hold.cur, hold.books.length - 1);
@@ -1825,6 +1829,19 @@
   denyGet(Application, ['EnableEvents'], 'G-ENGINE');
 
   dom.Application = Application;
+  // Bind by model identity, not the active workbook or sheet name.
+  dom.projectObjects = function (wb) {
+    const result=[{name:'ThisWorkbook',object:bookObj(wb),type:'Workbook'}];
+    const seen=new Set(['thisworkbook']);
+    function add(name,object,type) {
+      if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name||'')||seen.has(name.toLowerCase()))return;
+      seen.add(name.toLowerCase());result.push({name,object,type});
+    }
+    const defaults=!L.nativeMacros?.imported(wb)&&L.nativeMacros?.excelCodeNames(wb);
+    add(wb.codeName||defaults?.book,bookObj(wb),'Workbook');
+    wb.sheets.forEach((sh,i)=>{if(sh.kind!=='chart')add(sh.codeName||defaults?.sheets?.[i],sheetObj(sh),'Worksheet');});
+    return result;
+  };
   dom.reset = function () {
     hold.books = [];
     hold.cur = 0;

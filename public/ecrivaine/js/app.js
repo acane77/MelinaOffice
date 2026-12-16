@@ -902,6 +902,7 @@
     opts = opts || {};
     ui.dragCancel();
     if (opts.newWindow || A.cur < 0) { stash(); A.docs.push(null); A.cur = A.docs.length - 1; }
+    else if(D.doc!==d)L.nativeMacros?.invalidateProject(D.doc,true);
     if (LY.hfEdit) { LY.hfEdit = null; LY.root.classList.remove('hfmode'); }
     E.clearObjSel();
     D.doc = d;
@@ -954,6 +955,7 @@
   /** close the current document (asking to save); false when the user cancels */
   A.closeDocument = async function () {
     if (!(await confirmDiscard())) return false;
+    L.nativeMacros?.invalidateProject(doc(),true);
     if (A.docs.length <= 1) {
       if (window.VO && VO.host.kind === 'vscode') return 'tab';
       A.docs = []; A.cur = -1; A.untitled++; A.loadDoc(blank(), 'Document' + A.untitled); return true;

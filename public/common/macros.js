@@ -21,7 +21,8 @@
     };
   };
 
-  L.openMacroDialog = function () {
+  L.openMacroDialog = async function () {
+    if(L.nativeMacros?.native(L.macros?.projectDocument?.())){try{await L.vb?.engine?.();}catch(e){/* unavailable engine: conservative list */}}
     if (!L.ui || typeof L.ui.dialog !== 'function') return;
     const ui = L.ui;
     const host = L.macroHost;
@@ -193,7 +194,16 @@
   // Match physical lines (not whitespace across line breaks).
   const macroHeader=/^[ \t]*(?:(?:Public|Static)[ \t]+)*Sub[ \t]+([\w\u0080-\uffff]+)[ \t]*(?:\([ \t]*\))?[ \t]*(?:'[^\r\n]*)?$/i;
   function entries(m) {
-    if(m.kind!=='standard' || m.private || /^\s*Option\s+Private\s+Module\b/im.test(m.source)) return [];
+    if(m.kind!=='standard' || m.private) return [];
+    const engine=root.VB6Engine;
+    if(engine?.scanDeclarations){
+      const name=m.moduleName||m.name||'Module1';
+      const index=engine.scanDeclarations({id:name,name,kind:'module',code:String(m.source).replace(/\r\n|\r/g,'\n'),settings:{dialect:'vba7',platform:'win32'}});
+      if(index.conditionalError || index.privateModule)return [];
+      return index.procedures.filter(p=>p.kind==='sub'&&p.scope==='public'&&!p.external&&!p.params.length).map(p=>p.name);
+    }
+    // Never guess the active branch before the language engine is available.
+    if(/^\s*#(?:If|Const)\b/im.test(m.source)||/^\s*Option\s+Private\s+Module\b/im.test(m.source))return [];
     return m.source.split(/\r\n|\r|\n/).flatMap(line=>{const hit=macroHeader.exec(line);return hit?[hit[1]]:[];});
   }
   function names(d) {
@@ -207,7 +217,7 @@
     return matches.length===1?matches[0]:null;
   }
   // Binding edits require native document-module creation/deletion, a later milestone.
-  function excelBindings(d) { return Array.isArray(d.sheets) ? JSON.stringify([d.codeName || '',d.sheets.map(s=>s.codeName||'').sort()]) : null; }
+  function excelBindings(d) { return Array.isArray(d.sheets) ? JSON.stringify([d.codeName || '',d.sheets.map(s=>[String(s.sheetId??s.id),s.codeName||'']).sort((a,b)=>a[0].localeCompare(b[0]))]) : null; }
   async function adopt(d) {
     if(!relation(d)) return false;
     const b=await baseline(d);
@@ -280,7 +290,9 @@
       const eol=m.source.includes('\r\n')?'\r\n':m.source.includes('\r')?'\r':'\n';
       return {...m,name:m.moduleName,source:String(source).replace(/\r\n|\r|\n/g,eol)};
     }
-    const used=new Set(modules(d).flatMap(m=>[m.moduleName.toLowerCase(),...entries(m).map(n=>n.toLowerCase())])); let i=1;
+    const used=new Set(modules(d).flatMap(m=>[m.moduleName.toLowerCase(),...entries(m).map(n=>n.toLowerCase())]));
+    for(const b of L.dom?.projectObjects?.(d)||[])used.add(b.name.toLowerCase());
+    let i=1;
     while(used.has('module'+i) || ('module'+i)===String(name).toLowerCase()) i++;
     const b=d?.pkg && baselines.get(d.pkg);
     const streams=new Set(b?.project?.cfb.entries.map(e=>e.path.toLowerCase())||[]);
@@ -292,6 +304,12 @@
   // Document code has no network provider or host file-picker access in the
   // first execution milestone. Virtual VB filesystem and document IR are
   // still scoped to the existing VM. Standalone VB6 scripts/forms are untouched.
+  function projectSettings(macros) {
+    if(!macros.some(m=>m.moduleName))return {};
+    const owner=runtimeOwners.get(macros);
+    return {dialect:'vba7',platform:'win32',nativeProjectName:(owner?.pkg && baselines.get(owner.pkg)?.project?.name)||'VBAProject',
+      nativeModuleNames:macros.filter(m=>m.moduleName && m.kind==='standard').map(m=>m.moduleName.toLowerCase())};
+  }
   function restrictHost(host,macros,engine) {
     if(!macros.some(m=>m.moduleName)) return host;
     const denied=()=>{throw new engine.VBError('External access is not available to native VBA macros',70);};
@@ -300,16 +318,274 @@
       openFile:{value:denied},saveFile:{value:denied},createForm:{value:null}
     });
   }
+  // The Automation registry is a second route to external host capabilities.
+  // Apply the native policy before any live DOM call, including getter/aliases.
+  function guardDom(host,req) {
+    if(!host.script?.program.settings?.nativeModuleNames)return;
+    const rec=host.ir.byId.get(req.handle), desc=rec&&L.domIr.member(rec.type,req.member);
+    if(desc?.ability||desc?.audit&&desc.audit!=='AlwaysAllow'||['FileDialog','BuiltinFileDialog','Dialogs','BuiltinDialogs','BuiltinDialog'].includes(rec?.type)||/^(FileDialog|Dialogs|HasHostAbility|Close|Quit)$/i.test(req.member))
+      throw new host.engine.VBError('External access is not available to native VBA macros',70);
+  }
+  // One saved VM/Automation session per open document. Park, rather than
+  // unload, when activating another document; invalidate only edited/closed
+  // projects. The host still serializes all actual VM entry and dispatch.
+  const projectSessions=new WeakMap(),machineOwners=new WeakMap();
+  const stateFor=host=>{let state=projectSessions.get(host);if(!state){state={active:null,parked:new Map(),loading:false,running:false};projectSessions.set(host,state);}return state;};
+  const projectSignature=d=>snapshot(d)+'\0'+bindingSignature(d);
+  function stopSlot(slot){if(!slot)return;try{if(slot.machine?.state!=='stopped')slot.machine?.stop();}finally{slot.maps?.ir?.release();}}
+  function parkProject(host){
+    if(!host)return true;
+    const state=stateFor(host);
+    if(!state.active)return true;
+    if(host.script||state.loading||state.running)return false;
+    const {doc,sig}=state.active,slot={sig,machine:host.macroMachine,maps:host.macroMaps};
+    host.macroMachine=null;host.macroMaps=null;state.active=null;
+    if(slot.machine&&slot.machine.state!=='stopped'&&slot.sig===projectSignature(doc))state.parked.set(doc,slot);
+    else stopSlot(slot);
+    return true;
+  }
+  function invalidateProject(d,force=false){
+    const host=L.vb?.current?.();if(!host||!d)return;
+    const state=stateFor(host),sig=projectSignature(d),slot=state.parked.get(d);
+    const executing=host.script&&machineOwners.get(host.script);
+    if(executing?.doc===d&&(force||sig!==executing.sig)&&host.script.state!=='stopped')host.script.stop();
+    if(slot&&(force||sig!==slot.sig)){state.parked.delete(d);stopSlot(slot);}
+    if(state.active?.doc===d&&(force||sig!==state.active.sig)){
+      if((host.script&&host.script===host.macroMachine)||state.loading||state.running){state.active.sig=null;if(host.macroMachine?.state!=='stopped')host.macroMachine?.stop();}
+      else {host.unloadMacros();state.active=null;}
+    }
+  }
+  function canRunSaved(host){
+    const active=projectSessions.get(host)?.active;
+    return !active||active.sig===projectSignature(active.doc)&&host.macroMachine?.state!=='stopped';
+  }
+  function closeProjects(host){
+    const state=projectSessions.get(host);if(!state)return;
+    for(const slot of state.parked.values())stopSlot(slot);
+    state.parked.clear();state.active=null;
+    projectSessions.delete(host);
+  }
+  async function runProject(d,current,name){
+    if(!await authorize(d,current))return;
+    const sig=projectSignature(d),host=await L.vb.session(),state=stateFor(host);
+    if(current()!==d||projectSignature(d)!==sig)return;
+    if(host.script||state.loading||state.running)throw new Error('A VB script is running');
+    invalidateProject(d);
+    if(state.active?.doc!==d){
+      if(!parkProject(host))throw new Error('A VB script is running');
+      host.unloadMacros();
+      const slot=state.parked.get(d);state.parked.delete(d);
+      if(slot&&slot.sig===sig&&slot.machine.state!=='stopped'){host.macroMachine=slot.machine;host.macroMaps=slot.maps;}
+      else stopSlot(slot);
+      state.active={doc:d,sig};
+    }
+    state.running=true;
+    try{
+      if(!host.macroMachine||host.macroMachine.state==='stopped'){
+        state.loading=true;
+        try{await host.loadMacros(runtime(d));}
+        catch(e){state.active=null;throw e;}
+        finally{state.loading=false;}
+      }
+      if(current()!==d||projectSignature(d)!==sig||state.active?.sig!==sig){invalidateProject(d,true);return;}
+      return await host.runSaved(name);
+    }finally{
+      state.running=false;
+      if(state.active?.doc===d&&state.active.sig!==projectSignature(d))invalidateProject(d,true);
+    }
+  }
+  // Keep the owning document out of serialized module records and project
+  // settings. Only the runtime view carries this context.
+  const runtimeOwners=new WeakMap();
+  function runtimeRecords(d,records) {
+    const boundNames=new Set((L.dom?.projectObjects?.(d)||[]).map(b=>b.name.toLowerCase()));
+    const executable=x=>x.kind==='standard'||x.kind==='document'&&boundNames.has(x.moduleName.toLowerCase())||x.kind==='class'&&!/^\s*Attribute\s+VB_PredeclaredId\s*=\s*True\s*$/im.test(x.source);
+    const result=records.filter(executable);
+    runtimeOwners.set(result,d);
+    return result;
+  }
   function runtime(d, name, source) {
     const m=find(d,name);
-    if(source!=null && !m) return [...modules(d).filter(x=>x.kind==='standard'),record(d,name,source)];
-    return modules(d).filter(x=>x.kind==='standard').map(x=>m && x.moduleName===m.moduleName && source!=null?{...x,source}:x);
+    const records=source!=null && !m
+      ? [...modules(d),record(d,name,source)]
+      : modules(d).map(x=>m && x.moduleName===m.moduleName && source!=null?{...x,source}:x);
+    return runtimeRecords(d,records);
+  }
+  function bindingSignature(d) { return native(d)?excelBindings(d)||'':''; }
+  function nativeDraft(d) { return !!d && (native(d) || !(d.macros||[]).length && !legacy(d)); }
+  function projectBindings(macros) {
+    const owner=runtimeOwners.get(macros);
+    return owner && L.dom?.projectObjects ? L.dom.projectObjects(owner) : [];
+  }
+  function bindingModule(module,macros) {
+    const bindings=projectBindings(macros);
+    // A native owner has read-only object properties backed by private cells.
+    // Never resolve ThisWorkbook through the current UI selection.
+    let code=module.code;
+    bindings.forEach(({name},i)=>{
+      const field='MelinaProjectBinding'+(i+1);
+      if(name==='ThisWorkbook')code=code.replace(/Public Property Get ThisWorkbook\(\) As Object[\s\S]*?End Property/i,'');
+      code+='\nPrivate '+field+' As Object\nPublic Property Get '+name+'() As Object\nSet '+name+' = '+field+'\nEnd Property\n';
+    });
+    return {...module,code};
+  }
+  // Application.Run is a nested call in the already authorized VM, never
+  // a new macro session or a lookup through the active document/templates.
+  function runMember() {
+    return {name:'Run',modes:[1,2],params:[{name:'Macro'},...Array.from({length:30},(_,i)=>({name:'Arg'+(i+1),optional:true}))]};
+  }
+  function resolveProcedure(machine,name,entryOnly=false) {
+    const settings=machine?.program.settings;
+    if(!settings?.nativeModuleNames || typeof name!=='string')return null;
+    const parts=name.toLowerCase().split('.');
+    if(parts.length===3 && parts.shift()!==settings.nativeProjectName.toLowerCase())return null;
+    if(parts.length>2 || parts.some(p=>!p))return null;
+    const key=parts.pop(),matches=[];
+    for(const instance of machine.instances.values()){
+      const mod=instance.module,name=mod.name.toLowerCase();
+      if(!settings.nativeModuleNames.includes(name)||mod.kind!=='module'||parts.length && name!==parts[0])continue;
+      const proc=mod.procedures.get(key);
+      if(!proc || !['sub','function'].includes(proc.kind) || proc.scope==='private' || proc.external)continue;
+      if(entryOnly && (proc.kind!=='sub'||proc.params.length||mod.optionPrivate))continue;
+      matches.push({instance,proc});
+    }
+    return matches.length===1?matches[0]:null;
+  }
+  async function applicationRun(host,values) {
+    const machine=host.script,found=resolveProcedure(machine,values[0]);
+    if(!found)throw new host.engine.VBError('Macro is not available in this VBA project',35);
+    const args=values.slice(1);
+    while(args.length && args.at(-1)?.__missing===true)args.pop();
+    return {value:await machine.callProcedure(found.instance,found.proc,args,machine.currentFrame,true)};
+  }
+  function bindProject(host,machine,instance,macros) {
+    const owner=runtimeOwners.get(macros);if(owner)machineOwners.set(machine,{doc:owner,sig:projectSignature(owner)});
+    projectBindings(macros).forEach(({name,object,type},i)=>{
+      const field=instance.fields.get(('MelinaProjectBinding'+(i+1)).toLowerCase());
+      if(!field || !object)throw new Error('Native VBA project owner is unavailable');
+      const rec=host.ir.intern(object,type);
+      const value=host.objectFor(rec.handle,rec.type);
+      field.set(value);
+      const documentModule=machine.instances.get(name.toLowerCase());
+      if(documentModule?.module.kind==='document')documentModule.hostObject=value;
+    });
   }
   async function authorize(d,current) {
     if(!L.ui?.msg) return false;
     const before=JSON.stringify(d.macros);
     const result=await L.ui.msg(message(N('Run code from this VBA project? Only run macros you trust.')),{title:'Macros',icon:'warn',buttons:['Run','Cancel'],def:1});
     return result===0 && current()===d && JSON.stringify(d.macros)===before;
+  }
+  const snapshot=d=>JSON.stringify(d?.macros||[]);
+  const attrLines=s=>String(s).split(/\r\n|\r|\n/).filter(line=>/^\s*Attribute\b/i.test(line));
+  function projectInfo(d) {
+    if(!d)return null;
+    const b=d.pkg&&baselines.get(d.pkg), project=b?.project;
+    return {name:project?.name||'VBAProject',codepage:project?.codepage||1252,
+      token:snapshot(d),editable:nativeDraft(d)&&editable(d,'')&&modules(d).length===(d.macros||[]).length,
+      modules:modules(d).map(m=>({...m})),
+      references:(project?.references||[]).map(r=>({id:r.id,text:r.text,libid:r.libid,relativeLibid:r.relativeLibid})),
+      status:status(d)};
+  }
+  // Existing hidden attributes are source metadata, not ordinary editor text.
+  // Unsupported designer modules and protected/signed projects remain opaque.
+  function moduleEditable(m) {
+    return !!m && !m.readOnly && ['standard','class','document'].includes(m.kind);
+  }
+  // A module added in this editing session has no original CFB identity to
+  // delete. Imported modules remain immutable in identity until a native
+  // deletion writer can account for their dir, PROJECTwm and host references.
+  function moduleRemovable(d,m){
+    return moduleEditable(m)&&m.kind!=='document'&&projectInfo(d).editable&&!(d.pkg&&baselines.get(d.pkg)?.project?.modules.some(x=>x.name.toLowerCase()===m.moduleName.toLowerCase()));
+  }
+  function newModule(d,records,kind,name,source='') {
+    if(!['standard','class'].includes(kind))throw new Error(message(N('This VBA module kind cannot be created.')));
+    const used=new Set(records.map(m=>m.moduleName.toLowerCase()));
+    const main=d.pkg?.main||(Array.isArray(d.sheets)?'xl/workbook.xml':L.dom?.projectObjects?.(d)?.some(x=>x.name==='ThisDocument')?'word/document.xml':'');
+    for(const m of hostModules(d,main))used.add(m.name.toLowerCase());
+    const base=d.pkg&&baselines.get(d.pkg);
+    for(const e of base?.project?.cfb.entries||[])if(/^VBA\//i.test(e.path))used.add(e.path.slice(4).toLowerCase());
+    if(!name){
+      let i=1,prefix=kind==='class'?'Class':'Module';
+      while(used.has((prefix+i).toLowerCase()))i++;
+      name=prefix+i;
+    }
+    if(!/^[A-Za-z][A-Za-z0-9_]{0,30}$/.test(name)||used.has(name.toLowerCase()))
+      throw new Error(message(N('The VBA module name is invalid or already in use.')));
+    const header=['Attribute VB_Name = "'+name+'"'];
+    if(kind==='class')header.push('Attribute VB_GlobalNameSpace = False','Attribute VB_Creatable = False','Attribute VB_PredeclaredId = False','Attribute VB_Exposed = False');
+    const body=String(source).replace(/\r\n|\r|\n/g,'\r\n');
+    if(attrLines(body).length)throw new Error(message(N('Imported VBA module attributes are not supported by this operation.')));
+    return {moduleName:name,name,kind,source:header.join('\r\n')+'\r\n'+body,projectId:records[0]?.projectId||'{'+L.opc.uuid().toUpperCase()+'}'};
+  }
+  // A project draft is an ordinary in-memory copy of the source records.
+  // Apply validates every changed module before committing one history action.
+  async function applyProject(d,token,records,current,change) {
+    if(current()!==d||snapshot(d)!==token||!projectInfo(d)?.editable)return false;
+    const original=modules(d), v=await codec(), cp=projectInfo(d).codepage;
+    const wanted=new Set(records.map(m=>String(m.moduleName).toLowerCase()));
+    if(wanted.size!==records.length)throw new Error(message(N('The VBA module name is invalid or already in use.')));
+    for(const m of original)if(!wanted.has(m.moduleName.toLowerCase())&&!moduleRemovable(d,m))throw new Error(message(N('Removing a VBA module is not supported yet.')));
+    const byName=new Map(original.map((m,i)=>[m.moduleName.toLowerCase(),{m,i}]));
+    const next=[];let last=-1,added=false;
+    for(const m of records){
+      const known=byName.get(String(m.moduleName).toLowerCase()),prev=known?.m;
+      if(known){if(added||known.i<=last)throw new Error(message(N('VBA module identity cannot be changed.')));last=known.i;}
+      else added=true;
+      if(typeof m.source!=='string'||m.source.includes('\0'))throw new Error(message(N('This file is not a supported VBA source module.')));
+      if(prev){
+        if(m.moduleName!==prev.moduleName||m.kind!==prev.kind)throw new Error(message(N('VBA module identity cannot be changed.')));
+        if(m.source===prev.source){next.push({...prev});continue;}
+        if(!moduleEditable(prev)||JSON.stringify(attrLines(m.source))!==JSON.stringify(attrLines(prev.source)))
+          throw new Error(message(N('Hidden VBA attributes cannot be changed in this editor.')));
+        const eol=prev.source.includes('\r\n')?'\r\n':prev.source.includes('\r')?'\r':'\n';
+        const source=String(m.source).replace(/\r\n|\r|\n/g,eol);
+        v.encode(source,cp);next.push({...prev,source});
+      }else{
+        const expected=newModule(d,next,m.kind,m.moduleName);
+        if(JSON.stringify(attrLines(m.source))!==JSON.stringify(attrLines(expected.source)))
+          throw new Error(message(N('Hidden VBA attributes cannot be changed in this editor.')));
+        const source=String(m.source).replace(/\r\n|\r|\n/g,'\r\n');
+        v.encode(source,cp);next.push({...expected,projectId:m.projectId||expected.projectId,source});
+      }
+    }
+    if(current()!==d||snapshot(d)!==token)return false;
+    if(JSON.stringify(next)===JSON.stringify(original))return true;
+    return change(N('Save VBA Project'),draft=>draft.splice(0,draft.length,...next));
+  }
+  function importModule(d,records,filename,text) {
+    const kind=/\.cls$/i.test(filename)?'class':/\.bas$/i.test(filename)?'standard':null;
+    if(!kind||String(text).includes('\ufffd')||String(text).includes('\0'))throw new Error(message(N('This file is not a supported VBA source module.')));
+    // VBA VBE exports a simple class wrapper; reject other designers/properties.
+    let source=String(text).replace(/^\ufeff/,'').replace(/\r\n|\r/g,'\n');
+    if(kind==='class'&&/^VERSION\b/i.test(source)){
+      const header=/^VERSION 1\.0 CLASS\s*\nBEGIN\s*\n[ \t]*MultiUse\s*=\s*-1[^\n]*\nEND[ \t]*\n/i;
+      if(!header.test(source))throw new Error(message(N('This file is not a supported VBA source module.')));
+      source=source.replace(header,'');
+    }
+    const attrs=attrLines(source), attrName=attrs.find(l=>/^\s*Attribute VB_Name\s*=/i.test(l));
+    const name=attrName?.match(/"([^"]+)"/)?.[1]||filename.replace(/\.(bas|cls)$/i,'');
+    if(attrs.some(l=>!/^\s*Attribute VB_Name = "[^"]+"\s*$/i.test(l)&&!(kind==='class'&&/^\s*Attribute VB_(?:GlobalNameSpace|Creatable|PredeclaredId|Exposed) = False\s*$/i.test(l))))
+      throw new Error(message(N('Imported VBA module attributes are not supported by this operation.')));
+    source=source.split('\n').filter(l=>!/^\s*Attribute\b/i.test(l)).join('\n');
+    return newModule(d,records,kind,name,source);
+  }
+  async function readModuleFile(d,file) {
+    await codec();
+    if(file.size>2*1024*1024)throw new Error(message(N('This VBA source module is too large.')));
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    if(bytes.length>2*1024*1024)throw new Error(message(N('This VBA source module is too large.')));
+    // VBE exports in the project code page. Unicode BOMs are explicit.
+    if(bytes[0]===0xef&&bytes[1]===0xbb&&bytes[2]===0xbf)return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+    if(bytes[0]===0xff&&bytes[1]===0xfe)return new TextDecoder('utf-16le',{fatal:true}).decode(bytes);
+    if(bytes[0]===0xfe&&bytes[1]===0xff)return new TextDecoder('utf-16be',{fatal:true}).decode(bytes);
+    return L.legacy.decode(bytes,projectInfo(d).codepage);
+  }
+  async function exportModule(d,m) {
+    if(!m||!['standard','class'].includes(m.kind))throw new Error(message(N('This VBA module kind cannot be exported.')));
+    const v=await codec(), cp=projectInfo(d).codepage;
+    const source=(m.kind==='class'?'VERSION 1.0 CLASS\r\nBEGIN\r\n  MultiUse = -1  \'True\r\nEND\r\n':'')+m.source.replace(/\r\n|\r|\n/g,'\r\n');
+    return {name:m.moduleName+(m.kind==='class'?'.cls':'.bas'),bytes:v.encode(source,cp)};
   }
   function canMigrate(d) { return !!(legacy(d) && !native(d) && d.macros?.length); }
   async function migrate(d,current,change) {
@@ -326,7 +602,7 @@
       if(!entries(item).some(n=>n.toLowerCase()===String(m.name).toLowerCase())) throw new Error(message(N('A legacy macro could not be converted to a public VBA procedure.')));
       v.encode(source,1252); records.push(item);
     }
-    const result=await L.vb.compileDraft(records);
+    const result=await L.vb.compileDraft(runtimeRecords(d,records));
     if(!result.valid) throw new Error(message(N('The legacy macros could not be compiled for migration.')));
     const choice=await L.ui.msg(message(N('Convert these legacy macros to a native VBA project? Save in a macro-enabled format. Microsoft Office compatibility must still be checked.')),{title:'Macros',icon:'question',buttons:['OK','Cancel'],def:1});
     if(choice!==0 || current()!==d || JSON.stringify(d.macros)!==snapshot) return false;
@@ -335,7 +611,7 @@
   function hostModules(d,main) {
     const doc=(name,guid)=>({name,kind:'document',source:'Attribute VB_Base = "0{'+guid+'}"\r\nAttribute VB_GlobalNameSpace = False\r\nAttribute VB_Creatable = False\r\nAttribute VB_PredeclaredId = True\r\nAttribute VB_Exposed = True\r\nAttribute VB_TemplateDerived = False\r\nAttribute VB_Customizable = True\r\n'});
     if(main==='word/document.xml') return [doc('ThisDocument','00020906-0000-0000-C000-000000000046')];
-    if(main==='xl/workbook.xml') return [doc(d.codeName || 'ThisWorkbook','00020819-0000-0000-C000-000000000046'),...d.sheets.map((s,i)=>doc(s.codeName||'Sheet'+(i+1),'00020820-0000-0000-C000-000000000046'))];
+    if(main==='xl/workbook.xml') {const names=excelCodeNames(d);return [doc(names.book,'00020819-0000-0000-C000-000000000046'),...d.sheets.map((s,i)=>doc(names.sheets[i],'00020820-0000-0000-C000-000000000046'))];}
     return [];
   }
   const macroVariant={docx:'docm',dotx:'dotm',xlsx:'xlsm',xltx:'xltm',pptx:'pptm',ppsx:'ppsm',potx:'potm'};
@@ -350,13 +626,23 @@
     if(b?.project?.protected) return message(N('This VBA project is protected.'));
     return '';
   }
+  // Compute the same names for a transient draft and its first committed
+  // project; imported identities are never normalized or renamed.
+  function excelCodeNames(d){
+    if(!Array.isArray(d?.sheets))return null;
+    const book=d.codeName||'ThisWorkbook',names=new Set([book.toLowerCase(),...d.sheets.filter(s=>s.codeName).map(s=>s.codeName.toLowerCase()),...modules(d).map(m=>m.moduleName.toLowerCase())]);
+    let i=1;
+    const sheets=d.sheets.map(s=>{if(s.codeName)return s.codeName;while(names.has('sheet'+i))i++;const name='Sheet'+i++;names.add(name.toLowerCase());return name;});
+    return {book,sheets};
+  }
+  function ensureExcelBindings(d){
+    if(!Array.isArray(d?.sheets)||relation(d))return;
+    const names=excelCodeNames(d);d.codeName=names.book;
+    d.sheets.forEach((s,i)=>{s.codeName=names.sheets[i];});
+  }
   function prepare(d,main,format) {
     if(!format.macro && modules(d).length && !relation(d)) throw new Error(message(N('Save this document in a macro-enabled file format to keep the VBA project.')));
-    if(format.macro && modules(d).length && !relation(d) && main==='xl/workbook.xml') {
-      if(!d.codeName) d.codeName='ThisWorkbook';
-      const names=new Set([d.codeName.toLowerCase(),...d.sheets.filter(s=>s.codeName).map(s=>s.codeName.toLowerCase())]);
-      let i=1; for(const s of d.sheets) if(!s.codeName) {while(names.has('sheet'+i))i++;s.codeName='Sheet'+i++;names.add(s.codeName.toLowerCase());}
-    }
+    if(format.macro && modules(d).length && !relation(d) && main==='xl/workbook.xml')ensureExcelBindings(d);
   }
   function bSourceChanged(d,m) {
     const b=baselines.get(d.pkg);
@@ -424,7 +710,8 @@
     writer.rels(owner).add(RT+'vbaProject',L.opc.relative(owner,part),false,rel?.id);
     const supplemental=rel && d.pkg.rels(rel.part).find(r=>!r.external && r.type===RT+'wordVbaData');
     const projectName=rel?b.project.name:'VBAProject';
-    const macroKeys=(moduleName,source,kind,priv)=>entries({source,kind,private:priv}).map(n=>(projectName+'.'+moduleName+'.'+n).toUpperCase());
+    if(main==='word/document.xml' && [...(b?.project?.modules||[]),...ms].some(m=>/^\s*#(?:If|Const)\b/im.test(m.source)) && !root.VB6Engine?.scanDeclarations)await L.vb.engine();
+    const macroKeys=(moduleName,source,kind,priv)=>entries({moduleName,source,kind,private:priv}).map(n=>(projectName+'.'+moduleName+'.'+n).toUpperCase());
     const beforeNames=new Set((b?.project?.modules||[]).flatMap(m=>macroKeys(m.name,m.source,m.kind,m.private)));
     const afterNames=new Set(ms.flatMap(m=>macroKeys(m.moduleName,m.source,m.kind,m.private)));
     const removed=new Set([...beforeNames].filter(n=>!afterNames.has(n)));
@@ -450,5 +737,5 @@
     }
     return true;
   }
-  L.nativeMacros={native,imported:relation,legacy,modules,names,entries,find,adopt,editable,deletion,remove,record,runtime,authorize,prepare,finish,baseline,preferred,status,restrictHost,canMigrate,migrate};
+  L.nativeMacros={native,imported:relation,legacy,modules,names,entries,find,adopt,editable,deletion,remove,record,runtime,runtimeRecords,projectInfo,moduleEditable,moduleRemovable,newModule,applyProject,importModule,readModuleFile,exportModule,bindingSignature,nativeDraft,authorize,prepare,finish,baseline,preferred,status,projectSettings,guardDom,parkProject,invalidateProject,closeProjects,canRunSaved,runProject,excelCodeNames,ensureExcelBindings,bindingModule,bindProject,runMember,resolveProcedure,applicationRun,restrictHost,canMigrate,migrate};
 })(typeof window !== 'undefined' ? window : globalThis);

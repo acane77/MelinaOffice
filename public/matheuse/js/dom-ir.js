@@ -51,6 +51,7 @@ Open call RequestApproval Open ([Filename], [UpdateLinks], [ReadOnly], [Format],
 Close gap G-HOST call
 # Workbook
 Name get
+CodeName get
 FullName get AlwaysAllow Path
 Path get AlwaysAllow Path
 Saved rw
@@ -100,6 +101,7 @@ Item call Worksheet
 Add call Worksheet ([Before], [After], [Count])
 # Worksheet
 Name rw
+CodeName get
 Index get
 Visible rw
 UsedRange get Range

@@ -1781,6 +1781,7 @@
     doc.Close = function () {
       const i = wraps.indexOf(wrap);
       if (i < 0) return;
+      L.nativeMacros?.invalidateProject(wrap.pres,true);
       wraps.splice(i, 1);
       delete wrap.api;
       if (wrap.pres === L.pres) {

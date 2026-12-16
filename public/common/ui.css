@@ -896,3 +896,18 @@ html:not([data-look="win7"]):not([data-look="ribbon2010"]):not([data-look="xp"])
 .vb-frame-cap { position: absolute; top: 0; left: 8px; padding: 0 3px; background: var(--dlg); }
 .vb-frame-client { position: absolute; left: 2px; right: 2px; top: 12px; bottom: 2px; }
 .vb-label { background: transparent; }
+
+
+/* Document-scoped native VBA project editor. */
+.vb-native-project .vb-ide-bar { flex-wrap: wrap; height: auto; }
+.vb-native-body { display: flex; flex: 1; min-height: 0; min-width: 0; }
+.vb-native-tree { flex: 0 0 190px; overflow: auto; border-right: 1px solid var(--pane-line); padding: 5px; }
+.vb-native-group { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.vb-native-node, .vb-native-diagnostic { text-align: left; border: 1px solid transparent; color: var(--dlg-ink); background: none; padding: 3px 6px; }
+.vb-native-node:hover, .vb-native-node.active, .vb-native-diagnostic:hover { background: var(--menu-hot); border-color: var(--hot-border); }
+.vb-native-reference { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px; }
+.vb-native-source { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.vb-native-source .vb-ide-editor { flex: 1; }
+.vb-native-diagnostics { flex: 0 0 100px; border-top: 1px solid var(--pane-line); overflow: auto; padding: 4px; }
+.vb-native-diagnostic { display: block; width: 100%; overflow-wrap: anywhere; }
+.vb-native-project .vb-ide-status { height: auto; min-height: 22px; white-space: normal; }

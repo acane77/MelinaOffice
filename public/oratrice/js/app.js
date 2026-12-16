@@ -357,6 +357,7 @@
 
   /* ================= presentation lifecycle ================= */
   A.loadPres = function (pres, name, opts) {
+    if(L.pres!==pres)L.nativeMacros?.invalidateProject(L.pres,true);
     if (TE.active()) TE.detach(true);
     L.pres = pres;
     L.hist.clear();
@@ -410,7 +411,7 @@
   A.exit = async function () { if (await confirmDiscard() && window.VO) VO.exit(); };
   A.closePresentation = async function () {
     if (!(await confirmDiscard())) return;
-    if (window.VO && VO.host.kind === 'vscode') { VO.exit(); return; }
+    if (window.VO && VO.host.kind === 'vscode') { L.nativeMacros?.invalidateProject(L.pres,true); VO.exit(); return; }
     A.loadPres(M.newPresentation(Object.assign({ design: 'default' }, A.newSize())), 'Presentation1');
   };
   A.openDialog = async function () {

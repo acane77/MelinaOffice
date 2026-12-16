@@ -1,6 +1,6 @@
 # Native VBA Support
 
-**Status (2026-12-16):** M1–M3 have a working, shared source-only implementation for a subset of real Office projects in all three apps. Microsoft Office acceptance is pending; none of these milestones is fully accepted yet. See the implementation record below.
+**Status (2026-12-17):** M1–M6 have partial implementations in all three apps. The M4–M6 stabilization closes the six regressions from the audit, with VB6 now pinned at `354aabb`. Microsoft Office acceptance and the remaining project lifecycle/metadata work are pending; none of these milestones is fully accepted yet. See the audit and stabilization records below.
 
 **Goal.** Open, inspect, edit, create, save and execute genuine Microsoft Visual Basic for Applications (VBA) projects in Ecrivaine, Matheuse and Oratrice. A macro written in Melina Office shall be stored in the standard Office VBA project and shall run in Microsoft Office when its language and object-model dependencies are supported. The corresponding Office-authored macro shall run in Melina Office without a source rewrite when those dependencies are implemented here. Complete the portable VB6 Forms integration, extending the current Run Form subset to the controls and form capabilities already supported by our VB6 project, and support live, editable, Office-compatible controls within documents, sheets and slides. Unsupported content shall remain intact.
 
@@ -424,3 +424,107 @@ redo, save/reopen, and preservation of other modules and same-module procedures.
 The focused suite has 54 passes and one unrelated corpus skip; the three exported
 `*-melina-delete` packages pass the OOXML structure checker. Microsoft Office desktop
 verification is pending. Module tree removal remains separate future work.
+
+## M4–M6 acceptance audit — 2026-12-17
+
+Audited the main repository at `46bb0e3` with VB6 at `bf59ee3` plus its
+uncommitted language/runtime changes. The audit added tests, not runtime fixes.
+The pinned VB6 commit alone does not include the new language profile or its
+tests; a clean checkout/release must pin a revision containing those changes.
+
+| Milestone | Verified in the current working tree | Remaining acceptance work |
+|---|---|---|
+| M4 — partial | Explicit VB6/VBA6/VBA7 language profiles, virtual Win32 constants, VBA7 `LongPtr`/`CLngPtr`, `PtrSafe` parsing with DLL invocation refused; regular classes and methods; project-local qualified `Application.Run` of public Subs/Functions, return values and private/foreign project refusal in all three hosts. | Only virtual Win32 is implemented; Office hosts select VBA7, not VBA6. Win64/Mac targets, `LongLong`, project-supplied conditional constants, predeclared classes, reference resolution, Office type library conformance and the full language/Automation matrix remain incomplete or unverified. Macro listing disagrees with conditional compilation (below). |
+| M5 — partial | Word `ThisDocument`, Excel `ThisWorkbook`, worksheet CodeName, owner identity across an active-workbook change during a call, and `Me` in imported owner/worksheet modules; save/reopen and explicit invocation of document-module routines in Node. | Per-open-project VM lifetime, unsaved CodeNames, coordinated sheet create/copy/delete and document-module edits. Structural changes to imported Excel bindings are refused on save, not reconciled. Stale handles, multiple open owners and all document/history bindings need further coverage. Office event dispatch is M8, not implemented here. |
+| M6 — partial | Document VBA Project window is implemented: module tree, reference inspection, source editing, add/import/export regular modules/classes, compile, run and multi-module debugging. Node tests cover the shared transactions, preservation of source/reference records, stale draft rejection, undo/redo, save/reopen, class execution and a cross-module breakpoint and stack. Legacy private XML migration on explicit consent is tested. All seven macro-enabled variants pass the new-project writer/reader/VM probe. | Actual browser editor interaction was not verified. References are inspect-only; module removal/rename and extended class/import metadata are unsupported. Signed/protected/unknown project editing is restricted; more independent fixtures are needed. Draft recovery, the actual Save As dialog including explicit discard of edited projects, copy, imported template/slideshow round trips, repeated saves and real Office acceptance are not complete. |
+
+### Reproduced defects (fix before completing M4–M6)
+
+1. **Native host permission boundary (all three apps, high priority).**
+   `restrictHost` refuses the VM's file/network providers, but `Application.GetOpenFilename`
+   reaches `L.hostAudit` via the DOM bridge. A mock VS Code host received a `host-pick`
+   request and returned a placeholder path, which VBA received with `Err.Number = 0`.
+   No actual picker or file access occurred in the test. The native project capability
+   context must reach the DOM dispatch and be tested for other host abilities as well;
+   do not break the existing standalone/user-authorized VB6 host policy.
+2. **Conditional macro enumeration.** With the same `Sub Hello` in both branches
+   of `#If VBA7 Then`, and `LegacyOnly` in the inactive branch, the compiler sees
+   only `Hello`; `nativeMacros.names` lists `Module1.Hello` twice and `LegacyOnly`,
+   and unqualified `find('Hello')` returns null. Use active compiler declarations
+   and preserve source when editing/deleting conditional procedures.
+3. **Project globals across activation (Excel).** A workbook counter returns 1, 2;
+   an independent second workbook returns 1; returning to the first returns 1
+   instead of 3. The current single saved-macro VM is unloaded when the active
+   workbook changes. Keep isolated execution contexts per open project, with
+   explicit invalidation on project edits/close and safe handle disposal.
+4. **First-save CodeName (Excel).** In a new workbook, a macro accessing `Sheet1.Name`
+   gets error 438 before saving; after saving/reopening, it returns `Sheet1`
+   with error 0. CodeNames are allocated in `prepare` at save time. Allocate
+   and preserve identity in the model/transaction before compilation and execution.
+
+`node --test tests/vba/audit.test.mjs` exercises these four defects as six TODO
+regressions (the first is independently reproduced in each app). A TODO is not
+an acceptance pass. The helper uses a mock host and does not touch real user files.
+
+### Test results
+
+| Test run | Result |
+|---|---|
+| `node --test tests/vba/native.test.mjs` | 12/12 passed, including three Office-authored samples and the three actual app adapters/writers/VMs. |
+| `node --test tests/vba/audit.test.mjs` | 3 harness passes, 6 reproduced TODO failures; 7/7 new-project macro-enabled variants (`docm`, `dotm`, `xlsm`, `xltm`, `pptm`, `ppsm`, `potm`) saved, reopened and executed with the expected main content type. |
+| VB6 `tests/core-*`, `language*`, `runtime-*`, `debugger-*` | 1,443 passed, 1 skipped (independent .NET reference unavailable); includes all three new profile tests. |
+| VB6 all `tests/*.test.mjs` (from its own directory, direct Node test run) | 11,522 passed, 130 failed, 48 skipped of 11,700. Failures involve environment-restricted operations (including loopback servers, process execution and browser/native packaging), plus a Node v26.12.1 internal assertion crash in `data-gateway.test.mjs`; the full suite is not green in this environment. |
+| Melina `macros`, `vb-calculator`, `vb-dom-ref`, `vb-forms`, `ribbon` tests | 17 passed, 3 ribbon browser checks blocked by CDP loopback permission. |
+| Matheuse `vb-macros`, `macros-save`, `dom`, `vb-playground` tests | 6/6 passed. |
+| `tests/ui/smoke.test.mjs` | All four blocked before app interaction (no reachable CDP). A separate Playwright launch also failed with macOS Mach port permission denial. |
+
+No browser interaction, Microsoft Office execution, or independent Office acceptance
+is claimed by this audit. The existing Office-authored fixtures are used; the
+new audit did not produce a fresh set of Microsoft Office acceptance files.
+Do not advance the milestones to accepted, or begin M7 dependent work as if
+the four reproduced defects were resolved.
+
+## M4–M6 stabilization — 2026-12-17
+
+The six reproduced TODO regressions above are now regular passing tests.
+
+- **M4:** enumerate active VBA7/virtual Win32 declarations via the engine's
+  scanner; decline ambiguous conditional source deletion. Native saved, draft
+  and debug runs deny machine capabilities at the Automation dispatch boundary
+  as well as the VM providers. Standalone VB6 retains its existing policy.
+- **M5:** isolate saved VMs and their Automation handle registries per open
+  owner, retain globals when switching owner (including Word ThisDocument
+  wrapper identity), invalidate on a changed project
+  signature or close, and dispose of the corresponding handles. Excel allocates
+  new-project CodeNames in the macro edit transaction, before the first save;
+  undo and redo restore the names together with source. Newly added sheets of
+  source-only projects receive names. Imported VBA workbook sheet addition,
+  deletion and copying are refused at the editing entry points rather than
+  allowing an edit that the writer cannot save safely. Rename/reorder are not
+  structural binding changes.
+- **M6:** the project editor can remove a source-only standard or regular class
+  module (including undo/redo). Imported binary modules, document modules and
+  forms are not removable. Macro-free writes of edited/new native projects
+  continue to refuse rather than silently discard source. The actual explicit
+  discard workflow remains pending.
+
+Validation: `node --test tests/vba/{native,audit}.test.mjs` passes all 21 tests,
+including the seven macro-enabled file variants, isolated globals, stale handle
+disposal, CodeName undo/redo, removal and save/reopen, and mocked external host
+denial on all three execution paths. The independent Python OOXML package
+checker passes all 23 newly generated carry/edit/add/delete/new/owner/profile/
+project-editor files. The combined three-app VB and English catalog regression
+run passes 54/54. This is structural validation, not Office acceptance.
+The broader Matheuse/Ecrivaine Node run had 164 passes, 83 skips, and two
+large-sheet failures also reproduced using the unchanged HEAD model. The
+quick check was not green: CDP/local server was unavailable, existing license
+attribution validation failed, and other non-VBA failures remain to classify.
+Neither interactive browser testing nor LibreOffice/Microsoft Office acceptance
+was possible in this environment.
+
+Remaining before acceptance: imported module removal/rename and structural
+document-module reconciliation, reference editing/resolution, draft recovery and
+history/copy coverage, explicit macro-free Save As, protected/unsupported project
+fixtures, further platform/type and Office library conformance, and independent
+Office execution and preservation tests. Native UserForms and automatic Office
+events remain M7/M8; do not treat stabilization as milestone acceptance.
