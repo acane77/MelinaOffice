@@ -5053,41 +5053,69 @@ body:is(.vscode-dark, .vscode-high-contrast) [data-look="vscodegg"] {
   background: var(--gg-down); outline: none;
 }
 
-/* The cream box with a navy edge is the view button: a 6px gray plate.
-   Menus keep their own highlight; these are the lists, galleries and status buttons that still used the old box. */
-:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) :is(
+/* List and picker states, separate from the Ribbon command buttons, actual menu items,
+   native controls and document content. Derived from 7.css gui/_aerolist.scss (MIT):
+   the Aero list's blue faces and rims; Golden Gate uses the Document Map's gray plates. */
+[data-look="ribbon2010"] {
+  --list-radius: 3px;
+  --list-hot: linear-gradient(to bottom, #fafbfd, #ebf3fd); --list-hot-line: #b8d6fb;
+  --list-on: linear-gradient(to bottom, #dcebfc, #c1dbfc); --list-on-line: #7da2ce;
+  --list-down: var(--list-on); --list-down-line: var(--list-on-line);
+}
+[data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"] {
+  --list-radius: 6px;
+  --list-hot: var(--gg-hover); --list-hot-line: transparent;
+  --list-on: var(--gg-on); --list-on-line: transparent;
+  --list-down: var(--gg-down); --list-down-line: transparent;
+}
+:is([data-look="ribbon2010"], [data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) :is(
   .dm-item, .sf-item, .clip-it, .cb-item, .search-hit, .tp-link.th-word,
-  .shape-grid button, .style-list button, .cp-wide, .border-grid button,
-  .sb-zoom-btn, .sb-zoom-pct, .sb-docstatus, .sb-cell.act,
-  .floatbar .fb-title button, .lay-it, .dsn-it, .sa-cell, .sa-cat, .scheme-it,
-  .ph-content .ph-ico, .ctype-b, .fc-preset, .fc-bb, .help-fn, .fb-btns button,
-  .vb-ide-menu-btn, .vb-ide-list li, .bd-preview .bd-btn
+  .hl-kind, .bd-setting button, .preset-grid button, .bd-preview .bd-btn,
+  .shape-grid button:not(.menu *), .style-list button:not(.menu *),
+  .cp-wide:not(.menu *), .border-grid button:not(.menu *),
+  .listbox .li, .list-box .li, .hist-list button, .vb-ide-list li,
+  .vb-ide-complete-item, .vb-ide-current, .vb-ide-menu-btn, .acl div, .af-panel .af-it, .af-item,
+  .sym-grid button, .sym-recent button, .lay-it, .dsn-it, .sa-cell, .sa-cat, .scheme-it,
+  .ph-content .ph-ico, .ctype-b, .cw-type, .cw-sub, .ct-subs button, .bd-styles button,
+  .fc-line, .fc-preset, .fc-bb, .help-fn, .fb-btns button, .namebox button,
+  .ms-tile, .ms-rule-row, .ms-cell-strip-controls button, .tb-more,
+  .floatbar .fb-title button, .sb-zoom-btn, .sb-zoom-pct, .sb-docstatus,
+  .sb-cell.act, .sb-zoom .zs-step, .sb-zoom .zs-pct, .statusbar .sb-pane,
+  .statusbar .sb-group .tb-btn, .sb-zoom .tb-btn, .viewbar .tb-btn
 ) {
-  border-radius: 6px; transition: none;
+  border-radius: var(--list-radius);
+  transition: none;
+  &:not(:disabled, .dis, [aria-disabled="true"], :where(.sb-zoom-pct:focus)):hover {
+    background: var(--list-hot); border-color: transparent;
+    box-shadow: inset 0 0 0 1px var(--list-hot-line); color: var(--ink);
+  }
+  &:not(:disabled, .dis, [aria-disabled="true"]):is(.on, [aria-selected="true"], [aria-pressed="true"], .vb-ide-current, :where(.af-it.act, .af-item.act, .tb-more.open)) {
+    background: var(--list-on); border-color: transparent;
+    box-shadow: inset 0 0 0 1px var(--list-on-line); color: var(--ink);
+  }
+  &:not(:disabled, .dis, [aria-disabled="true"], :where(.sb-zoom-pct:focus)):active {
+    background: var(--list-down); border-color: transparent;
+    box-shadow: inset 0 0 0 1px var(--list-down-line); color: var(--ink);
+  }
 }
-:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .docmap .dm-item { margin: 1px 6px; }
-:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) :is(
-  .dm-item:hover, .sf-item:hover, .clip-it:hover, .cb-item:hover, .search-hit:hover, .tp-link.th-word:hover,
-  .shape-grid button:hover, .style-list button:hover, .cp-wide:hover, .border-grid button:hover,
-  .sb-zoom-btn:hover, .sb-zoom-pct:hover, .sb-docstatus:hover, .sb-cell.act:hover,
-  .floatbar .fb-title button:hover, .lay-it:hover, .dsn-it:hover, .sa-cell:hover, .sa-cat:hover, .scheme-it:hover,
-  .ph-content .ph-ico:hover, .ctype-b:hover, .fc-preset:hover:not(:disabled), .fc-bb:hover:not(:disabled),
-  .help-fn:hover, .fb-btns button:hover:not(:disabled), .vb-ide-menu-btn:hover
-) {
-  border-color: transparent; outline: none; background: var(--gg-hover); box-shadow: none;
+
+:is([data-look="ribbon2010"], [data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .docmap .dm-item { margin: 1px 6px; }
+[data-look="ribbon2010"] .leftpane .lp-close { border-radius: var(--list-radius); }
+[data-look="ribbon2010"] .leftpane .lp-close:hover { background: var(--list-hot); outline: none; box-shadow: inset 0 0 0 1px var(--list-hot-line); }
+[data-look="ribbon2010"] .leftpane .lp-close:active { background: var(--list-down); box-shadow: inset 0 0 0 1px var(--list-down-line); }
+/* The scheme thumbnails have an old external hover outline, not a border.
+   Keep the hover inside the item; keyboard focus remains visible. */
+:is([data-look="ribbon2010"], [data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .scheme-it:hover:not(:focus-visible) { outline: none; }
+:is([data-look="ribbon2010"], [data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .list-box .li.on .li-num { color: var(--ink-5); }
+/* Tables paint the highlight as a continuous row, rather than restarting its rim for each cell. */
+:is([data-look="ribbon2010"], [data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) :is(.cz-cmds, .find-res, .fr-table, .vb-ide-grid) tr.on {
+  background: var(--list-on); box-shadow: inset 0 0 0 1px var(--list-on-line);
 }
-:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) :is(
-  .dm-item.on, .dm-item.on:hover, .sf-item.on, .sf-item.on:hover,
-  .lay-it.on, .lay-it.on:hover, .dsn-it.on, .dsn-it.on:hover,
-  .bd-preview .bd-btn.on, .vb-ide-list li.on, .vb-ide-current, .vb-ide-grid tr.on td
-) {
-  border-color: transparent; outline: none; background: var(--gg-on); box-shadow: none; color: inherit;
+:is([data-look="ribbon2010"], [data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) :is(.cz-cmds, .find-res, .fr-table, .vb-ide-grid) tr.on td {
+  background: transparent; color: var(--ink);
 }
-:is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) :is(
-  .dm-item:active, .dm-item.on:active, .sf-item:active, .lay-it:active, .dsn-it:active
-) {
-  background: var(--gg-down); border-color: transparent; box-shadow: none;
-}
+:is([data-look="ribbon2010"], [data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) .citation-list option:nth-child(even):not(:checked) { background: var(--row-line); }
+
 /* Inputs and buttons stay Regular. Window titles and headings keep their own weight.
    The selected tab, and the selected page in a sidebar, are Bold. */
 :is([data-look="goldengate"], [data-look="goldengatedark"], [data-look="vscodegg"]) :is(button, input) {

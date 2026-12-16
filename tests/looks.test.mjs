@@ -197,7 +197,6 @@ test('Ribbon Golden Gate copies its window motion and leaves Ribbon 2010 alone',
   assert.match(looks, /\[data-look="goldengate"\] \{[^}]*--menu-hot: var\(--gg-hover\)/);
   assert.match(looks, /\[data-look="goldengatedark"\] \{[^}]*--menu-hot: var\(--gg-hover\)/);
   assert.match(looks, /\[data-look="vscodegg"\] \{[^}]*--menu-hot: var\(--gg-hover\)/);
-  assert.match(looks, /:is\(\[data-look="goldengate"\], \[data-look="goldengatedark"\], \[data-look="vscodegg"\]\) :is\(\s*\.dm-item\.on, \.dm-item\.on:hover[\s\S]*?\) \{\s*border-color: transparent; outline: none; background: var\(--gg-on\)/);
   assert.match(looks, /\[data-look="ribbon2010"\] :is\(\.menu, \.menu\.grid-menu, \.menu\.cs-pop\) \{[^}]*color: #000/);
   assert.match(looks, /\[data-look="ribbon2010"\] \.rb-tab\.file \{/);
   assert.match(looks, /\[data-look="ribbon2010"\] \.dlg\.is-opening \{ animation: win7-open /);
@@ -215,4 +214,23 @@ test('Ribbon Golden Gate copies its window motion and leaves Ribbon 2010 alone',
   assert.match(looks, /@keyframes vscodegg-open[\s\S]*?scale\(0\.94\)/);
   assert.match(read('common/ui.js'), /animationName === 'vscodegg-' \+ name/);
   assert.doesNotMatch(looks, /:is\(\[data-look="goldengate"\], \[data-look="vscodegg"\]\)/);
+});
+
+test('Aero and Golden Gate share list, sidebar and status states without recolouring commands', () => {
+  assert.match(looks, /--list-hot: linear-gradient\(to bottom, #fafbfd, #ebf3fd\); --list-hot-line: #b8d6fb/);
+  assert.match(looks, /--list-on: linear-gradient\(to bottom, #dcebfc, #c1dbfc\); --list-on-line: #7da2ce/);
+  assert.match(looks, /--list-hot: var\(--gg-hover\); --list-hot-line: transparent/);
+  assert.match(looks, /--list-on: var\(--gg-on\); --list-on-line: transparent/);
+  assert.match(looks, /--list-down: var\(--gg-down\); --list-down-line: transparent/);
+  const rule = looks.slice(looks.indexOf('/* List and picker states'), looks.indexOf('/* Inputs and buttons stay Regular.'));
+  const list = rule.match(/:is\(\[data-look="ribbon2010"\][^\n]*\) :is\(\n([\s\S]*?)\n\) \{/)[1];
+  for (const name of ['.dm-item', '.hl-kind', '.sb-zoom-btn', '.sb-zoom-pct', '.statusbar .sb-pane', '.sb-zoom .zs-step',
+    '.statusbar .sb-group .tb-btn', '.sa-cat', '.bd-setting button', '.ms-rule-row', '.listbox .li']) {
+    assert.ok(list.includes(name), name + ' shares the list states');
+  }
+  assert.doesNotMatch(list, /\.ribbon|\.m-item|\.cp-sw/);
+  assert.match(rule, /:hover \{\s*background: var\(--list-hot\)/);
+  assert.match(rule, /aria-pressed="true"[^\n]*\{\s*background: var\(--list-on\)/);
+  assert.match(rule, /:active \{\s*background: var\(--list-down\)/);
+  assert.match(looks, /\[data-look="ribbon2010"\] \.dlg-sidebar \.tab\.on,[\s\S]*?border: 1px solid #F1C43F; background: #fdeeb3/);
 });
