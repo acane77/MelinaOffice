@@ -1023,7 +1023,13 @@
     const balance = R.balanceSBCS(d);
     const items = p.runs;
     const controls = (p.pPr.sdts || []).slice();
-    const controlSpan = el => { const c = controls.at(-1); if (c && !c.converted && c.type === 'checkbox') { el.dataset.control = c.key; el.style.cursor = 'pointer'; el.title = c.name; } };
+    const controlSpan = el => {
+      const c = controls.at(-1);
+      if (c && !c.converted && ['checkbox', 'date', 'dropDownList', 'comboBox'].includes(c.type) &&
+          c.lock !== 'contentLocked' && c.lock !== 'sdtContentLocked' && !c.binding?.complex) {
+        el.dataset.control = c.key; el.style.cursor = 'pointer'; el.title = c.name;
+      }
+    };
     let lastSpan = null, lastCss = null, groupNum = false;
     let formField = null;
     const fieldTag = (el, field) => {

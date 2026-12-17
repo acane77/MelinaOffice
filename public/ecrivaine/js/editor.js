@@ -1494,9 +1494,9 @@
       }
     }
     const control = t.closest && t.closest('[data-control]');
-    if (control && !E.readOnly) {
+    if (control && L.fields.formInteraction()) {
       const record = L.preserve.controls(D.doc).records.get(+control.dataset.control);
-      if (record) { e.preventDefault(); L.preserve.controlDialog(record); return; }
+      if (L.preserve.canSetControlValue(record)) { e.preventDefault(); L.preserve.controlDialog(record); return; }
     }
     const ln = t.closest && t.closest('[data-link]');
     if (ln && (e.ctrlKey || e.metaKey || LY.view === 'reading' || E.readOnly)) {

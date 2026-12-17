@@ -227,7 +227,7 @@
         control.addEventListener('click', async () => {
           if (G().sheet() !== sh || !api.controlEnabled(sh, d) || !d.formControl.macro) return;
           const macro = d.formControl.macro.replace(/^(?:=)?(?:\[0\]!|!)?/, '');
-          try { await L.nativeMacros.runAction(sh.wb, L.macros.projectDocument, macro); }
+          try { await L.nativeMacros.runAction(sh.wb, () => G().sheet() === sh ? L.macros.projectDocument() : null, macro); }
           catch (e) { L.ui.msg(e.message, { icon: 'warn' }); }
         });
       } else if (c.type === 'label') control = h('span', { ...props, text: label });
@@ -529,6 +529,8 @@
     if (!c) return;
     const s = sh();
     const d = L.sheetObjects.copy(c.d);
+    const removedMacro = c.sheet.wb !== s.wb && d.formControl?.type === 'button' && d.formControl.macro;
+    if (removedMacro) d.formControl.macro = null;
     if (c.media && d.media) {
       let id = d.media;
       if (!wb().media.get(id) || wb().media.get(id) !== c.media) { id = 'img' + (wb().media.size + 1) + '_' + Date.now().toString(36); wb().media.set(id, c.media); }
@@ -549,6 +551,7 @@
     O.tx(wb(), L.N('Paste'), () => O.setDrawings(s, s.drawings.concat([d])));
     G().selectObject(d);
     G().syncObjects(true);
+    if (removedMacro) ui.toast('The copied button has no assigned macro in this workbook.');
   };
 
   /* ------------------------------------------------------------ order, menus */
@@ -565,10 +568,44 @@
     const items = ['cut', 'copy', 'paste', ui.pasteSpecialSubmenu(), '-'];
     if (d.kind === 'chart') items.push({ label: 'Chart &Type...', run: () => L.chartWizard.typeMenu({ x: e.clientX, y: e.clientY }) }, { label: '&Chart Options...', run: () => L.chartWizard.open({ edit: d }) }, '-');
     if (d.kind === 'shape') items.push({ label: 'Edit Te&xt', run: () => DR.editText(d) }, '-');
-    items.push({ label: 'O&rder', sub: [{ label: 'Bring to Fr&ont', run: () => DR.order('front') }, { label: 'Send to Bac&k', run: () => DR.order('back') }, { label: 'Bring &Forward', run: () => DR.order('forward') }, { label: 'Send &Backward', run: () => DR.order('backward') }] }, { label: 'Assign Macro...', disabled: true }, '-',
+    if (d.activeX) items.push('sheetControlProperties', '-');
+    items.push({ label: 'O&rder', sub: [{ label: 'Bring to Fr&ont', run: () => DR.order('front') }, { label: 'Send to Bac&k', run: () => DR.order('back') }, { label: 'Bring &Forward', run: () => DR.order('forward') }, { label: 'Send &Backward', run: () => DR.order('backward') }] }, 'assignControlMacro', '-',
       ...(d.kind === 'frame' ? [] : [{ label: d.kind === 'image' ? 'F&ormat Picture...' : d.kind === 'chart' ? 'F&ormat Chart Area...' : d.kind === 'shape' && shapeProps(d).geom === 'rect' && d.txBox ? 'F&ormat Text Box...' : 'F&ormat AutoShape...', run: () => DR.format(d) }]),
       { label: '&Delete', run: () => L.app.deleteObject(d) });
     ui.openMenu(items, { x: e.clientX, y: e.clientY });
+  };
+
+  DR.assignControlMacro = async function (d) {
+    const sheet = sh(), control = d?.formControl, original = control?.macro;
+    if (!L.sheetObjects.canAssignControlMacro(sheet, d)) return;
+    await L.vb.engine();
+    if (sh() !== sheet || G().selectedObject() !== d || !L.sheetObjects.canAssignControlMacro(sheet, d)) return;
+    const current = original?.replace(/^\[0\]!/, '');
+    const names = L.nativeMacros.names(sheet.wb).filter(name => /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?$/.test(name));
+    const select = h('select', { 'aria-label': L.t('Macro name') }, h('option', { value: '', text: L.t('None') }),
+      ...names.map(name => h('option', { value: name, text: name, translate: 'no' })));
+    const unchanged = current && !names.some(name => name.toLowerCase() === current.toLowerCase());
+    if (unchanged) select.appendChild(h('option', { value: original, text: original, translate: 'no' }));
+    select.value = unchanged ? original : names.find(name => name.toLowerCase() === current?.toLowerCase()) || '';
+    return ui.dialog({ title: 'Assign Macro', body: select, buttons: [
+      { label: 'OK', primary: true, onClick() {
+        if (sh() !== sheet || G().selectedObject() !== d || d.formControl !== control || control.macro !== original) return;
+        if (unchanged && select.value === original) return;
+        if (!L.sheetObjects.assignControlMacro(sheet, d, select.value)) return false;
+        G().syncObjects();
+      } },
+      { label: 'Cancel', cancel: true },
+    ] }).done;
+  };
+
+  DR.controlProperties = function (d) {
+    const sheet = sh(), control = d?.activeX, prior = control?.edits;
+    if (!L.sheetObjects.canEditActiveX(sheet, d) || !window.VO?.vbForms) return;
+    return VO.vbForms.editEmbedded(control, edits => {
+      if (sh() !== sheet || G().selectedObject() !== d || d.activeX !== control || control.edits !== prior) return false;
+      if (!L.sheetObjects.editActiveX(sheet, d, edits)) return false;
+      G().syncObjects();
+    });
   };
 
   /* ------------------------------------------------------------ Format Object */

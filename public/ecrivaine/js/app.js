@@ -1446,7 +1446,7 @@
       if (bib) items.push(...L.bibliography.contextMenu(bib));
     }
     const control = L.preserve.controlAt(E.sel && E.sel.f);
-    if (control && !control.control.converted && ['date', 'dropDownList', 'comboBox', 'checkbox'].includes(control.control.type)) items.push({ label: 'Content Control &Value...', run: () => L.preserve.controlDialog(control) }, '-');
+    if (L.fields.formInteraction() && L.preserve.canSetControlValue(control)) items.push({ label: 'Content Control &Value...', run: () => L.preserve.controlDialog(control) }, '-');
     if (L.review && L.review.revisionAt && L.review.revisionAt()) items.push('acceptChange', 'rejectChange', '-');
     const cm = L.review && L.review.commentAt && L.review.commentAt();
     if (cm) items.push({ label: '&Edit Comment', run: () => L.review.editComment(cm) }, { label: 'Delete Co&mment', run: () => L.review.deleteComment(cm) }, '-');

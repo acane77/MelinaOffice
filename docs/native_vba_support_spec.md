@@ -537,8 +537,8 @@ in §7 and the milestone table remains unchanged.
 | Track | Integrated path | Still required before acceptance |
 |---|---|---|
 | M7a | Pinned VB6 project importer/exporter, source ZIP/directory selection, shared BrowserForm and control runtime, MDI controller, shared FormDesigner workspace with basic arrangement, tab order, properties, source, clipboard and history | Audit all portable controls, properties/events, actual FRX visual resources, custom/source controls, data and permitted file providers, complete designer property pages, event signatures and debugging; run example projects in all three browser hosts |
-| M7b | Bounded MS-OFORMS form/site/stream reader, seven streamed standard control classes, source-only preservation, modal and initial modeless UserForm execution in the owning project VM, new flat UserForms with Label/TextBox/CommandButton, VB6 source project conversion, native designer storage creation, Control Editor for new forms and existing supported geometry/Caption fields, surgical native record updates and history | Full designer property coverage and structural editing of imported/saved forms, full standard MSForms inventory, nested/storage controls and resources, exact lifecycle/default member/event semantics and real Office-authored acceptance files |
-| M7c | Native Oratrice shape macro action read/write, action selection and authorized slide-show execution. Ecrivaine inserts, edits and fills supported native Word text, checkbox and dropdown form fields, including value-only changes under forms protection. Shapes ▸ Controls and the Developer ribbon expose document-field and UserForm commands. | Native worksheet Form Controls and linked-cell/range bindings; complete Word legacy field/SDT interactions and bindings; ActiveX/MSForms embedded controls, placement/design and events in all three hosts; creation and full preservation/history acceptance |
+| M7b | MS-OFORMS reader and writer for supported flat controls, surgical native record updates with history, native ID allocation for new flat sites, modal/modeless execution, preview, native raster pictures, Frame and MultiPage storage reading and creation, TabStrip creation and page editing in new designs | Structural and property edits of imported nested designs, full native resources and property coverage, lifecycle/default member/event conformance and Office execution acceptance |
+| M7c | Word legacy fields and typed content-control values, imported Word/Excel/PowerPoint Forms ActiveX controls, native worksheet Form Controls with linked cells and list ranges, worksheet button macro assignment in XML/VML, native Oratrice shape actions and interactive Forms controls during a slide show | Embedded control insertion and design workflows, remaining worksheet control families and bindings, full host object-model/event coverage, preview regeneration, copy/conflict behavior and Office acceptance |
 
 Consent for saved explicit macro runs is per open project and source/binding
 signature; it is not a permanent document trust decision and does not permit
@@ -556,9 +556,12 @@ The native project editor exposes **Control Editor…** when a supported, editab
 UserForm is selected. A standard module or a project without a form does not
 have a visual design to edit. **Add UserForm** creates a flat designer;
 **Import Form Project…** converts supported VB6 source files into a native VBA
-project draft. The new-form toolbox supports Label, TextBox and CommandButton;
-existing imported/saved forms expose only fields representable by their native
-records. Apply Changes commits one document history action. The writer creates
+project draft. The flat toolbox supports Label, TextBox, CommandButton, CheckBox,
+OptionButton, ToggleButton, ComboBox, ListBox, Image, TabStrip, SpinButton and ScrollBar.
+New forms can contain Frame and MultiPage controls. MultiPage allows page
+insertion, deletion and reordering before the form is saved. Flat imported controls can be removed or reordered, and insertion uses the
+native site counter when it is present. Preview Form opens an interactive
+preview without starting the project VM. Apply Changes commits one document history action. The writer creates
 or patches native designer f/o streams, VBFrame and module records, not a
 private XML representation. Signed/protected projects and opaque designs are
 not editable. Unsupported properties and control families remain M7 work.
@@ -615,3 +618,34 @@ storage persistence in workbooks and slides. The tests cover linked-cell
 history, the VML/property XML update, and a bounded edit of embedded native
 binary properties. Creation of embedded controls, broader Forms control
 coverage, preview regeneration and native host event wiring remain open.
+
+### Forms continuation
+
+The flat UserForm writer preserves the original site and object bytes of
+surviving controls when the structure changes. Deleting a site does not make
+its ID available for reuse. Imported forms can retain a DesignExtender record
+after the edited site array. The writer stores supported raster resources in
+native StdPicture records, and the VB6 source project test covers FRX import,
+source export and migration of a raster Image control. [Microsoft Office Forms
+binary format](https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-oforms/9c79701a-8c3e-4429-a139-b60ac3a1d50a)
+
+A public XLSM sample exercises Frame and MultiPage storage, including the
+unnamed internal TabStrip, ordered page IDs and child controls on both pages.
+Its unsupported bound list remains in the original designer storage, and all
+17 designer streams were byte-identical after a source edit. The Chromium
+preview switched pages through an actual click and reported the unavailable
+list control. Editing imported nested designs and running the bound list are pending. New
+nested forms created in each app survived a save/reopen through that app’s
+writer and passed the independent OOXML package checker.
+[Public nested UserForm fixture](https://github.com/WilliamSmithEdward/pyOpenVBA/blob/fe47c49/tests/live_excel_testing/nested_form.xlsm)
+
+Real-input Chromium checks exercised Developer ▸ New UserForm, the native
+Control Editor, reorder, MultiPage page insertion and reordering, preview and
+Apply Changes in all three apps. Word and
+Excel embedded check box values changed under pointer input and survived
+save/reopen. The Word sample used an imported ActiveX stream in a generated
+DOCX, and the Excel and PowerPoint samples were public Office-format fixtures.
+An existing Excel Form Control button was assigned a workbook macro, requested
+explicit consent and wrote 42 to the sheet. Its assignment survived XLSM
+save/reopen. Oratrice’s real-input regression exercises the inactive annotation
+canvas and verifies that the existing pen behavior still works.

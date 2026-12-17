@@ -217,7 +217,11 @@
     return out;
   };
 
-  F.formInteraction = () => !E.readOnly && !LY.root?.classList.contains('readonly');
+  F.formInteraction = () => {
+    const protection = doc()?.settings.protect;
+    return !E.readOnly && !LY.root?.classList.contains('readonly') &&
+      (!protection?.on || protection.kind === 'forms' || protection.kind === 'tracked');
+  };
   F.formFillOnly = () => doc().settings.protect?.on && doc().settings.protect.kind === 'forms';
 
   function selectedFormItem(ff) {

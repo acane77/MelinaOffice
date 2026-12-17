@@ -940,6 +940,7 @@
       removeBtn.disabled=!canWrite||!api.moduleRemovable(doc,selected());
       designBtn.disabled=!canWrite||!api.formEditor(doc,selected());
       designBtn.title=designBtn.disabled?L.t('Select an editable UserForm, or add or import one first.'):L.t('Control Editor');
+      previewBtn.disabled=busy||!fresh()||!api.formPreview(doc,selected());
       exportBtn.disabled=busy||!['standard','class'].includes(selected()?.kind);
       compile.disabled=busy||!fresh();
       runBtn.disabled=busy||!fresh()||!entry.options.length;
@@ -1115,6 +1116,11 @@
         cm?.setCursor(line,0);cm?.focus();
       }
       refreshButtons();
+    }));
+    const previewBtn=button('Preview Form',()=>work(async()=>{
+      if(!guard())return;
+      const design=api.formPreview(doc,selected());
+      if(design)await window.VO.vbForms.previewNativeForm(design);
     }));
     const apply=button('Apply Changes',()=>work(async()=>{
       if(!guard()||!info.editable)return;

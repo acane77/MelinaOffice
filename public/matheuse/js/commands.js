@@ -161,6 +161,14 @@
   cmd('conditionalFormat', { label: 'Conditional Formatting', icon: 'condFormat', run: openStyles('conditionalMenu') });
   cmd('styleDlg', { label: 'Cell Styles', icon: 'stylesPane', run: openStyles('cellMenu') });
   cmd('formatObject', { label: 'Selected &Object...', enabled: () => !!G().selectedObject(), run: run(() => L.drawing.format(G().selectedObject())) });
+  cmd('assignControlMacro', { label: 'Assign Macro...', icon: 'macros',
+    enabled: () => L.sheetObjects.canAssignControlMacro(sh(), G().selectedObject()),
+    run: run(() => L.drawing.assignControlMacro(G().selectedObject())),
+  });
+  cmd('sheetControlProperties', { label: 'Control Properties...', icon: 'options',
+    enabled: () => L.sheetObjects.canEditActiveX(sh(), G().selectedObject()),
+    run: run(() => L.drawing.controlProperties(G().selectedObject())),
+  });
 
   /* formatting toolbar */
   cmd('bold', { label: '&Bold', icon: 'bold', key: 'Ctrl+B', checked: () => !!(act().font && act().font.b), run: run(() => { if (guard('formatCells')) return; O.toggleFont(sh(), rgs(), 'b', act()); }) });

@@ -568,17 +568,25 @@
       references:(project?.references||[]).map(r=>({id:r.id,text:r.text,libid:r.libid,relativeLibid:r.relativeLibid})),
       status:status(d)};
   }
+  function formPreview(doc,module) {
+    if(module?.kind!=='form')return null;
+    return module.formDesign||baselines.get(doc.pkg)?.project?.modules.find(m=>m.name===module.moduleName)?.form||null;
+  }
   function formEditor(doc,module) {
     if(module?.kind!=='form'||!module.formDesign)return null;
     const p=baselines.get(doc.pkg)?.project;
     const m=p?.modules.find(x=>x.name===module?.moduleName);
     if(!projectInfo(doc)?.editable||!moduleEditable(module))return null;
-    if(!m)return {allowStructure:true,fieldsFor:target=>target===null?[]:Object.keys(target.properties).filter(k=>['ClientWidth','ClientHeight','Left','Top','Width','Height','Caption','Text','Value','Style','FontName','FontSize','FontBold','Alignment','Default'].includes(k)),validate:design=>L.legacy.vba.writeForm(design).design};
-    if(!m.form||m.form.unsupported.length||!module.formDesign)return null;
+    const draftFields=target=>[
+      ...Object.keys(target.properties).filter(k=>['ClientWidth','ClientHeight','Left','Top','Width','Height','Caption','Text','Value','Style','FontName','FontSize','FontBold','Alignment','Default','TabIndex','Min','Max','SmallChange','LargeChange','Orientation'].includes(k)),
+      ...(['Form','Image'].includes(target.type)?['Picture']:[]),
+    ];
+    if(!m)return {allowStructure:true,allowAdd:true,allowContainers:true,fieldsFor:draftFields,validate:design=>L.legacy.vba.writeForm(design).design};
+    if(!m.form||m.form.unsupported.length||m.form.controls.some(c=>c.parent||['Frame','MultiPage'].includes(c.type)))return null;
     const v=L.legacy.vba, f=p.cfb.stream(m.name+'/f'),o=p.cfb.stream(m.name+'/o');
     if(!f||!o)return null;
     const fields=v.formEditableFields(f,o,m.name);
-    return fields?{fields,validate:design=>v.patchForm(f,o,m.name,design).design}:null;
+    return fields?{allowStructure:true,allowAdd:v.canAddFormControls(f,o,m.name),fieldsFor:target=>fields[target.id]||draftFields(target),validate:design=>v.patchForm(f,o,m.name,design).design}:null;
   }
   // Existing hidden attributes are source metadata, not ordinary editor text.
   // Unsupported designer modules and protected/signed projects remain opaque.
@@ -642,9 +650,9 @@
           if(JSON.stringify(m.formDesign)!==JSON.stringify(prev.formDesign||baseForm?.form)){
             if(baseForm){
               const cfb=baselines.get(d.pkg).project.cfb;
-              v.patchForm(cfb.stream(prev.moduleName+'/f'),cfb.stream(prev.moduleName+'/o'),prev.moduleName,m.formDesign);
-              if(JSON.stringify(m.formDesign)===JSON.stringify(baseForm.form))delete copy.formDesign;
-              else copy.formDesign=structuredClone(m.formDesign);
+              const design=v.patchForm(cfb.stream(prev.moduleName+'/f'),cfb.stream(prev.moduleName+'/o'),prev.moduleName,m.formDesign).design;
+              if(JSON.stringify(design)===JSON.stringify(baseForm.form))delete copy.formDesign;
+              else copy.formDesign=design;
             }else copy.formDesign=v.writeForm(m.formDesign).design;
           }
         }
@@ -880,5 +888,5 @@
     }
     return true;
   }
-  L.nativeMacros={native,imported:relation,legacy,modules,names,entries,find,adopt,editable,deletion,remove,record,runtime,runtimeRecords,projectInfo,moduleEditable,moduleRemovable,newModule,applyProject,importFormProject,importModule,readModuleFile,exportModule,bindingSignature,nativeDraft,formEditor,authorize,prepare,finish,baseline,preferred,status,projectSettings,guardDom,parkProject,invalidateProject,closeProjects,canRunSaved,runProject,runAction,excelCodeNames,ensureExcelBindings,bindingModule,bindProject,waitForms,runMember,resolveProcedure,applicationRun,restrictHost,canMigrate,migrate};
+  L.nativeMacros={native,imported:relation,legacy,modules,names,entries,find,adopt,editable,deletion,remove,record,runtime,runtimeRecords,projectInfo,moduleEditable,moduleRemovable,newModule,applyProject,importFormProject,importModule,readModuleFile,exportModule,bindingSignature,nativeDraft,formEditor,formPreview,authorize,prepare,finish,baseline,preferred,status,projectSettings,guardDom,parkProject,invalidateProject,closeProjects,canRunSaved,runProject,runAction,excelCodeNames,ensureExcelBindings,bindingModule,bindProject,waitForms,runMember,resolveProcedure,applicationRun,restrictHost,canMigrate,migrate};
 })(typeof window !== 'undefined' ? window : globalThis);

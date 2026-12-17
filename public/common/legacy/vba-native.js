@@ -141,7 +141,10 @@
       if(id===0x28) module.private=true;
       if(id===0x2b) { modules.push(module); module=null; }
     }
-    if(!ended || (p!==r.length && (!rawFinal(compressedDir)||dir.subarray(p).some(x=>x)))) bad('Incomplete VBA directory');
+    // Some writers add a zero DWORD after the project terminator, including
+    // in a compressed final chunk. Only the terminator and zero padding may
+    // follow the last declared module.
+    if(!ended || (p!==r.length && ((r.length-p!==4&&!rawFinal(compressedDir))||dir.subarray(p).some(x=>x)))) bad('Incomplete VBA directory');
     const projectText=B.decode(required(cfb,'PROJECT'),cp);
     const metadata=V.metadata(cfb,'');
     const protection=state(projectText,'CMG'), visibility=state(projectText,'GC');
@@ -153,7 +156,7 @@
       if(metadata.documents.includes(m.name)) m.kind='document';
       if(metadata.forms.includes(m.name)) {
         m.kind='form';
-        try {m.form=V.readForm(required(cfb,m.name+'/f'),cfb.stream(m.name+'/o'),m.name);}
+        try {m.form=V.readFormStorage(cfb,m.name,m.name);}
         catch(error){m.formError=error.message;}
       }
       const stream=required(cfb,'VBA/'+m.stream);
@@ -270,6 +273,8 @@
   // uses a BaseClass, package, designer storage and control typelib reference.
   const formsPackage='Package={AC9F2F90-E877-11CE-9F68-00AA00574A4F}';
   const formsClsid=Uint8Array.of(0xf0,0x69,0x2a,0xc6,0xdc,0x16,0xce,0x11,0x9e,0x98,0,0xaa,0,0x57,0x4a,0x4f);
+  const frameClsid=Uint8Array.of(0x20,0x20,0x18,0x6e,0x60,0xf4,0xce,0x11,0x9b,0xcd,0,0xaa,0,0x60,0x8e,1);
+  const multipageClsid=Uint8Array.of(0x70,0x13,0xe3,0x46,0x7a,0x3f,0xce,0x11,0xbe,0xd6,0,0xaa,0,0x61,0x10,0x80);
   function formsReference(cp){
     const enc=s=>V.encode(s,cp),nm=join(rec(0x16,enc('MSForms')),rec(0x3e,wide('MSForms')));
     const orig=enc('*\\G{0D452EE1-E08F-101A-852E-02608C4D0BB4}#2.0#0#FM20.DLL#Microsoft Forms 2.0 Object Library');
@@ -286,9 +291,20 @@
     const entries=[{path:name,name,type:1,size:0,clsid:formsClsid}];
     // MS-OLEDS CompObj stream: native Forms class display and ProgID.
     const ansi=s=>{const b=V.encode(s+'\0',cp);return join(u32(b.length),b);};
-    const comp=join(u32(0xfffe0001),u32(0x00000a03),u32(0xffffffff),formsClsid,ansi('Microsoft Forms 2.0 Form'),u32(0),ansi('Forms.Form.1'),u32(0x71b239f4),u32(0),u32(0),u32(0));
-    for(const [leaf,data] of [['f',bytes.f],['o',bytes.o],['\x03VBFrame',V.encode(frame,cp)],['\x01CompObj',comp]]){
-      const path=name+'/'+leaf;put(path,data);entries.push({path,name:leaf,type:2,size:data.length});
+    const comp=(clsid,type,clipboard,describe=type)=>join(u32(0xfffe0001),u32(0x00000a03),u32(0xffffffff),clsid,
+      ansi('Microsoft Forms 2.0 '+describe),clipboard?ansi(clipboard):u32(0),ansi('Forms.'+type+'.1'),u32(0x71b239f4),u32(0),u32(0),u32(0));
+    const stream=(owner,leaf,data)=>{
+      const path=owner+'/'+leaf;put(path,data);entries.push({path,name:leaf,type:2,size:data.length});
+    };
+    stream(name,'f',bytes.f);stream(name,'o',bytes.o);
+    stream(name,'\x03VBFrame',V.encode(frame,cp));stream(name,'\x01CompObj',comp(formsClsid,'Form'));
+    for(const [path,storage] of bytes.storages){
+      const clsid=storage.type==='Frame'?frameClsid:storage.type==='MultiPage'?multipageClsid:formsClsid;
+      const type=storage.type==='Page'?'Form':storage.type;
+      entries.push({path,name:path.split('/').pop(),type:1,size:0,clsid});
+      stream(path,'f',storage.f);stream(path,'o',storage.o);
+      if(storage.x)stream(path,'x',storage.x);
+      stream(path,'\x01CompObj',comp(clsid,type,'Embedded Object',type==='MultiPage'?'Form':type));
     }
     return entries;
   }

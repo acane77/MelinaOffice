@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {load} from '../../tools/legacy/load.mjs';
-import {formStreams,nativeFormProject} from './form-fixture.mjs';
+import {formStreams,nativeFormProject,nestedFormStorage} from './form-fixture.mjs';
 import * as engine from '../../tools/vb6/engine-entry.mjs';
 
 const B=load();
@@ -46,6 +46,29 @@ test('pinned VB6 classic project imports, compiles and round trips through Melin
   assert.equal(engine.compileProject(next).valid,true);
 });
 
+test('VB6 FRX raster resources survive source export and conversion to a native Image record',async()=>{
+  const picture=Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7','base64');
+  const frx=Buffer.alloc(12+picture.length);
+  frx.writeUInt32LE(picture.length+8,0);frx.writeUInt32LE(0x746c,4);frx.writeUInt32LE(picture.length,8);picture.copy(frx,12);
+  const source=[
+    'VERSION 5.00','Begin VB.Form ImageForm','   Caption = "Resource test"',
+    '   ClientHeight = 2500','   ClientWidth = 3800','   Begin VB.Image IconPreview',
+    '      Height = 360','      Left = 120','      Picture = "ImageForm.frx":0000',
+    '      Top = 120','      Width = 360','   End','End','Attribute VB_Name = "ImageForm"','',
+  ].join('\r\n');
+  const files=[
+    {name:'Images.vbp',text:'Type=Exe\r\nForm=ImageForm.frm\r\nStartup="ImageForm"\r\n'},
+    {name:'ImageForm.frm',text:source},{name:'ImageForm.frx',bytes:frx},
+  ];
+  const {project,diagnostics}=await VO.vbForms.importProject(engine,files);
+  assert.deepEqual(diagnostics,[]);
+  const expected='data:image/gif;base64,'+picture.toString('base64');
+  assert.equal(project.modules[0].form.controls[0].properties.Picture,expected);
+  assert.deepEqual(Buffer.from(engine.sourceFiles(project)['ImageForm.frx']),frx);
+  const design=B.vba.writeForm(project.modules[0].form).design;
+  assert.equal(design.controls[0].properties.Picture,expected);
+});
+
 test('MSForms form storage decodes streamed button and refuses truncation',()=>{
   const {f,object}=formStreams();
   const form=B.vba.readForm(f,object,'UserForm1');
@@ -83,12 +106,15 @@ test('native control editor writes geometry and variable-length Unicode captions
   assert.throws(()=>V.writeNative(p,{},[],{UserForm1:invalid}),/identity/);
 });
 
-test('native draft UserForms write the supported checkbox, option and list control classes',()=>{
+test('native draft UserForms write choice, list, toggle and range control classes',()=>{
   const V=B.vba, variants={
     CheckBox:{Caption:'Included',Value:2},
     OptionButton:{Caption:'First',Value:1},
     ComboBox:{Text:'Initial',Style:2},
     ListBox:{Text:''},
+    ToggleButton:{Caption:'Toggle',Value:1},
+    SpinButton:{Min:-5,Max:5,Value:-2,SmallChange:2,Orientation:0},
+    ScrollBar:{Min:1,Max:40,Value:20,SmallChange:1,LargeChange:4,Orientation:1},
   };
   const controls=Object.entries(variants).map(([type,properties])=>({name:type+'1',type,properties}));
   const {f,o}=V.writeForm({name:'Options',type:'Form',properties:{Caption:'Options'},controls});
@@ -98,6 +124,112 @@ test('native draft UserForms write the supported checkbox, option and list contr
   for(const c of result.controls)for(const [key,value] of Object.entries(variants[c.type]))assert.equal(c.properties[key],value);
   controls[2].properties.List=['A','B'];
   assert.throws(()=>V.writeForm({name:'Options',type:'Form',properties:{},controls}),/Unsupported list/);
+});
+
+test('reordering native sites preserves unchanged object records and the native ID counter',()=>{
+  const V=B.vba, controls=['First','Middle','Last'].map(name=>({name,type:'Label',properties:{Caption:name}}));
+  const original=V.writeForm({name:'Layout',type:'Form',properties:{},controls});
+  const [first,,last]=original.design.controls;
+  const design={...original.design,controls:[last,first]};
+  const tail=Uint8Array.of(1,2,3,4), f=Buffer.concat([original.f,tail]);
+  const moved=V.patchForm(f,original.o,'Layout',design);
+  assert.deepEqual(moved.design,design);
+  assert.deepEqual(moved.f.slice(-tail.length),tail);
+  assert.deepEqual(moved.o,V.writeForm(design).o);
+  const draft={id:'draft-new',name:'NewLabel',type:'Label',properties:{Caption:'Fresh',TabIndex:4},parent:null};
+  const added=V.patchForm(moved.f,moved.o,'Layout',{...design,controls:[...design.controls,draft]});
+  assert.equal(added.design.controls[2].id,'site-4');
+  assert.equal(added.design.controls[2].properties.TabIndex,4);
+  assert.deepEqual(V.patchForm(moved.f,moved.o,'Layout',added.design).f,added.f);
+  const {f:withoutCounter,object}=formStreams();
+  const without=V.readForm(withoutCounter,object,'Counterless');
+  assert.equal(V.canAddFormControls(withoutCounter,object,'Counterless'),false);
+  assert.throws(()=>V.patchForm(withoutCounter,object,'Counterless',{...without,controls:[...without.controls,draft]}),/ID counter/);
+});
+
+test('native Image pictures use StdPicture records and retain neighboring control bytes',async()=>{
+  const V=B.vba;
+  const pixel='R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+  const other='R0lGODlhAQABAIAAAP8AAAAAAAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';
+  const picture=await V.formPicture(new Blob([Buffer.from(pixel,'base64')]));
+  const original=V.writeForm({name:'PictureForm',type:'Form',properties:{Picture:picture},controls:[
+    {name:'Picture1',type:'Image',properties:{Picture:picture}},
+    {name:'Label1',type:'Label',properties:{Caption:'After picture'}},
+  ]});
+  assert.equal(original.design.controls[0].properties.Picture,picture);
+  const design=structuredClone(original.design);
+  design.controls[0].properties.Picture='data:image/gif;base64,'+other;
+  design.properties.Picture=design.controls[0].properties.Picture;
+  const edited=V.patchForm(original.f,original.o,'PictureForm',design);
+  assert.deepEqual(edited.design,design);
+  const label=V.writeForm({...design,controls:[design.controls[1]]}).o;
+  assert.deepEqual(edited.o.slice(-label.length),label);
+  design.controls[0].properties.Picture='data:image/png;base64,'+other;
+  assert.throws(()=>V.patchForm(original.f,original.o,'PictureForm',design),/image format/);
+});
+
+test('native MultiPage binds page content by storage ID and x-stream order',()=>{
+  const V=B.vba,cfb=nestedFormStorage(V);
+  const design=V.readFormStorage(cfb,'Nested','Nested');
+  assert.deepEqual(design.unsupported,[]);
+  assert.deepEqual(design.controls.map(c=>[c.name,c.parent,c.properties.TabPage]),[
+    ['Frame1',null,undefined],['InFrame','Frame1',undefined],['Pages',null,undefined],
+    ['InSecond','Pages',0],['InFirst','Pages',1],
+  ]);
+  const tabs=design.controls[2].properties.Tabs;
+  assert.deepEqual(tabs.map(t=>[t.Key,t.Caption]),[['SecondPage','First'],['FirstPage','Second']]);
+  const damaged=V.readFormStorage({stream:path=>path.endsWith('/x')?cfb.stream(path).subarray(0,-1):cfb.stream(path)},'Nested','Nested');
+  assert.deepEqual(damaged.controls.map(c=>c.name),['Frame1','InFrame']);
+  assert.match(damaged.unsupported[0].reason,/Truncated/);
+});
+
+test('new native TabStrip stores ordered Unicode captions, names and tab flags',()=>{
+  const V=B.vba, tabs=[
+    {Caption:'Résumé',Key:'Summary',ToolTipText:'Page 1',Tag:'a',Accelerator:'R',Enabled:-1,Visible:-1},
+    {Caption:'状態',Key:'Status',ToolTipText:'Page 2',Tag:'b',Accelerator:'S',Enabled:0,Visible:-1},
+  ];
+  const {f,o}=V.writeForm({name:'TabForm',type:'Form',controls:[{type:'TabStrip',name:'Tabs1',properties:{Tabs:tabs,Tab:1}}]});
+  const roundtrip=V.readForm(f,o,'TabForm');
+  assert.equal(roundtrip.controls[0].properties.Tab,1);
+  assert.deepEqual(roundtrip.controls[0].properties.Tabs,tabs);
+});
+
+test('a new native UserForm writes Frame storage and retains children on project reopen',()=>{
+  const V=B.vba, design={name:'WithFrame',type:'Form',properties:{Caption:'Nested form'},controls:[
+    {name:'Frame1',type:'Frame',properties:{Caption:'Choices',Width:2400,Height:1500}},
+    {name:'Check1',type:'CheckBox',parent:'Frame1',properties:{Caption:'Include totals',Top:144}},
+  ]};
+  const file=V.createNative([{name:design.name,kind:'form',form:design,source:''}],'{12345678-1234-4234-8234-123456789ABC}');
+  const p=V.openNative(file), [frame,check]=p.modules[0].form.controls;
+  assert.equal(frame.type,'Frame');
+  assert.equal(frame.properties.Caption,'Choices');
+  assert.equal(check.nativeParentId,frame.id);
+  assert.equal(check.parent,frame.name);
+  assert.equal(check.properties.Top,144);
+  assert.equal(p.cfb.stream('WithFrame/i01/o').length>0,true);
+  assert.equal(p.cfb.stream('WithFrame/o').length,0);
+  assert.match(Buffer.from(p.cfb.stream('WithFrame/i01/\x01CompObj')).toString('latin1'),/Forms\.Frame\.1/);
+  const cyclic=structuredClone(design);
+  cyclic.controls[0].parent='Frame1';
+  assert.throws(()=>V.writeForm(cyclic),/Cyclic/);
+});
+
+test('new native MultiPage writes the x stream and opens its ordered page designers',()=>{
+  const V=B.vba, design={name:'WithPages',type:'Form',controls:[
+    {name:'MultiPage1',type:'MultiPage',properties:{Width:3400,Height:2900,Tab:1,Tabs:[
+      {Caption:'First tab',Key:'FirstPage'},{Caption:'Second tab',Key:'SecondPage'},
+    ]}},
+    {name:'SecondBox',type:'Frame',parent:'MultiPage1',properties:{TabPage:1,Caption:'Second page frame'}},
+    {name:'InnerLabel',type:'Label',parent:'SecondBox',properties:{Caption:'In the frame'}},
+    {name:'FirstCheck',type:'CheckBox',parent:'MultiPage1',properties:{TabPage:0}},
+  ]};
+  const file=V.createNative([{name:design.name,kind:'form',form:design,source:''}],'{12345678-1234-4234-8234-123456789ABC}');
+  const p=V.openNative(file), [page,first,second,inner]=p.modules[0].form.controls;
+  assert.deepEqual(page.properties.Tabs.map(t=>t.Key),['FirstPage','SecondPage']);
+  assert.equal(page.properties.Tab,1);
+  assert.deepEqual([first.name,first.properties.TabPage,second.name,second.properties.TabPage,inner.parent],['FirstCheck',0,'SecondBox',1,'SecondBox']);
+  assert.ok(p.cfb.stream('WithPages/i01/x'));
+  assert.match(Buffer.from(p.cfb.stream('WithPages/i01/\x01CompObj')).toString('latin1'),/Forms\.MultiPage\.1/);
 });
 
 test('embedded MSForms properties can be edited in a CLSID-prefixed binary stream',()=>{

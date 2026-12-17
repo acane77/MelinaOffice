@@ -401,7 +401,7 @@ if(process.env.VBA_AUDIT==='1'){
 }
 if(process.env.VBA_M7==='1'){
   const {nativeFormProject}=await import('./form-fixture.mjs');
-  const zip=await L.zip.read(sample), native=nativeFormProject(B), entries=[];
+  const zip=await L.zip.read(sample), native=nativeFormProject(B,true), entries=[];
   for(const item of new Set(zip.values()))entries.push({name:item.name,data:item.name===folder+'/vbaProject.bin'?native:await item.bytes()});
   d=await loadDoc(new Uint8Array(await (await L.zip.write(entries)).arrayBuffer()));set(d);
   got.length=0;L.ui.msg=async text=>{got.push(String(text));return 0;};
@@ -412,20 +412,36 @@ if(process.env.VBA_M7==='1'){
   assert(Buffer.from(after).equals(Buffer.from(native)),'unmodified UserForm project did not round trip exactly');
   const info=L.nativeMacros.projectInfo(d), records=structuredClone(info.modules), form=records.find(m=>m.kind==='form');
   const designAdapter=L.nativeMacros.formEditor(d,form);
-  assert(designAdapter&&designAdapter.fields[form.formDesign.controls[0].id].includes('Caption'),'control editor not available');
+  assert(designAdapter?.allowAdd&&designAdapter.fieldsFor(form.formDesign.controls[0]).includes('Caption'),'control editor not available');
   form.formDesign.controls[0].properties.Caption='Edited button';
   form.formDesign.controls[0].properties.Left=600;
+  form.formDesign.controls.unshift({id:'draft-label',name:'Label1',type:'Label',properties:{Caption:'New native label',TabIndex:1},parent:null});
   assert(await L.macros.applyProject(d,info.token,records),'native control edit apply failed');
   undoProject();if(app==='ecrivaine')d=L.D.doc;else if(app==='oratrice')d=L.pres;
   assert(L.nativeMacros.projectInfo(d).modules.find(m=>m.kind==='form').formDesign.controls[0].properties.Left===144,'control edit undo failed');
   redoProject();if(app==='ecrivaine')d=L.D.doc;else if(app==='oratrice')d=L.pres;
-  assert(L.nativeMacros.projectInfo(d).modules.find(m=>m.kind==='form').formDesign.controls[0].properties.Left===600,'control edit redo failed');
+  assert(L.nativeMacros.projectInfo(d).modules.find(m=>m.kind==='form').formDesign.controls[1].properties.Left===600,'control edit redo failed');
   const changed=await project(await save(d)), parsed=B.vba.openNative(changed).modules.find(m=>m.kind==='form');
-  assert(parsed.form.controls[0].properties.Caption==='Edited button','native caption edit lost');
-  assert(parsed.form.controls[0].properties.Left===600,'native placement edit lost');
+  assert(parsed.form.controls[0].name==='Label1'&&parsed.form.controls[0].id==='site-2','native structure edit lost');
+  assert(parsed.form.controls[1].properties.Caption==='Edited button','native caption edit lost');
+  assert(parsed.form.controls[1].properties.Left===600,'native placement edit lost');
   d=await loadDoc(await save(d));set(d);
-  assert(L.nativeMacros.projectInfo(d).modules.find(m=>m.kind==='form').formDesign.controls[0].properties.Left===600,'control edit not retained after reopen');
+  assert(L.nativeMacros.projectInfo(d).modules.find(m=>m.kind==='form').formDesign.controls[1].properties.Left===600,'control edit not retained after reopen');
   console.log(app,'M7 control editor native write/reopen OK');
+
+  const draft=L.nativeMacros.projectInfo(d), pages=L.nativeMacros.newModule(d,draft.modules,'form','PagesForm');
+  pages.formDesign.controls=[
+    {name:'Pages1',type:'MultiPage',properties:{Tabs:[{Key:'Basics',Caption:'Basics'},{Key:'Options',Caption:'Options'}]}},
+    {name:'Select1',type:'Frame',parent:'Pages1',properties:{Caption:'Frame on tab two',TabPage:1}},
+    {name:'Switch1',type:'CheckBox',parent:'Select1',properties:{Caption:'Include totals',Value:1}},
+  ];
+  assert(await L.macros.applyProject(d,draft.token,[...draft.modules,pages]),'nested designer draft rejected');
+  const saved=await save(d);await validatePackage(saved);
+  output(app+'-nested-userform.'+ext,saved);
+  d=await loadDoc(saved);set(d);
+  const nested=L.nativeMacros.projectInfo(d).modules.find(m=>m.moduleName==='PagesForm').formDesign.controls;
+  assert(nested[0].type==='MultiPage'&&nested[1].properties.TabPage===1&&nested[2].parent==='Select1','nested designer did not round trip');
+  console.log(app,'M7 MultiPage, Frame and child round trip OK');
 }
 if(process.env.VBA_M7==='1'&&app==='oratrice'){
   d=fresh();set(d);

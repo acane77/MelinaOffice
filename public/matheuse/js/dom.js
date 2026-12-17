@@ -1446,7 +1446,10 @@
     Object.defineProperty(o, 'Width', { enumerable: true, get() { return anchorBox(d).w; }, set(v) { const b = anchorBox(d); b.w = +v; setBox(sh, d, b); } });
     Object.defineProperty(o, 'Height', { enumerable: true, get() { return anchorBox(d).h; }, set(v) { const b = anchorBox(d); b.h = +v; setBox(sh, d, b); } });
     Object.defineProperty(o, 'TextFrame', { enumerable: true, get() { return textFrame(sh, d); } });
-    Object.defineProperty(o, 'OnAction', { enumerable: true, get() { return d.formControl?.macro?.replace(/^\[0\]!/, '') || ''; } });
+    Object.defineProperty(o, 'OnAction', { enumerable: true,
+      get() { return d.formControl?.macro?.replace(/^\[0\]!/, '') || ''; },
+      set(value) { if (!L.sheetObjects.assignControlMacro(sh, d, value)) gap('G-ENGINE', 'Shape.OnAction'); },
+    });
     Object.defineProperty(o, 'ControlFormat', { enumerable: true, get() {
       if (!d.formControl || !sh.drawings.includes(d)) gap('G-ENGINE', 'ControlFormat');
       const api = L.sheetObjects, data = d.formControl, format = stamp({}, () => o);

@@ -290,7 +290,7 @@ Width rw
 Height rw
 TextFrame get TextFrame
 ControlFormat get ControlFormat
-OnAction get
+OnAction rw
 Delete call
 OLEFormat gap G-ENGINE get
 # ControlFormat

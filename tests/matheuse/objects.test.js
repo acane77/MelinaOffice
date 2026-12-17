@@ -73,6 +73,31 @@ test('a worksheet check box updates its linked sheet and both saved control reco
   assert.equal(L.sheetObjects.changeControl(sh, d, 0), false);
 });
 
+test('worksheet button assignment updates both Office records and supports undo and removal', async t => {
+  const wb = await open(t, 'control'); if (!wb) return;
+  const sh = wb.sheets[0], d = sh.drawings.find(d => d.formControl?.type === 'button'), api = L.sheetObjects;
+  const prior = L.nativeMacros;
+  L.nativeMacros = { find: (owner, name) => owner === wb && name === 'SheetButton', prepare() {} };
+  try {
+    assert.equal(api.assignControlMacro(sh, d, '[2]!External'), false);
+    assert.equal(api.assignControlMacro(sh, d, 'SheetButton'), true);
+    assert.equal(d.formControl.macro, '[0]!SheetButton');
+    const verify = async expected => {
+      const { pkg } = await save(wb, 'assign-macro');
+      assert.equal(all(pkg, sheet(pkg)).find(e => e.localName === 'controlPr').getAttribute('macro'), expected);
+      assert.equal(all(pkg, vmlPart(pkg)).find(e => e.localName === 'FmlaMacro')?.textContent ?? null, expected);
+    };
+    await verify('[0]!SheetButton');
+    wb.undo.undo();
+    await verify('[0]!Button1_Click');
+    wb.undo.redo();
+    assert.equal(api.assignControlMacro(sh, d, ''), true);
+    await verify(null);
+  } finally {
+    L.nativeMacros = prior;
+  }
+});
+
 test('controls, OLE, mixed VML and sheet custom properties retain XML dependencies on ordinary saves', async t => {
   for (const kind of Object.keys(fixtures)) {
     const wb = await open(t, kind); if (!wb) return;

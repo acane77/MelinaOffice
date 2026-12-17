@@ -85,6 +85,7 @@
       ] },
       { id: 'developer', label: 'Developer', groups: [
         { label: 'Code', items: ['vbIde', 'macros', 'newUserForm', 'importFormProject', 'openFormProject'] },
+        { label: 'Controls', items: ['sheetControlProperties', 'assignControlMacro'] },
       ] },
     ],
     contextual: [

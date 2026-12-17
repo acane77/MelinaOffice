@@ -6165,6 +6165,11 @@
    "ecrivaine/js/bibliography-ui.js:525"
   ]
  },
+ "Add Page": {
+  "where": [
+   "common/vb-forms.js:1468"
+  ]
+ },
  "Add Row": {
   "where": [
    "common/charts.js:435"
@@ -7453,9 +7458,15 @@
    "oratrice/js/dialogs.js:154"
   ]
  },
+ "Assign Macro": {
+  "where": [
+   "matheuse/js/drawing.js:589",
+   "matheuse/js/objects.js:6"
+  ]
+ },
  "Assign Macro...": {
   "where": [
-   "matheuse/js/drawing.js:568"
+   "matheuse/js/commands.js:164"
   ]
  },
  "Assigns calculated values to names which allow storing intermediate calculation results.": {
@@ -11574,7 +11585,13 @@
  "Controls": {
   "where": [
    "ecrivaine/js/ribbon.js:87",
+   "matheuse/js/ribbon.js:88",
    "oratrice/js/ribbon.js:75"
+  ]
+ },
+ "Controls unavailable in the preview: {0}": {
+  "where": [
+   "common/vb-forms.js:848"
   ]
  },
  "Convert Citation to Static Text": {
@@ -15002,7 +15019,8 @@
  },
  "Edit Form Value": {
   "where": [
-   "ecrivaine/js/fields.js:260"
+   "ecrivaine/js/drawing.js:268",
+   "ecrivaine/js/fields.js:264"
   ]
  },
  "Edit Formatting Rule": {
@@ -20341,6 +20359,11 @@
    "matheuse/js/dialogs3.js:328"
   ]
  },
+ "Invalid MultiPage page count": {
+  "where": [
+   "common/vb-forms.js:1420"
+  ]
+ },
  "Invalid Name Error": {
   "where": [
    "matheuse/js/dialogs3.js:328"
@@ -22147,7 +22170,8 @@
  },
  "Macro name": {
   "where": [
-   "common/vb-ide.js:920"
+   "common/vb-ide.js:920",
+   "matheuse/js/drawing.js:584"
   ]
  },
  "Macro sheets and dialog sheets appear in Sheets. Editing their cells fails. A chart sheet has no Range.": {
@@ -23243,10 +23267,10 @@
  },
  "Move Down": {
   "where": [
+   "common/vb-forms.js:1565",
    "ecrivaine/js/bibliography-ui.js:108",
    "ecrivaine/js/commands.js:567",
-   "ecrivaine/js/outline.js:107",
-   "matheuse/js/ribbon-styles.js:624"
+   "ecrivaine/js/outline.js:107"
   ]
  },
  "Move Object": {
@@ -23260,6 +23284,16 @@
  "Move Page Break": {
   "where": [
    "matheuse/js/grid.js:773"
+  ]
+ },
+ "Move Page Left": {
+  "where": [
+   "common/vb-forms.js:1498"
+  ]
+ },
+ "Move Page Right": {
+  "where": [
+   "common/vb-forms.js:1498"
   ]
  },
  "Move Paragraph": {
@@ -23295,10 +23329,10 @@
  },
  "Move Up": {
   "where": [
+   "common/vb-forms.js:1565",
    "ecrivaine/js/bibliography-ui.js:104",
    "ecrivaine/js/commands.js:566",
-   "ecrivaine/js/outline.js:107",
-   "matheuse/js/ribbon-styles.js:624"
+   "ecrivaine/js/outline.js:107"
   ]
  },
  "Move down": {
@@ -23359,6 +23393,11 @@
  "Movies and sounds are not supported in this edition. Pictures, charts, tables and diagrams are available from the Insert menu.": {
   "where": [
    "oratrice/js/commands.js:97"
+  ]
+ },
+ "MultiPage": {
+  "where": [
+   "common/vb-forms.js:1549"
   ]
  },
  "Multiple": {
@@ -25755,6 +25794,11 @@
    "matheuse/js/ribbon.js:80"
   ]
  },
+ "Page Caption": {
+  "where": [
+   "common/vb-forms.js:1497"
+  ]
+ },
  "Page Down|key": {
   "where": [
    "common/ui.js:59"
@@ -26490,10 +26534,10 @@
  },
  "Picture": {
   "where": [
+   "common/vb-forms.js:1535",
    "ecrivaine/js/app.js:347",
    "ecrivaine/js/commands.js:285",
-   "ecrivaine/js/dialogs.js:945",
-   "ecrivaine/js/dialogs3.js:18"
+   "ecrivaine/js/dialogs.js:945"
   ]
  },
  "Picture &Position": {
@@ -26980,6 +27024,13 @@
    "ecrivaine/js/dialogs.js:259",
    "ecrivaine/js/dialogs.js:349",
    "ecrivaine/js/dialogs.js:465"
+  ]
+ },
+ "Preview Form": {
+  "where": [
+   "common/vb-forms.js:849",
+   "common/vb-forms.js:1545",
+   "common/vb-ide.js:1120"
   ]
  },
  "Preview Results": {
@@ -28282,6 +28333,11 @@
  "Remove Numbering": {
   "where": [
    "ecrivaine/js/commands.js:60"
+  ]
+ },
+ "Remove Page": {
+  "where": [
+   "common/vb-forms.js:1474"
   ]
  },
  "Remove Page &Break": {
@@ -35960,6 +36016,11 @@
    "common/legacy/import.js:31"
   ]
  },
+ "The copied button has no assigned macro in this workbook.": {
+  "where": [
+   "matheuse/js/drawing.js:554"
+  ]
+ },
  "The criteria range is not valid.": {
   "where": [
    "matheuse/js/dialogs2.js:303"
@@ -39786,6 +39847,7 @@
  },
  "Value": {
   "where": [
+   "ecrivaine/js/preserve.js:1081",
    "matheuse/js/dialogs.js:494",
    "matheuse/js/dialogs3.js:310"
   ]

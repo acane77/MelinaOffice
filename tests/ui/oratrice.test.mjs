@@ -501,6 +501,22 @@ test('Typing over a range of table cells goes into the first cell and ends the r
   u.clean();
 }));
 
+test('Slide show: a Forms checkbox receives the click above the inactive ink canvas', () => oratrice(async (u) => {
+  await setup(u, RECT);
+  await u.evaluate("(async()=>{await L.vb.engine();L.pres.slides[0].shapes[0].activeX=" +
+    "{id:'check1',name:'Check1',type:'CheckBox',properties:{Caption:'Include totals',Value:0,Visible:-1,Enabled:-1}};" +
+    "L.show.start({preview:0});})()");
+  const selector = '.show .embedded-form-control input[type="checkbox"]';
+  let target;
+  for (let i = 0; i < 20 && !target; i++) { await pause(50); target = await u.el(selector); }
+  assert.ok(target, 'checkbox was mounted');
+  await u.click(target);
+  assert.equal(await u.evaluate("document.querySelector('" + selector + "')?.checked"), true);
+  assert.equal(await u.evaluate('L.show.active'), true);
+  await u.key('Escape');
+  u.clean();
+}));
+
 test('Slide show: the pen let go in another tab draws nothing after it', () => oratrice(async (u) => {
   await setup(u, '', 2);
   await u.key('F5'); await pause(800);

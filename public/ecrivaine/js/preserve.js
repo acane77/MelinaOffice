@@ -758,6 +758,8 @@
     const type = ['text', 'date', 'dropDownList', 'comboBox', 'checkbox', 'picture', 'bibliography', 'citation'].find(t => child(pr, t)) || 'richText';
     const control = { key: D.nid(), shell: K.fragment(K.parse(xml), { pkg: doc.pkg, part: ctx.part }), type,
       lock: attr(child(pr, 'lock'), 'val'), name: attr(child(pr, 'alias'), 'val') || attr(child(pr, 'tag'), 'val') || 'Content control' };
+    const tp = child(pr, type);
+    if (type === 'checkbox') control.checked = /^(1|true|on)$/i.test(attr(child(tp, 'checked'), 'val') || '0');
     if (child(pr, 'placeholder')) control.related = (doc.pkg?.rels(doc.pkg.main) || []).filter(r => canonical(r.type) === RT('glossaryDocument')).map(r => ({ source: doc.pkg.id, owner: doc.pkg.main, ...r }));
     if (binding) {
       const storeID = (attr(binding, 'storeItemID') || '').toUpperCase();
@@ -769,12 +771,11 @@
         const sd = store?.ownerDocument || store;
         const node = sd?.evaluate(control.binding.xpath, sd, p => ns[p] || null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
         control.binding.complex = !node || (node.nodeType === 1 && node.children.length > 0) || (node.nodeType === 3 && node.parentNode.childNodes.length !== 1) || /^\s*<(\?xml|pkg:package|html|w:)/.test(node.textContent || '');
+        if (type === 'checkbox' && node && /^(?:0|1|true|false)$/i.test(node.textContent.trim())) control.checked = /^(1|true)$/i.test(node.textContent.trim());
       } catch (error) { control.binding.complex = true; }
     }
-    const tp = child(pr, type);
     if (type === 'dropDownList' || type === 'comboBox') control.choices = kids(tp).filter(e => e.localName === 'listItem').map(e => ({ value: attr(e, 'value') || '', text: attr(e, 'displayText') || attr(e, 'value') || '' }));
     if (type === 'date') control.dateFormat = attr(child(tp, 'dateFormat'), 'val');
-    if (type === 'checkbox') control.checked = /^(1|true|on)$/.test(attr(child(tp, 'checked'), 'val') || '0');
     doc.keep.controls = true;
     return control;
   };
@@ -1027,23 +1028,35 @@
     for (const r of P.controls(D.doc).records.values()) if (r.complete && r.start.pos && r.end.pos && D.storyOf(D.doc, r.start.pos.p) === D.storyOf(D.doc, pos.p) && D.cmp(D.doc, r.start.pos, pos) <= 0 && D.cmp(D.doc, pos, r.end.pos) <= 0) found = r;
     return found;
   };
+  P.canSetControlValue = r => {
+    const c = r?.control;
+    return !!(r?.complete && r.start.pos && r.start.pos.p === r.end.pos?.p && typed(c) && !c.converted &&
+      c.lock !== 'contentLocked' && c.lock !== 'sdtContentLocked' &&
+      (!c.binding || c.binding.part && c.binding.xpath && !c.binding.complex));
+  };
   P.setControlValue = function (key, value) {
     const r = P.controls(D.doc).records.get(key);
-    if (!r?.complete || !typed(r.control) || r.control.converted || r.start.pos?.p !== r.end.pos?.p) return false;
+    if (!P.canSetControlValue(r)) return false;
     const c = r.control, p = r.start.pos.p;
-    r.start.touch(); D.touch(p);
     let display = String(value);
     if (c.type === 'checkbox') {
-      value = value === true || value === 'true' ? 'true' : 'false'; c.checked = value === 'true';
-      const tp = child(child(K.parse(c.shell.xml), 'sdtPr'), 'checkbox'), state = child(tp, c.checked ? 'checkedState' : 'uncheckedState');
-      display = state ? String.fromCodePoint(parseInt(attr(state, 'val'), 16)) : c.checked ? '\u2612' : '\u2610';
-    } else if (c.choices) display = c.choices.find(v => v.value === value)?.text ?? String(value);
-    else if (c.type === 'date') {
+      value = value === true || value === 'true' ? 'true' : 'false';
+      const checked = value === 'true';
+      const tp = child(child(K.parse(c.shell.xml), 'sdtPr'), 'checkbox'), state = child(tp, checked ? 'checkedState' : 'uncheckedState');
+      const glyph = parseInt(attr(state, 'val'), 16);
+      display = Number.isInteger(glyph) && glyph >= 0 && glyph <= 0x10ffff ? String.fromCodePoint(glyph) : checked ? '\u2612' : '\u2610';
+    } else if (c.choices) {
+      const choice = c.choices.find(v => v.value === value);
+      if (!choice && c.type === 'dropDownList') return false;
+      display = choice?.text ?? String(value);
+    } else if (c.type === 'date') {
       const date = new Date(String(value).slice(0, 10) + 'T12:00:00');
       if (!Number.isFinite(date.getTime())) return false;
       value = String(value).slice(0, 10) + 'T00:00:00Z';
       if (c.dateFormat && L.fields?.formatDate) display = L.fields.formatDate(date, c.dateFormat);
     }
+    r.start.touch(); D.touch(p);
+    if (c.type === 'checkbox') c.checked = value === 'true';
     c.value = String(value);
     const from = r.start.pos.o, to = r.end.pos.o;
     D.splitAt(p, from); D.splitAt(p, to);
@@ -1056,13 +1069,17 @@
   };
   P.controlDialog = function (record) {
     const c = record?.control;
-    if (!c || !typed(c) || c.converted) return;
-    const apply = value => L.ed.edit('Content Control Value', () => P.setControlValue(c.key, value));
+    if (!P.canSetControlValue(record) || !L.fields.formInteraction()) return;
+    const owner = D.doc;
+    const apply = value => {
+      if (D.doc !== owner || !L.fields.formInteraction() || P.controls(owner).records.get(c.key)?.control !== c) return false;
+      return L.ed.edit('Content Control Value', () => P.setControlValue(c.key, value), { formValue: true });
+    };
     if (c.type === 'checkbox') { apply(!c.checked); return; }
     const input = c.type === 'dropDownList' ? L.h('select', {}, ...(c.choices || []).map(v => L.h('option', { value: v.value, selected: c.value === v.value || record.text === v.text }, v.text)))
       : L.h('input', { type: c.type === 'date' ? 'date' : 'text', value: c.type === 'date' ? (c.value || attr(child(child(K.parse(c.shell.xml), 'sdtPr'), 'date'), 'fullDate') || '').slice(0, 10) : c.value ?? record.text });
-    L.ui.dialog({ title: c.name, width: 340, body: L.h('label', { class: 'col' }, 'Value:', input), buttons: [
-      { label: 'OK', primary: true, onClick: () => { if (c.type === 'date' && !input.value) { input.focus(); return false; } apply(input.value); } }, { label: 'Cancel' } ] });
+    L.ui.dialog({ title: c.name, width: 340, body: L.h('label', { class: 'col' }, L.t('Value'), input), buttons: [
+      { label: 'OK', primary: true, onClick: () => { if (c.type === 'date' && !input.value) { input.focus(); return false; } return apply(input.value); } }, { label: 'Cancel' } ] });
   };
   P.clipboard = function (blocks) {
     const refs = [];
@@ -1095,7 +1112,16 @@
       if (tp && (c.type === 'dropDownList' || c.type === 'comboBox')) xml = setAttrs(xml, tp, { [tp.prefix + ':lastValue']: c.value });
       if (tp && c.type === 'checkbox') {
         const checked = child(tp, 'checked');
-        if (checked) xml = setAttrs(xml, checked, { [checked.prefix + ':val']: c.value === 'true' ? '1' : '0' });
+        const value = c.value === 'true' ? '1' : '0';
+        const ns = 'http://schemas.microsoft.com/office/word/2010/wordml';
+        const element = '<w14:checked xmlns:w14="' + ns + '" w14:val="' + value + '"/>';
+        if (checked?.prefix) xml = setAttrs(xml, checked, { [checked.prefix + ':val']: value });
+        else {
+          const p = location(checked || tp);
+          if (checked) xml = K.patch(xml, [{ start: p.start, end: p.end, value: element }]);
+          else if (/\/>$/.test(xml.slice(p.start, p.openEnd))) xml = inner(xml, tp, element);
+          else xml = K.patch(xml, [{ start: p.openEnd, end: p.openEnd, value: element }]);
+        }
       }
     }
     try {

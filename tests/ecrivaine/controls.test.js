@@ -28,6 +28,31 @@ test('editing a bound value, undo and redo include the XML-store update', () => 
   D.redo(); assert.equal(doc.keep.boundUpdates['store:/root/value'].value, 'he!llo');
 });
 
+test('an unchecked content control with no checked element saves its new Boolean value', () => {
+  const ns = 'http://schemas.microsoft.com/office/word/2010/wordml';
+  const { doc, control } = fixture('<w14:checkbox xmlns:w14="' + ns + '"/>');
+  assert.equal(control.checked, false);
+  D.tx('Set control value', () => P.setControlValue(control.key, true));
+  const record = P.controls(doc).records.get(control.key);
+  assert.equal(record.text, '\u2612');
+  const out = K.parse(xml(doc, record));
+  const checked = out.getElementsByTagNameNS(ns, 'checked')[0];
+  assert.equal(checked.getAttributeNS(ns, 'val'), '1');
+  D.undo();
+  assert.equal(P.controls(doc).records.get(control.key).control.checked, false);
+  D.redo();
+  assert.equal(P.controls(doc).records.get(control.key).control.checked, true);
+});
+
+test('typed content controls keep unavailable bindings and reject absent list choices', () => {
+  const { doc, control } = fixture('<w:dropDownList><w:listItem w:displayText="One" w:value="1"/></w:dropDownList>');
+  assert.equal(P.setControlValue(control.key, '2'), false);
+  control.binding = { source: 'source', part: 'customXml/item1.xml', xpath: '/data/value', complex: true };
+  assert.equal(P.setControlValue(control.key, '1'), false);
+  assert.equal(P.controls(doc).records.get(control.key).text, 'hello');
+  assert.equal(control.binding.complex, true);
+});
+
 test('content and deletion locks roll back changes without a history entry', () => {
   for (const [lock, operation] of [
     ['contentLocked', p => O.insertText(D.pos(p, 2), '!')],
