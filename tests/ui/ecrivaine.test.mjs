@@ -90,6 +90,40 @@ for (const leave of ['a click into text', 'Esc']) {
   }, { look: 'classic' }));
 }
 
+test('native Word form controls render as controls, open their own properties on double-click and save values', () => inEcrivaine(PARAS(['Text: ', 'Check: ', 'List: ']), async (u) => {
+  await u.evaluate(`(() => { const {D,O}=L; D.tx('Insert form controls',()=>{
+    for (const [i,type] of ['text','checkbox','dropdown'].entries()) {
+      const p=D.doc.main.blocks[i]; O.insertFormField(D.pos(p,D.plen(p)),type);
+    }
+  }); })()`);
+  await pause(300);
+  const control = type => `[data-fftype="${type}"]:not(.ffarrow)`;
+  const fid = type => u.evaluate(`document.querySelector('${control(type)}').dataset.ffid`);
+  for (const type of ['text','checkbox','dropdown']) {
+    const target = control(type);
+    assert.ok(await u.evaluate(`(() => { const el=document.querySelector('${target}'); return el.getBoundingClientRect().width>0 && (el.classList.contains('ffcb') || getComputedStyle(el).boxShadow!=='none'); })()`), type+' has a visible control');
+    await u.dblclick(await u.el(target));
+    assert.equal(await u.evaluate("document.querySelector('#form-editor-control').value"), await fid(type), 'opens the clicked control');
+    if (type === 'text') {
+      await u.click(await u.el('#form-editor-current'));
+      await u.key('Home'); await u.key('End',{shift:true}); await u.type('Hello');
+      await u.click(await u.el('.dlg .btn.primary'));
+      assert.equal(await u.evaluate("document.querySelector('[data-fftype=text]').textContent"), 'Hello');
+    } else {
+      await u.esc();
+      if (type === 'checkbox') assert.equal(await u.evaluate("L.D.fields(L.D.doc).find(f=>f.it.ff?.type==='checkbox').it.ff.checked"), false, 'double-click does not toggle');
+    }
+  }
+  await u.click(await u.el(control('checkbox'))); await pause(250);
+  assert.equal(await u.evaluate("L.D.fields(L.D.doc).find(f=>f.it.ff?.type==='checkbox').it.ff.checked"), true);
+  await u.click(await u.el('.ffarrow'));
+  const entry = await u.evaluate(`(() => {const el=[...document.querySelectorAll('.menu .m-item')].find(e=>e.textContent.trim()==='Item 2');const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);
+  await u.click(entry);
+  assert.equal(await u.evaluate("document.querySelector('[data-fftype=dropdown]:not(.ffarrow)').textContent"), 'Item 2');
+  const saved = await u.evaluate(`(async()=>{const d=(await L.docx.read(new Uint8Array(await (await L.docx.write(L.D.doc)).arrayBuffer()))).doc;return L.D.fields(d).filter(f=>f.it.ff).map(f=>[f.it.ff.type,f.it.ff.checked??f.it.ff.result??null,L.D.ptext(f.p)]);})()`);
+  assert.deepEqual(saved,[['text',null,'Text: Hello'],['checkbox',true,'Check: '],['dropdown',1,'List: Item 2']]);
+}, { look: 'classic' }));
+
 /* ---------- the audit items ---------- */
 
 const FIND = ['Alpha beta gamma.', 'Second beta paragraph.', 'Third beta paragraph.'];

@@ -1358,6 +1358,10 @@
     /* the part of the page not being edited (the body while a header is, a header while the body is) takes no
        caret; a double-click there switches (onDblClick) */
     if (offLimits(t)) { e.preventDefault(); return; }
+    if (e.button === 0 && t.closest && t.closest('.ffcb[data-ffid], .ffarrow, .ffempty')) {
+      e.preventDefault();
+      return;
+    }
     /* an equation is one character: the press selects it whole and never puts the caret in the MathML */
     const mathEl = t.closest && t.closest('.math');
     if (mathEl && mathEl.closest('.p')) {
@@ -1451,8 +1455,41 @@
     put(line);
     L.ui.drag(e, { threshold: 0, move(ev) { const cur = lineAt(ev.clientY); if (cur) put(cur); }, up() { setTimeout(selDone, 0); } });
   }
+  // A checkbox click waits briefly for the second click, so opening its
+  // properties neither changes the checkbox nor replaces its DOM target.
+  let pendingFormClick = null;
+  function cancelFormClick() {
+    if (pendingFormClick) clearTimeout(pendingFormClick.timer);
+    pendingFormClick = null;
+  }
   function onClick(e) {
     const t = e.target;
+    const ff = t.closest && t.closest('[data-ffid]');
+    if (ff && !E.readOnly && !offLimits(t)) {
+      if (ff.classList.contains('ffarrow')) {
+        e.preventDefault();
+        if (e.detail <= 1) L.fields.chooseFormItem(ff.dataset.ffid, ff.getBoundingClientRect());
+        return;
+      }
+      if (ff.classList.contains('ffcb')) {
+        e.preventDefault();
+        // A second click cancels the pending toggle, then dblclick opens properties.
+        if (e.detail > 1) { cancelFormClick(); return; }
+        if (pendingFormClick) { clearTimeout(pendingFormClick.timer); pendingFormClick.run(); }
+        const owner = D.doc, fid = ff.dataset.ffid;
+        const original = D.fields(owner).find(f => f.it.fid === fid)?.it;
+        const run = () => {
+          pendingFormClick = null;
+          if (D.doc !== owner || E.readOnly) return;
+          const f = D.fields(owner).find(x => x.it.fid === fid && x.it === original);
+          if (f && !f.it.ff.disabled && !f.it.lock) E.edit('Check Box', () => {
+            D.touch(f.p); f.it.ff = { ...f.it.ff, checked: !f.it.ff.checked }; return E.sel;
+          });
+        };
+        pendingFormClick = { run, timer: setTimeout(run, 450) };
+        return;
+      }
+    }
     const control = t.closest && t.closest('[data-control]');
     if (control && !E.readOnly) {
       const record = L.preserve.controls(D.doc).records.get(+control.dataset.control);
@@ -1468,15 +1505,16 @@
     }
     const nr = t.closest && t.closest('.nref');
     if (nr && L.app && L.app.gotoNote && e.detail === 2) L.app.gotoNote(nr.dataset.note);
-    /* a check box (task lists, form fields) ticks on click */
-    const cb = t.closest && t.closest('.ffcb');
-    if (cb && !E.readOnly) {
-      const f = D.fields(D.doc).find((x) => x.it.fid === cb.dataset.fid && x.it.ff);
-      if (f && !f.it.ff.disabled && !f.it.lock) E.edit('Check Box', () => { D.touch(f.p); f.it.ff = Object.assign({}, f.it.ff, { checked: !f.it.ff.checked }); return E.sel; });
-    }
   }
   function onDblClick(e) {
     const t = e.target;
+    const ff = t.closest && t.closest('[data-ffid]');
+    if (ff && !E.readOnly && !offLimits(t)) {
+      cancelFormClick();
+      e.preventDefault();
+      L.fields.controlEditor(ff.dataset.ffid);
+      return;
+    }
     if (t.closest && t.closest('.math')) { e.preventDefault(); if (L.dlg && L.dlg.editEquation) L.dlg.editEquation(); return; }
     const hf = t.closest && t.closest('.pg-hdr, .pg-ftr');
     if (hf && !LY.hfEdit && L.app && L.app.editHeaderFooter) { e.preventDefault(); L.app.editHeaderFooter(hf.dataset.kind, +hf.closest('.pg').dataset.pg, e); return; }

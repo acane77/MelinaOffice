@@ -1025,11 +1025,25 @@
     const controls = (p.pPr.sdts || []).slice();
     const controlSpan = el => { const c = controls.at(-1); if (c && !c.converted && c.type === 'checkbox') { el.dataset.control = c.key; el.style.cursor = 'pointer'; el.title = c.name; } };
     let lastSpan = null, lastCss = null, groupNum = false;
+    let formField = null;
+    const fieldTag = (el, field) => {
+      el.dataset.ffid = field.it.fid;
+      el.dataset.fftype = field.it.ff.type;
+      if (field.it.ff.disabled || field.it.lock) el.dataset.ffdisabled = 'true';
+    };
     for (let idx = 0; idx < items.length; idx++) {
       const it = items[idx];
       const n = D.ilen(it);
       const s = pos, e = pos + n;
       pos = e;
+      // Track the result even when a paragraph fragment starts inside it.
+      // Keep each mapped text span intact: no fake text or nested caret nodes.
+      if (formField && idx >= formField.endIdx) formField = null;
+      if (!ctx.fieldCodes && it.t === 'fb' && ['text','dropdown'].includes(it.ff?.type)) {
+        const f = findFieldEnd(items, idx, it.fid, s);
+        if (f?.plain && f.sepIdx >= 0) formField = { ...f, it };
+        lastSpan = null;
+      }
       /* zero-length markers */
       if (n === 0) {
         if (it.t === 'sdts') { controls.push(it.control); lastSpan = null; }
@@ -1037,7 +1051,24 @@
         if (s < from || s > to) { trackMarker(it, open, fieldDepth); continue; }
         if (s === to && to !== from && to < (ctx._plen != null ? ctx._plen : D.plen(p)) && it.t !== 'ce' && it.t !== 'be' && it.t !== 'fe') { continue; }
         trackMarker(it, open, fieldDepth);
-        if (it.t === 'cs' || it.t === 'ce') {
+        if (formField && it.t === 'fe' && it.fid === formField.it.fid && (s > from || formField.resLen === 0 && s === from)) {
+          // An empty result still has an editable control target. The arrow
+          // is a separate hit area, not part of the document's saved text.
+          if (!formField.resLen) {
+            const m = document.createElement('span');
+            m.className = 'ffvalue ffempty ffstart ffend'; m.contentEditable = 'false'; m.dataset.z = s;
+            m.style.cssText = R.runCSS(D.rProps(d, p, formField.it, tctx), mult);
+            fieldTag(m, formField); pc.appendChild(m);
+          }
+          if (formField.it.ff.type === 'dropdown') {
+            const m = document.createElement('span');
+            m.className = 'ffarrow'; m.contentEditable = 'false'; m.dataset.z = s;
+            m.style.cssText = R.runCSS(D.rProps(d, p, formField.it, tctx), mult);
+            fieldTag(m, formField); m.setAttribute('aria-label', L.t('Choose an item'));
+            pc.appendChild(m);
+          }
+          lastSpan = null;
+        } else if (it.t === 'cs' || it.t === 'ce') {
           if (ctx.showComments !== false && d.comments[it.id]) {
             const m = document.createElement('span');
             m.className = 'cmk ' + (it.t === 'cs' ? 'cmk-s' : 'cmk-e');
@@ -1070,6 +1101,10 @@
           m.contentEditable = 'false';
           m.dataset.z = s;
           m.dataset.fid = it.fid;
+          fieldTag(m, { it });
+          m.dataset.checked = String(!!it.ff.checked);
+          m.setAttribute('role', 'checkbox');
+          m.setAttribute('aria-checked', String(!!it.ff.checked));
           const rr = D.rProps(d, p, it, tctx);
           m.style.cssText = R.runCSS(Object.assign({}, rr, { font: 'Segoe UI Symbol', sz: it.ff.size || rr.sz }), mult);
           m.textContent = it.ff.checked ? '\u2612' : '\u2610';
@@ -1125,6 +1160,8 @@
       if (r.hidden) cls.push('hid');
       if (fieldDepth.length) cls.push('fr');
       if (r.link || rp.link) cls.push('lnk');
+      const formResult = formField && idx > formField.sepIdx && idx < formField.endIdx - 1 ? formField : null;
+      if (formResult) cls.push('ffvalue');
       let el;
       if (it.t === 'text') {
         if (groupNum) cls.push('eqnum');
@@ -1184,7 +1221,7 @@
               pieceExtra += `;line-height:${line + 2 * shift}px;vertical-align:-${shift}px;position:relative;top:-${shift}px;text-underline-offset:calc(0.12em + ${R.px(extraPt)}px)`;
             }
             const css = R.runCSS(rr, mult, ctx.dkPara ? { autoWhite: true, key: 'w' } : null) + pieceExtra;
-            const clsS = cls.join(' ') + (lang ? '|' + lang : '');
+            const clsS = cls.join(' ') + (lang ? '|' + lang : '') + (formResult ? '|' + formResult.it.fid : '');
             if (lastSpan && lastCss === css + '|' + clsS && +lastSpan.dataset.o + +lastSpan.dataset.n === at) {
               lastSpan.firstChild.appendData(display);
               lastSpan.dataset.n = +lastSpan.dataset.n + part.text.length;
@@ -1199,8 +1236,13 @@
               if (r.noProof) el.spellcheck = false;
               if (lang) el.lang = lang;
               controlSpan(el);
+              if (formResult) fieldTag(el, formResult);
               pc.appendChild(el);
               lastSpan = el; lastCss = css + '|' + clsS;
+            }
+            if (formResult && lastSpan) {
+              if (+lastSpan.dataset.o === Math.max(from, formResult.resStart)) lastSpan.classList.add('ffstart');
+              if (at + part.text.length === Math.min(to, formResult.resStart + formResult.resLen)) lastSpan.classList.add('ffend');
             }
             at += part.text.length;
           }
@@ -1417,15 +1459,15 @@
     else if (it.t === 'fe') { const i = fieldDepth.lastIndexOf(it.fid); if (i >= 0) fieldDepth.splice(i, 1); }
   }
   /** locate a field's separate/end within one paragraph */
-  function findFieldEnd(items, bIdx, fid) {
-    let pos = 0;
-    for (let k = 0; k <= bIdx; k++) pos += D.ilen(items[k]);
-    let sepIdx = -1, resStart = pos, resLen = 0, firstRes = null;
+  function findFieldEnd(items, bIdx, fid, start) {
+    let pos = start ?? 0;
+    if (start == null) for (let k = 0; k <= bIdx; k++) pos += D.ilen(items[k]);
+    let sepIdx = -1, resStart = pos, resLen = 0, firstRes = null, plain = true;
     for (let k = bIdx + 1; k < items.length; k++) {
       const x = items[k];
       if (x.fid === fid && x.t === 'fs') { sepIdx = k; resStart = pos; continue; }
-      if (x.fid === fid && x.t === 'fe') return { endIdx: k + 1, resStart: sepIdx >= 0 ? resStart : pos, resLen: sepIdx >= 0 ? resLen : 0, firstRes };
-      if (sepIdx >= 0) { resLen += D.ilen(x); if (!firstRes && x.t === 'text') firstRes = x; }
+      if (x.fid === fid && x.t === 'fe') return { endIdx: k + 1, sepIdx, resStart: sepIdx >= 0 ? resStart : pos, resLen: sepIdx >= 0 ? resLen : 0, firstRes, plain };
+      if (sepIdx >= 0) { resLen += D.ilen(x); if (x.t !== 'text') plain = false; if (!firstRes && x.t === 'text') firstRes = x; }
       pos += D.ilen(x);
     }
     return null;

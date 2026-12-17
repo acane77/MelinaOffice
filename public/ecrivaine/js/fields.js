@@ -217,12 +217,38 @@
     return out;
   };
 
+  // The dropdown's arrow changes the actual legacy field value and selected
+  // list entry; it never inserts a separate text run outside the field.
+  F.chooseFormItem = function(fid, rect) {
+    const owner = doc(), field = D.fields(owner).find(f => f.it.fid === fid);
+    if (E.readOnly || field?.it.ff?.type !== 'dropdown' || field.it.ff.disabled || field.it.lock) return;
+    const ff = field.it.ff;
+    if (!ff.entries?.length) return;
+    L.ui.openMenu(ff.entries.map((entry, i) => ({
+      label: String(entry).replace(/&/g, '&&'), raw: true,
+      checked: () => i === (ff.result || 0), run: () => {
+        if (doc() !== owner || E.readOnly) return;
+        const live = D.fields(owner).find(f => f.it.fid === fid);
+        if (!live || live.it.ff !== ff || i === (ff.result || 0) || live.it.lock) return;
+        const story = D.storyOf(owner, live.p), parts = O.findField(story, fid);
+        if (!parts.sep || !parts.end || parts.sep.p !== parts.end.p || !parts.sep.p.runs.slice(parts.sep.i + 1, parts.end.i).every(r => r.t === 'text')) return;
+        E.edit('Select Form Item', () => {
+          D.touch(live.p); live.it.ff = { ...ff, result: i };
+          O.setFieldResult(story, fid, entry);
+          const end = O.findField(story, fid).end;
+          return end ? D.pos(end.p, end.o) : E.sel;
+        });
+      }
+    })), { left: rect.left, bottom: rect.bottom }, { selectFirst: true });
+  };
+
   F.controlEditor = function(fid) {
     const owner=doc(),ui=L.ui,h=L.h;
     if(E.readOnly)return;
     const candidates=D.fields(owner).filter(f=>['checkbox','text','dropdown'].includes(f.it.ff?.type));
     if(!candidates.length){ui.msg('Insert a form control first.');return;}
-    const body=h('div',{class:'col'}),select=ui.select(candidates.map(f=>[f.it.fid,f.it.ff.name||f.it.fid]),fid||F.inSelection().find(f=>f.it.ff)?.fid||candidates[0].it.fid,null,{translate:'no'});
+    const requested=fid||F.inSelection().find(f=>f.it.ff)?.fid;
+    const body=h('div',{class:'col'}),select=ui.select(candidates.map(f=>[f.it.fid,f.it.ff.name||f.it.fid]),candidates.some(f=>f.it.fid===requested)?requested:candidates[0].it.fid,null,{translate:'no',id:'form-editor-control'});
     const detail=h('div',{class:'col'});body.append(h('label',{text:'Control'}),select,detail);
     let field,inputs;
     const label=(name,el)=>h('label',{class:'row'},h('span',{text:name}),el);
@@ -231,18 +257,23 @@
       const ff=field.it.ff,story=D.storyOf(owner,field.p),parts=O.findField(story,field.it.fid);
       const plain=parts.sep&&parts.end&&parts.sep.p===parts.end.p&&parts.sep.p.runs.slice(parts.sep.i+1,parts.end.i).every(r=>r.t==='text');
       const value=plain?parts.sep.p.runs.slice(parts.sep.i+1,parts.end.i).map(r=>r.text).join(''):'';
-      inputs={name:h('input',{type:'text',value:ff.name,maxlength:40}),disabled:ui.check('Disabled',!!ff.disabled),plain,value};
+      inputs={name:h('input',{type:'text',value:ff.name,maxlength:40,id:'form-editor-name'}),disabled:ui.check('Disabled',!!ff.disabled),plain,value};
       detail.replaceChildren(label('Name',inputs.name),inputs.disabled);
       if(ff.type==='checkbox'){
         inputs.checked=ui.check('Checked',!!ff.checked);inputs.def=ui.check('Default checked',!!ff.def);detail.append(inputs.checked,inputs.def);
       }else if(ff.type==='text'){
         inputs.def=h('input',{type:'text',value:ff.def||''});
-        inputs.current=h('input',{type:'text',value,disabled:!plain});
+        inputs.current=h('input',{type:'text',value,disabled:!plain,id:'form-editor-current'});
         inputs.max=h('input',{type:'number',min:0,max:32767,value:ff.maxLength||0});
         detail.append(label('Default text',inputs.def),label('Current text',inputs.current),label('Maximum length',inputs.max));
       }else {
         inputs.entries=h('textarea',{rows:5,spellcheck:'false',value:(ff.entries||[]).join('\n')});inputs.entries.value=(ff.entries||[]).join('\n');
-        inputs.index=h('input',{type:'number',min:1,max:25,value:(ff.result||0)+1});
+        inputs.index=ui.select((ff.entries||[]).map((entry,i)=>[i+1,entry]),(ff.result||0)+1,null,{translate:'no',id:'form-editor-item'});
+        inputs.entries.addEventListener('input',()=>{
+          const old=Number(inputs.index.value)||1,entries=inputs.entries.value.split(/\r?\n/).filter(s=>s.length);
+          inputs.index.replaceChildren(...entries.map((entry,i)=>h('option',{value:i+1,text:entry,translate:'no'})));
+          inputs.index.value=String(Math.min(old,entries.length));
+        });
         detail.append(label('List entries (one per line)',inputs.entries),label('Selected item',inputs.index));
       }
     }
@@ -266,7 +297,13 @@
         if(!ff.entries.length||ff.entries.length>25||ff.entries.some(x=>x.length>255)||!Number.isInteger(ff.result)||ff.result<0||ff.result>=ff.entries.length||!inputs.plain){ui.msg('Enter up to 25 list entries and a valid selected item.');return false;}
         value=ff.entries[ff.result];if(value===inputs.value)value=null;
       }
-      E.edit('Edit Form Control',()=>{D.touch(live.p);live.it.ff=ff;if(value!==null)O.setFieldResult(D.storyOf(owner,live.p),live.it.fid,value);return E.sel;});
+      return E.edit('Edit Form Control',()=>{
+        D.touch(live.p);live.it.ff=ff;
+        const story=D.storyOf(owner,live.p);
+        if(value!==null)O.setFieldResult(story,live.it.fid,value);
+        const end=O.findField(story,live.it.fid).end;
+        return end?D.pos(end.p,end.o):E.sel;
+      });
     }},{label:'Cancel'}]});
   };
 
