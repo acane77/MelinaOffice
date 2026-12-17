@@ -13,7 +13,8 @@ test('an Immediate statement writes the presentation through the IR', { timeout:
   assert.equal(fs.readFileSync(oratrice, 'utf8'), code);
   assert.match(fs.readFileSync(path.join(__dirname, '../../.gitignore'), 'utf8'), /\/public\/oratrice\/vendor\/vb6\//);
   assert.doesNotMatch(code, /\/\* host\.js \*\//);
-  assert.doesNotMatch(code, /BrowserForm/);
+  assert.match(code, /class BrowserForm\b/); // portable controls are now shared
+  assert.doesNotMatch(code, /class ApplicationHost\b/);
   assert.equal(typeof VB6Engine.VirtualMachine, 'function');
 
   fresh();

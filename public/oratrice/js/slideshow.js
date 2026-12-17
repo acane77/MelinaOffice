@@ -854,7 +854,27 @@
     redrawInk();
   }
   function onWheel(e) { if (!st || st.pen) return; if (e.deltaY > 0) S.next(); else if (e.deltaY < 0) S.prev(); }
+  let actionRunning = false;
+  async function macroAction(name) {
+    if (actionRunning) return;
+    actionRunning = true;
+    const owner = L.pres, show = root;
+    const previous = show.style.zIndex;
+    // Fullscreen places the show above even modal dialogs. Leave fullscreen
+    // before requesting authorization; keep the slide visible behind dialogs.
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      show.style.zIndex = '1900';
+      await L.nativeMacros.runAction(owner, () => S.active && root === show ? L.pres : null, name);
+    } catch (error) {
+      await L.ui.msg(error.message, { title: 'Macros', icon: 'warn' });
+    } finally {
+      show.style.zIndex = previous;
+      actionRunning = false;
+    }
+  }
   function follow(link) {
+    if (link.macro) { void macroAction(link.macro); return; }
     if (link.url) { const a = h('a', { href: link.url, target: '_blank', rel: 'noopener noreferrer' }); document.body.appendChild(a); a.click(); a.remove(); return; }
     if (link.slide) { const i = L.pres.slides.findIndex((s) => s.id === link.slide); if (i >= 0) S.goto(i); return; }
     switch (link.action) {

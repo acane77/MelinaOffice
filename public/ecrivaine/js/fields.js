@@ -217,6 +217,59 @@
     return out;
   };
 
+  F.controlEditor = function(fid) {
+    const owner=doc(),ui=L.ui,h=L.h;
+    if(E.readOnly)return;
+    const candidates=D.fields(owner).filter(f=>['checkbox','text','dropdown'].includes(f.it.ff?.type));
+    if(!candidates.length){ui.msg('Insert a form control first.');return;}
+    const body=h('div',{class:'col'}),select=ui.select(candidates.map(f=>[f.it.fid,f.it.ff.name||f.it.fid]),fid||F.inSelection().find(f=>f.it.ff)?.fid||candidates[0].it.fid,null,{translate:'no'});
+    const detail=h('div',{class:'col'});body.append(h('label',{text:'Control'}),select,detail);
+    let field,inputs;
+    const label=(name,el)=>h('label',{class:'row'},h('span',{text:name}),el);
+    function refresh(){
+      field=candidates.find(f=>f.it.fid===select.value);if(!field)return;
+      const ff=field.it.ff,story=D.storyOf(owner,field.p),parts=O.findField(story,field.it.fid);
+      const plain=parts.sep&&parts.end&&parts.sep.p===parts.end.p&&parts.sep.p.runs.slice(parts.sep.i+1,parts.end.i).every(r=>r.t==='text');
+      const value=plain?parts.sep.p.runs.slice(parts.sep.i+1,parts.end.i).map(r=>r.text).join(''):'';
+      inputs={name:h('input',{type:'text',value:ff.name,maxlength:40}),disabled:ui.check('Disabled',!!ff.disabled),plain,value};
+      detail.replaceChildren(label('Name',inputs.name),inputs.disabled);
+      if(ff.type==='checkbox'){
+        inputs.checked=ui.check('Checked',!!ff.checked);inputs.def=ui.check('Default checked',!!ff.def);detail.append(inputs.checked,inputs.def);
+      }else if(ff.type==='text'){
+        inputs.def=h('input',{type:'text',value:ff.def||''});
+        inputs.current=h('input',{type:'text',value,disabled:!plain});
+        inputs.max=h('input',{type:'number',min:0,max:32767,value:ff.maxLength||0});
+        detail.append(label('Default text',inputs.def),label('Current text',inputs.current),label('Maximum length',inputs.max));
+      }else {
+        inputs.entries=h('textarea',{rows:5,spellcheck:'false',value:(ff.entries||[]).join('\n')});inputs.entries.value=(ff.entries||[]).join('\n');
+        inputs.index=h('input',{type:'number',min:1,max:25,value:(ff.result||0)+1});
+        detail.append(label('List entries (one per line)',inputs.entries),label('Selected item',inputs.index));
+      }
+    }
+    select.addEventListener('change',refresh);refresh();
+    ui.dialog({title:'Control Editor',body,width:420,buttons:[{label:'OK',primary:true,onClick:()=>{
+      if(doc()!==owner||E.readOnly)return;
+      const live=D.fields(owner).find(f=>f.it.fid===field.it.fid);
+      if(!live)return;
+      const ff={...live.it.ff},name=inputs.name.value.trim();
+      if(!/^[A-Za-z_][A-Za-z0-9_]{0,39}$/.test(name)||D.fields(owner).some(f=>f.it.fid!==live.it.fid&&f.it.ff?.name?.toLowerCase()===name.toLowerCase())){ui.msg('The control name is invalid or already in use.');return false;}
+      ff.name=name;ff.disabled=inputs.disabled.input.checked;
+      let value=null;
+      if(ff.type==='checkbox'){ff.checked=inputs.checked.input.checked;ff.def=inputs.def.input.checked;}
+      else if(ff.type==='text'){
+        ff.def=inputs.def.value;ff.maxLength=Number(inputs.max.value);
+        if(!Number.isInteger(ff.maxLength)||ff.maxLength<0||ff.maxLength>32767||(ff.maxLength&&(ff.def.length>ff.maxLength||inputs.current.value.length>ff.maxLength))){ui.msg('Enter text within the maximum length.');return false;}
+        if(inputs.plain&&inputs.current.value!==inputs.value)value=inputs.current.value;
+      }else {
+        ff.entries=inputs.entries.value.split(/\r?\n/).filter(s=>s.length);
+        ff.result=Number(inputs.index.value)-1;
+        if(!ff.entries.length||ff.entries.length>25||ff.entries.some(x=>x.length>255)||!Number.isInteger(ff.result)||ff.result<0||ff.result>=ff.entries.length||!inputs.plain){ui.msg('Enter up to 25 list entries and a valid selected item.');return false;}
+        value=ff.entries[ff.result];if(value===inputs.value)value=null;
+      }
+      E.edit('Edit Form Control',()=>{D.touch(live.p);live.it.ff=ff;if(value!==null)O.setFieldResult(D.storyOf(owner,live.p),live.it.fid,value);return E.sel;});
+    }},{label:'Cancel'}]});
+  };
+
   /* ================= evaluation ================= */
   const docProp = (k) => { const d = doc(); const v = d.props[k]; return v == null ? '' : String(v); };
   const user = () => L.store.get('userName', 'Ecrivaine User');

@@ -303,6 +303,13 @@
   C('insertBreak', { label: '&Break...', enabled: canEdit, run: dlg('breakDlg') });
   C('pageNumbers', { label: 'Page N&umbers...', enabled: canEdit, run: dlg('pageNumbers') });
   C('dateTime', { label: 'Date and &Time...', icon: 'date', enabled: canEdit, run: dlg('dateTime') });
+  for(const [type,id,label,icon] of [['text','insertFormText','Text Form Field','textBox'],['checkbox','insertFormCheck','Check Box Form Field','field'],['dropdown','insertFormList','Drop-Down Form Field','field']]){
+    C(id,{label:L.N(label),icon,enabled:canEdit,run:()=>E.edit(L.N('Insert Form Control'),()=>O.insertFormField(E.deleteSelection(),type))});
+  }
+  C('editFormControl',{label:'Control Editor...',icon:'options',enabled:()=>canEdit()&&D.fields(doc()).some(f=>['checkbox','text','dropdown'].includes(f.it.ff?.type)),run:()=>L.fields.controlEditor()});
+  C('newUserForm',{label:'New UserForm...',icon:'macros',enabled:canEdit,run:()=>L.vbIde.openNativeProject('addForm')});
+  C('importFormProject',{label:'Import Form Project...',icon:'macros',enabled:canEdit,run:()=>L.vbIde.openNativeProject('importForm')});
+  C('openFormProject',{label:'UserForm Project...',icon:'macros',enabled:canEdit,run:()=>L.vbIde.openNativeProject()});
   C('insertField', { label: '&Field...', enabled: canEdit, run: dlg('field') });
   C('insertSymbol', { label: '&Symbol...', icon: 'symbol', enabled: canEdit, run: dlg('symbol') });
   C('insertEquation', { label: '&Equation...', icon: 'equation', tip: 'Insert Equation', enabled: canEdit, run: dlg('equation') });

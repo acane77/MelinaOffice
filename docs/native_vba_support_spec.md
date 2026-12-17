@@ -528,3 +528,65 @@ history/copy coverage, explicit macro-free Save As, protected/unsupported projec
 fixtures, further platform/type and Office library conformance, and independent
 Office execution and preservation tests. Native UserForms and automatic Office
 events remain M7/M8; do not treat stabilization as milestone acceptance.
+
+## M7 implementation progress
+
+This is an implementation tranche, **not M7 acceptance**. The acceptance scope
+in §7 and the milestone table remains unchanged.
+
+| Track | Integrated path | Still required before acceptance |
+|---|---|---|
+| M7a | Pinned VB6 project importer/exporter, source ZIP/directory selection, shared BrowserForm and control runtime, MDI controller, shared FormDesigner workspace with basic arrangement, tab order, properties, source, clipboard and history | Audit all portable controls, properties/events, actual FRX visual resources, custom/source controls, data and permitted file providers, complete designer property pages, event signatures and debugging; run example projects in all three browser hosts |
+| M7b | Bounded MS-OFORMS form/site/stream reader, seven streamed standard control classes, source-only preservation, modal and initial modeless UserForm execution in the owning project VM, new flat UserForms with Label/TextBox/CommandButton, VB6 source project conversion, native designer storage creation, Control Editor for new forms and existing supported geometry/Caption fields, surgical native record updates and history | Full designer property coverage and structural editing of imported/saved forms, full standard MSForms inventory, nested/storage controls and resources, exact lifecycle/default member/event semantics and real Office-authored acceptance files |
+| M7c | Native Oratrice shape macro action read/write, action selection and authorized slide-show execution. Ecrivaine Shapes ▸ Controls inserts native Word text, checkbox and dropdown form fields and offers a document-field property editor, New UserForm and Import Form Project commands. | Native worksheet Form Controls and linked-cell/range bindings; complete Word legacy field/SDT interactions and bindings; ActiveX/MSForms embedded controls, placement/design and events in all three hosts; creation and full preservation/history acceptance |
+
+Consent for saved explicit macro runs is per open project and source/binding
+signature; it is not a permanent document trust decision and does not permit
+external access. Document actions/drafts require separate confirmation.
+
+Node tests in `tests/vba/m7.test.mjs` exercise the pinned classic project
+import/export, authorization scope, synthetic MS-OFORMS records and CFB
+preservation, synthetic native UserForm execution/save in each real app
+adapter, native caption/geometry edit with undo/redo and save/reopen in each host, and slide macro action round-trip/authorization. The form binary
+fixture is constructed from the specification; it is not an Office-authored
+UserForm and does not establish Office acceptance. Browser interaction and
+Microsoft Office acceptance remain pending.
+
+The native project editor exposes **Control Editor…** when a supported, editable
+UserForm is selected. A standard module or a project without a form does not
+have a visual design to edit. **Add UserForm** creates a flat designer;
+**Import Form Project…** converts supported VB6 source files into a native VBA
+project draft. The new-form toolbox supports Label, TextBox and CommandButton;
+existing imported/saved forms expose only fields representable by their native
+records. Apply Changes commits one document history action. The writer creates
+or patches native designer f/o streams, VBFrame and module records, not a
+private XML representation. Signed/protected projects and opaque designs are
+not editable. Unsupported properties and control families remain M7 work.
+
+The `examples/vb/leverage_loss/` acceptance candidate is tested through the
+actual Ecrivaine Node host: import three source files, convert Form_Load to
+UserForm_Initialize and KeyPress to the MSForms ReturnInteger signature, preserve source in a suitable project code page, save a
+macro-enabled Word document, reopen the form, run ShowLeverageLoss modeless,
+calculate 2.2 and insert a table using the Word DOM. The test also saves and
+reopens the table, adds a blank UserForm to an Office-authored macro project
+without changing prior module source, and round-trips all three Word legacy
+form field types. The KeyPress runtime adapter converts the signature back to the portable mutable Integer cell without changing saved source. This is not an independent Microsoft Word execution or
+visual test.
+
+Testing: targeted M7 tests include synthetic native record geometry/caption
+writes (including Unicode and length changes), identity-change rejection, and
+each app's real project edit/history and OOXML round-trip. The browser quick
+check could not start Chromium/CDP in the current environment; visual UI
+verification is still required.
+
+Targeted regressions: 42/42 passed (native VBA tests, portable form host,
+i18n, Ecrivaine/Oratrice VB host tests). A later M7/i18n subset including
+the Control Editor entry changes passed 16/16. The broader Node run had
+226 passes and six failures: two issue render tests and the locale test
+could not start the local server; the license inventory and two Matheuse
+large-sheet checks also failed in files outside this change. Those three
+failures have not been independently reproduced at HEAD. The UI quick run
+could not reach/start Chromium. No browser or Office visual acceptance is
+claimed.
+
+The leverage_loss and Word field/native designer tranche passes 41 targeted Node tests. The three ribbon browser checks are blocked by EPERM on the local Chromium CDP port (127.0.0.1:9222).

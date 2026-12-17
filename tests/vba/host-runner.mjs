@@ -11,7 +11,7 @@ common('core');L.N=s=>s;L.t=(s,...args)=>s.replace(/\{(\d+)\}/g,(_,i)=>args[i]??
 const B=load();
 globalThis.DOMParser=class {parseFromString(s){return L.xmlTree.parse(s);}};if(app!=='matheuse')common('opc-order');common('macros');
 const files={
-  ecrivaine:['common/presets','common/geometry','common/numfmt','common/charts','common/chart-read','common/chart-draw','common/dml','dmodel','ops','common/omml','preserve','preserve-drawing','docx-read','docx-write','fields','bibliography-gbt7714','bibliography-data','bibliography','bibliography-format','dom','dom-ir'],
+  ecrivaine:['common/presets','common/geometry','common/numfmt','common/charts','common/chart-read','common/chart-draw','common/dml','dmodel','ops','common/omml','preserve','preserve-drawing','docx-read','docx-write','render','fields','bibliography-gbt7714','bibliography-data','bibliography','bibliography-format','dom','dom-ir'],
   oratrice:['common/presets','common/geometry','model','render','common/omml','common/numfmt','common/charts','common/chart-read','common/chart-draw','common/smartart','diagram','smartart-io','preserve','comments','frames','designs','properties','pptx-read','pptx-write','textedit','dom','dom-ir'],
   matheuse:[]
 }[app];
@@ -398,5 +398,121 @@ if(process.env.VBA_AUDIT==='1'){
     report.codeName={unsaved,reopened:got.slice()};
   }
   console.log('VBA_AUDIT_RESULT '+JSON.stringify(report));
+}
+if(process.env.VBA_M7==='1'){
+  const {nativeFormProject}=await import('./form-fixture.mjs');
+  const zip=await L.zip.read(sample), native=nativeFormProject(B), entries=[];
+  for(const item of new Set(zip.values()))entries.push({name:item.name,data:item.name===folder+'/vbaProject.bin'?native:await item.bytes()});
+  d=await loadDoc(new Uint8Array(await (await L.zip.write(entries)).arrayBuffer()));set(d);
+  got.length=0;L.ui.msg=async text=>{got.push(String(text));return 0;};
+  await L.macros.run('Hello');
+  console.log(app,'M7 native UserForm',got);
+  assert(got.includes('M7_INITIALIZE')&&got.includes('Ready')&&got.includes('M7_AFTER'),'native UserForm execution incomplete');
+  const after=await project(await save(d));
+  assert(Buffer.from(after).equals(Buffer.from(native)),'unmodified UserForm project did not round trip exactly');
+  const info=L.nativeMacros.projectInfo(d), records=structuredClone(info.modules), form=records.find(m=>m.kind==='form');
+  const designAdapter=L.nativeMacros.formEditor(d,form);
+  assert(designAdapter&&designAdapter.fields[form.formDesign.controls[0].id].includes('Caption'),'control editor not available');
+  form.formDesign.controls[0].properties.Caption='Edited button';
+  form.formDesign.controls[0].properties.Left=600;
+  assert(await L.macros.applyProject(d,info.token,records),'native control edit apply failed');
+  undoProject();if(app==='ecrivaine')d=L.D.doc;else if(app==='oratrice')d=L.pres;
+  assert(L.nativeMacros.projectInfo(d).modules.find(m=>m.kind==='form').formDesign.controls[0].properties.Left===144,'control edit undo failed');
+  redoProject();if(app==='ecrivaine')d=L.D.doc;else if(app==='oratrice')d=L.pres;
+  assert(L.nativeMacros.projectInfo(d).modules.find(m=>m.kind==='form').formDesign.controls[0].properties.Left===600,'control edit redo failed');
+  const changed=await project(await save(d)), parsed=B.vba.openNative(changed).modules.find(m=>m.kind==='form');
+  assert(parsed.form.controls[0].properties.Caption==='Edited button','native caption edit lost');
+  assert(parsed.form.controls[0].properties.Left===600,'native placement edit lost');
+  d=await loadDoc(await save(d));set(d);
+  assert(L.nativeMacros.projectInfo(d).modules.find(m=>m.kind==='form').formDesign.controls[0].properties.Left===600,'control edit not retained after reopen');
+  console.log(app,'M7 control editor native write/reopen OK');
+}
+if(process.env.VBA_M7==='1'&&app==='oratrice'){
+  d=fresh();set(d);
+  assert(L.macros.commit('ActionProbe','Public Sub ActionProbe()\nMsgBox "M7_ACTION"\nEnd Sub'),'action macro commit');
+  const sl=d.slides[0], shape=L.model.newShape(d,sl,'rect',10,10,100,100);
+  shape.link={macro:'ActionProbe'};sl.shapes.push(shape);
+  d=await loadDoc(await save(d));set(d);
+  const action=d.slides[0].shapes.find(s=>s.link?.macro==='ActionProbe');
+  assert(action,'macro action lost on save/reopen');
+  let prompts=0;
+  L.ui.msg=async (text,opts)=>{got.push(String(text));if(String(text).startsWith('Run code from')){prompts++;if(opts?.checkbox)opts.checkbox.onChange(true);}return 0;};
+  got.length=0;await L.macros.run('ActionProbe');await L.macros.run('ActionProbe');
+  assert(prompts===1,'explicit saved-run consent not remembered');
+  got.length=0;await L.nativeMacros.runAction(d,()=>d,action.link.macro);
+  assert(prompts===2&&got.includes('M7_ACTION'),'action bypassed authorization or did not execute');
+  L.ui.msg=async(text)=>{got.push(String(text));return 1;};got.length=0;
+  await L.nativeMacros.runAction(d,()=>d,action.link.macro);
+  assert(!got.includes('M7_ACTION'),'cancelled action ran');
+  let refused=false;try{await L.nativeMacros.runAction(d,()=>d,'other.pptm!ActionProbe');}catch{refused=true;}
+  assert(refused,'external macro action accepted');
+  console.log('M7 action roundtrip and explicit authorization OK');
+}
+if(process.env.VBA_LEVERAGE==='1'&&app==='ecrivaine'){
+  d=fresh();set(d);
+  const dir=new URL('../../examples/vb/leverage_loss/',import.meta.url);
+  const files=fs.readdirSync(dir).map(name=>({name,bytes:fs.readFileSync(new URL(name,dir))}));
+  const info=L.nativeMacros.projectInfo(d);
+  const records=await L.nativeMacros.importFormProject(d,info.modules,files);
+  assert(records.some(m=>m.kind==='form'&&m.formDesign.controls.length===10),'sample form not imported');
+  assert(await L.macros.applyProject(d,info.token,records),'sample project apply');
+  const bytes=await save(d);output('leverage-loss.docm',bytes);
+  const p=B.vba.openNative(await project(bytes));
+  assert(p.modules.some(m=>m.kind==='form'&&m.form?.controls.length===10),'native form storage absent');
+  assert(p.cfb.stream('leverage_loss/\x03VBFrame'),'designer frame absent');
+  assert(/txtDeclinePct_KeyPress\(ByVal KeyAscii As MSForms\.ReturnInteger\)/i.test(p.modules.find(m=>m.name==='leverage_loss').source),'Office KeyPress signature missing');
+  assert(p.cfb.stream('leverage_loss/\x01CompObj'),'designer CompObj absent');
+  assert(p.references.some(r=>r.id===0x33&&r.text.includes('0D452EE1-E08F-101A-852E-02608C4D0BB4')),'original MSForms typelib reference absent');
+  await validatePackage(bytes);
+  d=await loadDoc(bytes);set(d);
+  got.length=0;L.ui.msg=async text=>{got.push(String(text));return 0;};
+  const running=L.macros.run('ShowLeverageLoss');
+  let machine,instance;
+  for(let i=0;i<200;i++){
+    machine=L.vb.current()?.macroMachine;instance=machine?.instances.get('leverage_loss');
+    if(instance?.formObject?.shown)break;
+    await new Promise(r=>setTimeout(r,10));
+  }
+  try{
+    assert(instance?.formObject?.shown,'sample UserForm did not show');
+    await machine.dispatch(instance,'cmdCalculate_Click',[]);
+    assert(instance.formObject.controlMap.get('lbllostvalue').Caption==='2.2','sample calculate result mismatch: '+instance.formObject.controlMap.get('lbllostvalue').Caption);
+    instance.formObject.controlMap.get('lbllostvalue').Caption='--';
+    await machine.dispatch(instance,'txtDeclinePct_KeyPress',[13]);
+    assert(instance.formObject.controlMap.get('lbllostvalue').Caption==='2.2','native KeyPress adaptation failed');
+    await machine.dispatch(instance,'cmdInsertWord_Click',[]);
+    console.log('leverage messages',got);
+    assert(L.D.doc.main.blocks.some(b=>b.t==='tbl'),'sample table not inserted');
+  }finally{instance?.formObject?.Hide();machine?.stop();await running;}
+  const withTable=await save(d);output('leverage-loss-result.docm',withTable);
+  assert((await loadDoc(withTable)).main.blocks.some(b=>b.t==='tbl'),'result table lost on save');
+  console.log('leverage sample native save/reopen and run OK');
+  // Add a new designer to the actual Office-authored Word fixture too.
+  d=await loadDoc(sample);set(d);
+  const old=L.nativeMacros.projectInfo(d), added=L.nativeMacros.newModule(d,old.modules,'form');
+  assert(L.nativeMacros.formEditor(d,added)?.allowStructure,'new form editor disabled');
+  assert(await L.macros.applyProject(d,old.token,[...old.modules,added]),'add UserForm to native project failed');
+  const addedBytes=await save(d);output('word-added-userform.docm',addedBytes);
+  const next=B.vba.openNative(await project(addedBytes));
+  assert(next.modules.some(m=>m.name===added.moduleName&&m.form?.controls.length===0),'new native blank form lost');
+  assert(next.projectText.includes('Package={AC9F2F90-E877-11CE-9F68-00AA00574A4F}'),'new form designer package missing');
+  for(const m of B.vba.openNative(original).modules)assert(Buffer.from(m.sourceBytes).equals(Buffer.from(next.modules.find(n=>n.name===m.name).sourceBytes)),'previous module source changed on designer insertion');
+  d=await loadDoc(addedBytes);set(d);
+  const savedForm=L.nativeMacros.projectInfo(d).modules.find(m=>m.moduleName===added.moduleName);
+  assert(L.nativeMacros.formEditor(d,savedForm),'saved form editor disabled');
+  console.log('new UserForm added to Office-authored Word project OK');
+  // The Shapes > Controls commands use the same real native Word field
+  // operation. Check the writer and reader, not merely on-screen labels.
+  d=fresh();set(d);const para=d.main.blocks[0];
+  L.D.tx('Insert form controls',()=>{
+    let pos=L.D.pos(para,0);
+    for(const type of ['text','checkbox','dropdown'])pos=L.O.insertFormField(pos,type);
+  });
+  d=await loadDoc(await save(d));set(d);
+  const fields=L.D.fields(d).map(x=>x.it.ff).filter(Boolean);
+  assert(fields.length===3&&fields.map(f=>f.type).sort().join(',')==='checkbox,dropdown,text','native Word form control insertion lost');
+  assert(fields.find(f=>f.type==='dropdown').entries.join(',')==='Item 1,Item 2','dropdown entries lost');
+  console.log('native Word control insertion roundtrip OK');
+
 }
 L.vb.current()?.close();

@@ -313,15 +313,30 @@
   function restrictHost(host,macros,engine) {
     if(!macros.some(m=>m.moduleName)) return host;
     const denied=()=>{throw new engine.VBError('External access is not available to native VBA macros',70);};
+    const forms=[],context={};
+    const supported=macros.some(m=>m.kind==='form'&&m.form);
     return Object.create(host,{
       dataFetch:{value:denied}, dataHttpAuthorize:{value:async()=>false},
-      openFile:{value:denied},saveFile:{value:denied},createForm:{value:null}
+      openFile:{value:denied},saveFile:{value:denied},
+      createForm:{value:supported?((model,instance,vm)=>{
+        if(!model.nativeUserForm||model.unsupported?.length)throw new engine.VBError('Unsupported native UserForm',438);
+        const form=root.VO.vbForms.createForm(model,instance,vm,{},context);
+        forms.push(form);
+        for(const c of form.controls||[])if(['TextBox','ComboBox','ListBox'].includes(c.type))
+          Object.defineProperty(c,'Value',{configurable:true,enumerable:true,get:()=>c.Text,set:v=>{c.Text=String(v??'');}});
+        return form;
+      }):null},
+      beginModal:{value:form=>{for(const f of forms)f.setInert?.(f!==form);return()=>forms.forEach(f=>f.setInert?.(false));}},
+      stop:{value:()=>{for(const f of forms)try{if(f.dispose)f.dispose();else f.Hide();}catch(e){}context.mdi?.dispose();forms.length=0;}}
     });
   }
   // The Automation registry is a second route to external host capabilities.
   // Apply the native policy before any live DOM call, including getter/aliases.
   function guardDom(host,req) {
     if(!host.script?.program.settings?.nativeModuleNames)return;
+    const owner=machineOwners.get(host.script);
+    if(owner?.modeless&&L.macros?.projectDocument&&L.macros.projectDocument()!==owner.doc)
+      throw new host.engine.VBError('The native UserForm project is no longer active',70);
     const rec=host.ir.byId.get(req.handle), desc=rec&&L.domIr.member(rec.type,req.member);
     if(desc?.ability||desc?.audit&&desc.audit!=='AlwaysAllow'||['FileDialog','BuiltinFileDialog','Dialogs','BuiltinDialogs','BuiltinDialog'].includes(rec?.type)||/^(FileDialog|Dialogs|HasHostAbility|Close|Quit)$/i.test(req.member))
       throw new host.engine.VBError('External access is not available to native VBA macros',70);
@@ -329,7 +344,7 @@
   // One saved VM/Automation session per open document. Park, rather than
   // unload, when activating another document; invalidate only edited/closed
   // projects. The host still serializes all actual VM entry and dispatch.
-  const projectSessions=new WeakMap(),machineOwners=new WeakMap();
+  const projectSessions=new WeakMap(),machineOwners=new WeakMap(),rememberedRuns=new WeakMap();
   const stateFor=host=>{let state=projectSessions.get(host);if(!state){state={active:null,parked:new Map(),loading:false,running:false};projectSessions.set(host,state);}return state;};
   const projectSignature=d=>snapshot(d)+'\0'+bindingSignature(d);
   function stopSlot(slot){if(!slot)return;try{if(slot.machine?.state!=='stopped')slot.machine?.stop();}finally{slot.maps?.ir?.release();}}
@@ -345,8 +360,11 @@
     return true;
   }
   function invalidateProject(d,force=false){
-    const host=L.vb?.current?.();if(!host||!d)return;
-    const state=stateFor(host),sig=projectSignature(d),slot=state.parked.get(d);
+    if(!d)return;
+    const sig=projectSignature(d);
+    if(force||rememberedRuns.get(d)!==sig)rememberedRuns.delete(d);
+    const host=L.vb?.current?.();if(!host)return;
+    const state=stateFor(host),slot=state.parked.get(d);
     const executing=host.script&&machineOwners.get(host.script);
     if(executing?.doc===d&&(force||sig!==executing.sig)&&host.script.state!=='stopped')host.script.stop();
     if(slot&&(force||sig!==slot.sig)){state.parked.delete(d);stopSlot(slot);}
@@ -365,8 +383,8 @@
     state.parked.clear();state.active=null;
     projectSessions.delete(host);
   }
-  async function runProject(d,current,name){
-    if(!await authorize(d,current))return;
+  async function runProject(d,current,name,remember=true){
+    if(!await authorize(d,current,remember))return;
     const sig=projectSignature(d),host=await L.vb.session(),state=stateFor(host);
     if(current()!==d||projectSignature(d)!==sig)return;
     if(host.script||state.loading||state.running)throw new Error('A VB script is running');
@@ -394,13 +412,35 @@
       if(state.active?.doc===d&&state.active.sig!==projectSignature(d))invalidateProject(d,true);
     }
   }
+  // Document actions never inherit the opt-out for explicit Macro dialog runs.
+  async function runAction(d,current,name){
+    if(!d||current()!==d)return;
+    await L.vb.engine();
+    if(current()!==d)return;
+    let target=String(name||'');
+    const parts=target.split('.');
+    if(parts.length===3&&parts[0].toLowerCase()===projectInfo(d).name.toLowerCase())target=parts.slice(1).join('.');
+    if(!/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?$/.test(target)||!find(d,target))
+      throw new Error(message(N('The macro action does not name an available macro in this project.')));
+    return runProject(d,current,target,false);
+  }
   // Keep the owning document out of serialized module records and project
   // settings. Only the runtime view carries this context.
   const runtimeOwners=new WeakMap();
   function runtimeRecords(d,records) {
     const boundNames=new Set((L.dom?.projectObjects?.(d)||[]).map(b=>b.name.toLowerCase()));
     const executable=x=>x.kind==='standard'||x.kind==='document'&&boundNames.has(x.moduleName.toLowerCase())||x.kind==='class'&&!/^\s*Attribute\s+VB_PredeclaredId\s*=\s*True\s*$/im.test(x.source);
-    const result=records.filter(executable);
+    const original=baselines.get(d.pkg)?.project?.modules||[];
+    const result=records.flatMap(m=>{
+      if(executable(m))return [m];
+      if(m.kind!=='form')return [];
+      const design=m.formDesign||original.find(x=>x.name===m.moduleName)?.form;
+      // Office passes an MSForms.ReturnInteger object for KeyPress. The
+      // portable control layer passes its mutable Integer cell instead. Keep
+      // the Office signature in stored source, and adapt only the runtime view.
+      const source=m.source.replace(/^(\s*(?:Private\s+|Public\s+)?Sub\s+\w+_KeyPress\s*\(\s*)ByVal\s+(\w+)\s+As\s+MSForms\.ReturnInteger(\s*\))/gim,'$1$2 As Integer$3');
+      return design&&!design.unsupported.length?[{...m,source,form:design}]:[];
+    });
     runtimeOwners.set(result,d);
     return result;
   }
@@ -458,8 +498,39 @@
     while(args.length && args.at(-1)?.__missing===true)args.pop();
     return {value:await machine.callProcedure(found.instance,found.proc,args,machine.currentFrame,true)};
   }
+  // Keep the owner's Automation maps installed until a modeless native
+  // UserForm is hidden/unloaded. Never dispatch its events on another document.
+  async function waitForms(machine){
+    const owner=machineOwners.get(machine);
+    if(!owner)return;
+    const visible=()=>[...machine.formInstances].some(i=>i.module.form?.nativeUserForm&&i.formObject?.shown);
+    while(machine.state!=='stopped'&&machine.state!=='error'&&(visible()||machine.processing)){
+      if(L.macros?.projectDocument&&L.macros.projectDocument()!==owner.doc){machine.stop();break;}
+      await new Promise(resolve=>setTimeout(resolve,20));
+    }
+  }
   function bindProject(host,machine,instance,macros) {
     const owner=runtimeOwners.get(macros);if(owner)machineOwners.set(machine,{doc:owner,sig:projectSignature(owner)});
+    if(macros.some(m=>m.kind==='form'&&m.form)) {
+      // Adapt VBA's names and modal default in the same document VM. Explicit
+      // modeless windows must wait for owner-scoped asynchronous dispatch.
+      const isUserForm=i=>i?.module?.form?.nativeUserForm;
+      const procedure=machine.formProcedure.bind(machine),member=machine.getMemberScalar.bind(machine),unload=machine.unloadForm.bind(machine);
+      machine.formProcedure=(i,event)=>isUserForm(i)?(event==='initialize'?undefined:i.module.procedures.get('userform_'+({load:'initialize',queryunload:'queryclose'}[event]||event))):procedure(i,event);
+      machine.getMemberScalar=async(obj,name,frame)=>{
+        if(isUserForm(obj)&&String(name).toLowerCase()==='show')return {__native:(mode=1)=>{
+          const n=Number(mode);if(n!==0&&n!==1)throw new host.engine.VBError('Invalid UserForm Show mode',5);
+          if(n===0&&machineOwners.has(machine))machineOwners.get(machine).modeless=true;
+          return machine.showForm(obj,n===1);
+        },receiver:machine};
+        return member(obj,name,frame);
+      };
+      machine.unloadForm=async(i,mode)=>{
+        const loaded=i?.loaded,result=await unload(i,mode);
+        if(isUserForm(i)&&loaded&&result){const proc=i.module.procedures.get('userform_terminate');if(proc)await machine.callProcedure(i,proc,[]);}
+        return result;
+      };
+    }
     projectBindings(macros).forEach(({name,object,type},i)=>{
       const field=instance.fields.get(('MelinaProjectBinding'+(i+1)).toLowerCase());
       if(!field || !object)throw new Error('Native VBA project owner is unavailable');
@@ -470,43 +541,65 @@
       if(documentModule?.module.kind==='document')documentModule.hostObject=value;
     });
   }
-  async function authorize(d,current) {
-    if(!L.ui?.msg) return false;
-    const before=JSON.stringify(d.macros);
-    const result=await L.ui.msg(message(N('Run code from this VBA project? Only run macros you trust.')),{title:'Macros',icon:'warn',buttons:['Run','Cancel'],def:1});
-    return result===0 && current()===d && JSON.stringify(d.macros)===before;
+  // Suppress only repeated explicit runs of the same open, unchanged saved
+  // project. A draft can contain unapplied code and always asks separately.
+  async function authorize(d,current,remember=false) {
+    if(!d||current()!==d||!L.ui?.msg) return false;
+    const before=projectSignature(d);
+    if(remember&&rememberedRuns.get(d)===before)return true;
+    let checked=false;
+    const checkbox=remember?{label:message(N('Never ask again')),title:message(N('For this open VBA project until its code changes.')),onChange:value=>{checked=value;}}:null;
+    const result=await L.ui.msg(message(N('Run code from this VBA project? Only run macros you trust.')),{title:'Macros',icon:'warn',buttons:['Run','Cancel'],def:1,checkbox});
+    const allowed=result===0&&current()===d&&projectSignature(d)===before;
+    if(allowed&&checked&&remember)rememberedRuns.set(d,before);
+    return allowed;
   }
   const snapshot=d=>JSON.stringify(d?.macros||[]);
   const attrLines=s=>String(s).split(/\r\n|\r|\n/).filter(line=>/^\s*Attribute\b/i.test(line));
   function projectInfo(d) {
     if(!d)return null;
     const b=d.pkg&&baselines.get(d.pkg), project=b?.project;
-    return {name:project?.name||'VBAProject',codepage:project?.codepage||1252,
+    return {name:project?.name||'VBAProject',codepage:project?.codepage||modules(d)[0]?.projectCodepage||1252,
       token:snapshot(d),editable:nativeDraft(d)&&editable(d,'')&&modules(d).length===(d.macros||[]).length,
-      modules:modules(d).map(m=>({...m})),
+      modules:modules(d).map(m=>{
+        const form=m.kind==='form'&&project?.modules.find(x=>x.name===m.moduleName)?.form;
+        return {...m,...(form&&!form.unsupported.length?{formDesign:structuredClone(m.formDesign||form)}:{})};
+      }),
       references:(project?.references||[]).map(r=>({id:r.id,text:r.text,libid:r.libid,relativeLibid:r.relativeLibid})),
       status:status(d)};
+  }
+  function formEditor(doc,module) {
+    if(module?.kind!=='form'||!module.formDesign)return null;
+    const p=baselines.get(doc.pkg)?.project;
+    const m=p?.modules.find(x=>x.name===module?.moduleName);
+    if(!projectInfo(doc)?.editable||!moduleEditable(module))return null;
+    if(!m)return {allowStructure:true,fieldsFor:target=>target===null?[]:Object.keys(target.properties).filter(k=>['ClientWidth','ClientHeight','Left','Top','Width','Height','Caption','Text','FontName','FontSize','FontBold','Alignment','Default'].includes(k)),validate:design=>L.legacy.vba.writeForm(design).design};
+    if(!m.form||m.form.unsupported.length||!module.formDesign)return null;
+    const v=L.legacy.vba, f=p.cfb.stream(m.name+'/f'),o=p.cfb.stream(m.name+'/o');
+    if(!f||!o)return null;
+    const fields=v.formEditableFields(f,o,m.name);
+    return fields?{fields,validate:design=>v.patchForm(f,o,m.name,design).design}:null;
   }
   // Existing hidden attributes are source metadata, not ordinary editor text.
   // Unsupported designer modules and protected/signed projects remain opaque.
   function moduleEditable(m) {
-    return !!m && !m.readOnly && ['standard','class','document'].includes(m.kind);
+    return !!m && !m.readOnly && ['standard','class','document','form'].includes(m.kind);
   }
   // A module added in this editing session has no original CFB identity to
   // delete. Imported modules remain immutable in identity until a native
   // deletion writer can account for their dir, PROJECTwm and host references.
   function moduleRemovable(d,m){
-    return moduleEditable(m)&&m.kind!=='document'&&projectInfo(d).editable&&!(d.pkg&&baselines.get(d.pkg)?.project?.modules.some(x=>x.name.toLowerCase()===m.moduleName.toLowerCase()));
+    return moduleEditable(m)&&['standard','class','form'].includes(m.kind)&&projectInfo(d).editable&&!(d.pkg&&baselines.get(d.pkg)?.project?.modules.some(x=>x.name.toLowerCase()===m.moduleName.toLowerCase()));
   }
-  function newModule(d,records,kind,name,source='') {
-    if(!['standard','class'].includes(kind))throw new Error(message(N('This VBA module kind cannot be created.')));
+  function newModule(d,records,kind,name,source='',formBase=null) {
+    if(!['standard','class','form'].includes(kind))throw new Error(message(N('This VBA module kind cannot be created.')));
     const used=new Set(records.map(m=>m.moduleName.toLowerCase()));
     const main=d.pkg?.main||(Array.isArray(d.sheets)?'xl/workbook.xml':L.dom?.projectObjects?.(d)?.some(x=>x.name==='ThisDocument')?'word/document.xml':'');
     for(const m of hostModules(d,main))used.add(m.name.toLowerCase());
     const base=d.pkg&&baselines.get(d.pkg);
     for(const e of base?.project?.cfb.entries||[])if(/^VBA\//i.test(e.path))used.add(e.path.slice(4).toLowerCase());
     if(!name){
-      let i=1,prefix=kind==='class'?'Class':'Module';
+      let i=1,prefix=kind==='form'?'UserForm':kind==='class'?'Class':'Module';
       while(used.has((prefix+i).toLowerCase()))i++;
       name=prefix+i;
     }
@@ -514,15 +607,22 @@
       throw new Error(message(N('The VBA module name is invalid or already in use.')));
     const header=['Attribute VB_Name = "'+name+'"'];
     if(kind==='class')header.push('Attribute VB_GlobalNameSpace = False','Attribute VB_Creatable = False','Attribute VB_PredeclaredId = False','Attribute VB_Exposed = False');
+    let formDesign;
+    if(kind==='form'){
+      formBase ||= '0{'+L.opc.uuid().toUpperCase()+'}{'+L.opc.uuid().toUpperCase()+'}';
+      if(!/^0\{[0-9A-F-]{36}\}\{[0-9A-F-]{36}\}$/i.test(formBase))throw new Error('Invalid UserForm identity');
+      header.push('Attribute VB_Base = "'+formBase+'"','Attribute VB_GlobalNameSpace = False','Attribute VB_Creatable = False','Attribute VB_PredeclaredId = True','Attribute VB_Exposed = False','Attribute VB_TemplateDerived = False','Attribute VB_Customizable = False');
+      formDesign=L.legacy.vba.writeForm({name,type:'Form',properties:{Name:name,Caption:name,ClientWidth:4800,ClientHeight:3600},controls:[],menus:[]}).design;
+    }
     const body=String(source).replace(/\r\n|\r|\n/g,'\r\n');
     if(attrLines(body).length)throw new Error(message(N('Imported VBA module attributes are not supported by this operation.')));
-    return {moduleName:name,name,kind,source:header.join('\r\n')+'\r\n'+body,projectId:records[0]?.projectId||'{'+L.opc.uuid().toUpperCase()+'}'};
+    return {moduleName:name,name,kind,source:header.join('\r\n')+'\r\n'+body,projectId:records[0]?.projectId||'{'+L.opc.uuid().toUpperCase()+'}',...(kind==='form'?{formBase,formDesign}:{}),...(records[0]?.projectCodepage?{projectCodepage:records[0].projectCodepage}:{})};
   }
   // A project draft is an ordinary in-memory copy of the source records.
   // Apply validates every changed module before committing one history action.
   async function applyProject(d,token,records,current,change) {
     if(current()!==d||snapshot(d)!==token||!projectInfo(d)?.editable)return false;
-    const original=modules(d), v=await codec(), cp=projectInfo(d).codepage;
+    const original=modules(d), v=await codec(), cp=relation(d)||original.length?projectInfo(d).codepage:records[0]?.projectCodepage||1252;
     const wanted=new Set(records.map(m=>String(m.moduleName).toLowerCase()));
     if(wanted.size!==records.length)throw new Error(message(N('The VBA module name is invalid or already in use.')));
     for(const m of original)if(!wanted.has(m.moduleName.toLowerCase())&&!moduleRemovable(d,m))throw new Error(message(N('Removing a VBA module is not supported yet.')));
@@ -535,23 +635,65 @@
       if(typeof m.source!=='string'||m.source.includes('\0'))throw new Error(message(N('This file is not a supported VBA source module.')));
       if(prev){
         if(m.moduleName!==prev.moduleName||m.kind!==prev.kind)throw new Error(message(N('VBA module identity cannot be changed.')));
-        if(m.source===prev.source){next.push({...prev});continue;}
+        const copy={...prev};
+        const baseForm=d.pkg&&baselines.get(d.pkg)?.project?.modules.find(x=>x.name===prev.moduleName);
+        if(m.formDesign){
+          if(prev.kind!=='form'||!moduleEditable(prev)||(baseForm&&!baseForm.form))throw new Error(message(N('This UserForm design cannot be edited.')));
+          if(JSON.stringify(m.formDesign)!==JSON.stringify(prev.formDesign||baseForm?.form)){
+            if(baseForm){
+              const cfb=baselines.get(d.pkg).project.cfb;
+              v.patchForm(cfb.stream(prev.moduleName+'/f'),cfb.stream(prev.moduleName+'/o'),prev.moduleName,m.formDesign);
+              if(JSON.stringify(m.formDesign)===JSON.stringify(baseForm.form))delete copy.formDesign;
+              else copy.formDesign=structuredClone(m.formDesign);
+            }else copy.formDesign=v.writeForm(m.formDesign).design;
+          }
+        }
+        if(m.source===prev.source){next.push(copy);continue;}
         if(!moduleEditable(prev)||JSON.stringify(attrLines(m.source))!==JSON.stringify(attrLines(prev.source)))
           throw new Error(message(N('Hidden VBA attributes cannot be changed in this editor.')));
         const eol=prev.source.includes('\r\n')?'\r\n':prev.source.includes('\r')?'\r':'\n';
         const source=String(m.source).replace(/\r\n|\r|\n/g,eol);
-        v.encode(source,cp);next.push({...prev,source});
+        v.encode(source,cp);next.push({...copy,source});
       }else{
-        const expected=newModule(d,next,m.kind,m.moduleName);
+        const expected=newModule(d,next,m.kind,m.moduleName,'',m.formBase);
         if(JSON.stringify(attrLines(m.source))!==JSON.stringify(attrLines(expected.source)))
           throw new Error(message(N('Hidden VBA attributes cannot be changed in this editor.')));
         const source=String(m.source).replace(/\r\n|\r|\n/g,'\r\n');
-        v.encode(source,cp);next.push({...expected,projectId:m.projectId||expected.projectId,source});
+        v.encode(source,cp);next.push({...expected,projectId:m.projectId||expected.projectId,source,projectCodepage:cp,...(m.kind==='form'?{formDesign:v.writeForm(m.formDesign).design}:{})});
       }
     }
     if(current()!==d||snapshot(d)!==token)return false;
     if(JSON.stringify(next)===JSON.stringify(original))return true;
     return change(N('Save VBA Project'),draft=>draft.splice(0,draft.length,...next));
+  }
+  async function importFormProject(doc,records,files){
+    const v=await codec(),engine=await L.vb.engine();
+    const result=await root.VO.vbForms.importProject(engine,files);
+    if(result.diagnostics.some(d=>d.severity==='error'))throw new Error(result.diagnostics.map(d=>d.message).join('\n'));
+    const out=records.slice(),newRecords=[];
+    for(const m of result.project.modules){
+      const kind=m.kind==='form'?'form':m.kind==='module'?'standard':m.kind==='class'?'class':null;
+      if(!kind)throw new Error(message(N('This VB6 project contains an unsupported module kind.')));
+      let code=m.code||'';
+      if(kind==='form'){
+        code=code.replace(/^(\s*(?:(?:Private|Public)\s+)?Sub\s+)Form_(Load|Activate|QueryUnload)\b/gim,(_,prefix,event)=>prefix+'UserForm_'+({load:'Initialize',activate:'Activate',queryunload:'QueryClose'}[event.toLowerCase()]));
+        // VB6 KeyPress has an Integer ByRef argument; MSForms declares a
+        // ByVal ReturnInteger whose default property is the mutable key code.
+        code=code.replace(/^(\s*(?:Private\s+|Public\s+)?Sub\s+\w+_KeyPress\s*\(\s*)(?:ByRef\s+)?(\w+)\s+As\s+Integer(\s*\))/gim,'$1ByVal $2 As MSForms.ReturnInteger$3');
+      }
+      const rec=newModule(doc,out,kind,m.name,code);
+      if(kind==='form'){
+        rec.formDesign=v.writeForm(m.form).design;
+      }
+      out.push(rec);newRecords.push(rec);
+    }
+    // Source comments can be non-ASCII. A new project chooses one supported
+    // Windows code page for all its modules instead of losing characters.
+    const candidates=relation(doc)||records.length?[projectInfo(doc).codepage]:[1252,936,932,949,950];
+    const valid=candidates.find(cp=>{try{for(const m of out)v.encode(m.source,cp);return true;}catch{return false;}});
+    if(!valid)throw new Error(message(N('The VB6 project source cannot be represented in the VBA project code page.')));
+    for(const m of newRecords)m.projectCodepage=valid;
+    return out;
   }
   function importModule(d,records,filename,text) {
     const kind=/\.cls$/i.test(filename)?'class':/\.bas$/i.test(filename)?'standard':null;
@@ -683,7 +825,7 @@
     if(!native(d)) return false;
     const rel=relation(d), ms=modules(d), writer=pack.writer;
     if(!format.macro) {
-      if(ms.length && (!rel || ms.some(m=>bSourceChanged(d,m)))) throw new Error(message(N('Save this document in a macro-enabled file format to keep the VBA project.')));
+      if(ms.length && (!rel || ms.some(m=>m.formDesign||bSourceChanged(d,m)))) throw new Error(message(N('Save this document in a macro-enabled file format to keep the VBA project.')));
       return true;
     }
     const b=await baseline(d);
@@ -693,17 +835,18 @@
     const v=await codec();
     let bytes, additions=[];
     if(rel) {
-      const edits=Object.create(null);
+      const edits=Object.create(null), formEdits=Object.create(null);
       for(const m of ms) {
         const original=b.project.modules.find(x=>x.name===m.moduleName);
-        if(!original) {additions.push({name:m.moduleName,kind:m.kind,source:m.source});continue;}
+        if(!original) {additions.push({name:m.moduleName,kind:m.kind,source:m.source,form:m.formDesign});continue;}
         if(original.source!==m.source) edits[m.moduleName]=m.source;
+        if(m.formDesign&&JSON.stringify(m.formDesign)!==JSON.stringify(original.form))formEdits[m.moduleName]=m.formDesign;
       }
-      if(!Object.keys(edits).length && !additions.length) return true;
+      if(!Object.keys(edits).length && !additions.length && !Object.keys(formEdits).length) return true;
       if(d.pkg.rels(rel.part).some(r=>/signature/i.test(r.type))) throw new Error(message(N('Editing signed VBA projects is not supported yet.')));
-      bytes=v.writeNative(b.project,edits,additions);
+      bytes=v.writeNative(b.project,edits,additions,formEdits);
     } else {
-      bytes=v.createNative([...hostModules(d,main),...ms.map(m=>({name:m.moduleName,kind:m.kind,source:m.source.replace(/^Attribute VB_Name[^\r\n]*(?:\r\n|\r|\n)/i,'')}))],ms[0].projectId);
+      bytes=v.createNative([...hostModules(d,main),...ms.map(m=>({name:m.moduleName,kind:m.kind,form:m.formDesign,source:m.source.replace(/^Attribute VB_Name[^\r\n]*(?:\r\n|\r|\n)/i,'')}))],ms[0].projectId,ms[0].projectCodepage||1252);
     }
     const owner=pack.part(main), part=rel?writer.claim(rel.part,'regenerated',writer.target(d.pkg,rel.part)):pack.part(main.replace(/[^/]+$/,'vbaProject.bin'));
     writer.put(part,bytes,TYPE);
@@ -737,5 +880,5 @@
     }
     return true;
   }
-  L.nativeMacros={native,imported:relation,legacy,modules,names,entries,find,adopt,editable,deletion,remove,record,runtime,runtimeRecords,projectInfo,moduleEditable,moduleRemovable,newModule,applyProject,importModule,readModuleFile,exportModule,bindingSignature,nativeDraft,authorize,prepare,finish,baseline,preferred,status,projectSettings,guardDom,parkProject,invalidateProject,closeProjects,canRunSaved,runProject,excelCodeNames,ensureExcelBindings,bindingModule,bindProject,runMember,resolveProcedure,applicationRun,restrictHost,canMigrate,migrate};
+  L.nativeMacros={native,imported:relation,legacy,modules,names,entries,find,adopt,editable,deletion,remove,record,runtime,runtimeRecords,projectInfo,moduleEditable,moduleRemovable,newModule,applyProject,importFormProject,importModule,readModuleFile,exportModule,bindingSignature,nativeDraft,formEditor,authorize,prepare,finish,baseline,preferred,status,projectSettings,guardDom,parkProject,invalidateProject,closeProjects,canRunSaved,runProject,runAction,excelCodeNames,ensureExcelBindings,bindingModule,bindProject,waitForms,runMember,resolveProcedure,applicationRun,restrictHost,canMigrate,migrate};
 })(typeof window !== 'undefined' ? window : globalThis);

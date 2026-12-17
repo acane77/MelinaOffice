@@ -154,6 +154,7 @@
   function hlinkXML(link, ctx, tag) {
     tag = tag || 'a:hlinkClick';
     if (!link) return '';
+    if (link.macro) return `<${tag} r:id="" action="ppaction://macro?name=${X(link.macro)}"${link.tip ? ` tooltip="${X(link.tip)}"` : ''}/>`;
     if (link.url) { const rid = ctx.rels.add(RT('hyperlink'), link.url, true); return `<${tag} r:id="${rid}"${link.tip ? ` tooltip="${X(link.tip)}"` : ''}/>`; }
     if (link.slide) {
       const idx = ctx.slideIndex(link.slide);

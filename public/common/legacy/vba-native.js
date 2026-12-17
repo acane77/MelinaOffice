@@ -151,7 +151,11 @@
       if(!m.stream || m.stream.includes('/') || !m.kind || !Number.isInteger(m.offset) || seen.has(m.stream.toLowerCase()) || logical.has(m.name.toLowerCase())) bad('Invalid module metadata');
       seen.add(m.stream.toLowerCase()); logical.add(m.name.toLowerCase());
       if(metadata.documents.includes(m.name)) m.kind='document';
-      if(metadata.forms.includes(m.name)) m.kind='form';
+      if(metadata.forms.includes(m.name)) {
+        m.kind='form';
+        try {m.form=V.readForm(required(cfb,m.name+'/f'),cfb.stream(m.name+'/o'),m.name);}
+        catch(error){m.formError=error.message;}
+      }
       const stream=required(cfb,'VBA/'+m.stream);
       const compressed=stream.subarray(m.offset);
       m.sourceBytes=V.decompress(compressed);
@@ -183,9 +187,9 @@
   }
   // Insert standard modules into the existing source project, retaining all
   // original reference and host records and opaque CFB streams.
-  V.writeNative = (project, edits={}, additions=[]) => {
+  V.writeNative = (project, edits={}, additions=[], formEdits={}) => {
     const keys=Object.keys(edits);
-    if(!keys.length && !additions.length) return project.bytes;
+    if(!keys.length && !additions.length && !Object.keys(formEdits).length) return project.bytes;
     if(project.protected) bad('Protected VBA project');
     const dir=project.dir.slice(), view=new DataView(dir.buffer), replacements=new Map();
     for(const key of keys) if(!project.modules.some(m=>m.name===key && !m.readOnly)) bad('Module is not editable: '+key);
@@ -198,6 +202,23 @@
     }
     for(const record of project.records) if(record.id===0x13 && record.data.length===2) view.setUint16(record.at+6,0xffff,true);
     const cfb=project.cfb, newEntries=[];
+    for(const [name,design] of Object.entries(formEdits)){
+      const m=project.modules.find(m=>m.name===name&&m.kind==='form'&&!m.readOnly&&m.form);
+      if(!m)bad('Form is not editable: '+name);
+      const changed=V.patchForm(required(cfb,name+'/f'),required(cfb,name+'/o'),name,design);
+      replacements.set((name+'/f').toUpperCase(),changed.f);
+      replacements.set((name+'/o').toUpperCase(),changed.o);
+      const framePath=name+'/\x03VBFrame',frame=cfb.stream(framePath);
+      if(frame){
+        let content=B.decode(frame,project.codepage);
+        const props=changed.design.properties;
+        for(const key of ['Caption','ClientWidth','ClientHeight']){
+          const value=key==='Caption'?'"'+String(props[key]).replace(/"/g,'""').replace(/[\r\n]/g,' ')+'"':props[key];
+          content=content.replace(new RegExp('^(\\s*'+key+'\\s*=\\s*)[^\\r\\n]*','m'),(_,prefix)=>prefix+value);
+        }
+        replacements.set(framePath.toUpperCase(),V.encode(content,project.codepage));
+      }
+    }
     let nextDir=dir;
     if(additions.length) {
       const count=project.records.find(r=>r.id===0xf), end=project.records.at(-1);
@@ -205,21 +226,25 @@
       const names=new Set(project.modules.map(m=>m.name.toUpperCase()));
       const paths=new Set(cfb.entries.map(e=>e.path.toUpperCase()));
       const records=[], nameMap=[], declarations=[];
+      const addsForms=additions.some(m=>m.kind==='form');
+      const needsForms=addsForms&&!project.references.some(r=>r.text==='MSForms');
+      if(addsForms&&!project.projectText.toUpperCase().includes(formsPackage.toUpperCase()))declarations.push(formsPackage);
       for(const m of additions) {
         const name=m.name, key=name.toUpperCase(), path='VBA/'+name;
-        if(!/^[A-Za-z][A-Za-z0-9_]{0,30}$/.test(name) || !['standard','class'].includes(m.kind) || names.has(key) || paths.has(path.toUpperCase())) bad('Invalid or duplicate new module name');
+        if(!/^[A-Za-z][A-Za-z0-9_]{0,30}$/.test(name) || !['standard','class','form'].includes(m.kind) || names.has(key) || paths.has(path.toUpperCase())) bad('Invalid or duplicate new module name');
         if(!m.source.startsWith('Attribute VB_Name = "'+name+'"\r\n')) bad('New module is missing its identity');
         names.add(key);paths.add(path.toUpperCase());
-        records.push(moduleRecords(name,project.codepage,m.kind==='class'));
+        records.push(moduleRecords(name,project.codepage,m.kind!=='standard'));
+        if(m.kind==='form')newEntries.push(...designerEntries(m,project.codepage,(path,data)=>replacements.set(path.toUpperCase(),data)));
         const n=V.encode(name,project.codepage);
         nameMap.push(n,Uint8Array.of(0),wide(name),u16(0));
-        declarations.push((m.kind==='class'?'Class=':'Module=')+name);
+        declarations.push((m.kind==='form'?'BaseClass=':m.kind==='class'?'Class=':'Module=')+name);
         const data=V.compress(V.encode(m.source,project.codepage));
         replacements.set(path.toUpperCase(),data);
         newEntries.push({path,name,type:2,size:data.length});
       }
       view.setUint16(count.at+6,project.modules.length+additions.length,true);
-      nextDir=join(dir.subarray(0,end.at),...records,dir.subarray(end.at));
+      nextDir=join(dir.subarray(0,count.at),...(needsForms?[formsReference(project.codepage)]:[]),dir.subarray(count.at,end.at),...records,dir.subarray(end.at));
       const wm=required(cfb,'PROJECTwm');
       if(wm.length<2 || wm[wm.length-1] || wm[wm.length-2]) bad('Invalid module name map terminator');
       replacements.set('PROJECTWM',join(wm.subarray(0,wm.length-2),...nameMap,u16(0)));
@@ -241,23 +266,52 @@
     const entries=cfb.entries.filter(e=>!/^VBA\/__SRP_/i.test(e.path)).map(e=>({...e,size:replacements.get(e.path.toUpperCase())?.length??e.size})).concat(newEntries);
     return V.pack({root:cfb.root,entries,stream:path=>replacements.get(path.toUpperCase())??required(cfb,path)});
   };
-  V.createNative = (modules, id) => {
+  // MS-OVBA 2.2.10, 2.3.5, 2.3.4.2.2.3: Office Forms designer
+  // uses a BaseClass, package, designer storage and control typelib reference.
+  const formsPackage='Package={AC9F2F90-E877-11CE-9F68-00AA00574A4F}';
+  const formsClsid=Uint8Array.of(0xf0,0x69,0x2a,0xc6,0xdc,0x16,0xce,0x11,0x9e,0x98,0,0xaa,0,0x57,0x4a,0x4f);
+  function formsReference(cp){
+    const enc=s=>V.encode(s,cp),nm=join(rec(0x16,enc('MSForms')),rec(0x3e,wide('MSForms')));
+    const orig=enc('*\\G{0D452EE1-E08F-101A-852E-02608C4D0BB4}#2.0#0#FM20.DLL#Microsoft Forms 2.0 Object Library');
+    const tw=enc('*\\G{00000000-0000-0000-0000-000000000000}#0.0#0##');
+    const ext=enc('*\\G{896C2D83-5466-46ED-8FAE-4C3E4F85E710}#2.0#0#MSForms.exd#Microsoft Forms 2.0 Object Library');
+    return join(nm,rec(0x33,orig),rec(0x2f,join(u32(tw.length),tw,u32(0),u16(0))),nm,rec(0x30,join(u32(ext.length),ext,u32(0),u16(0),Uint8Array.of(0xe1,0x2e,0x45,0x0d,0x8f,0xe0,0x1a,0x10,0x85,0x2e,0x02,0x60,0x8c,0x4d,0x0b,0xb4),u32(1))));
+  }
+  function designerEntries(m,cp,put){
+    const name=m.name, d=m.form;
+    if(!d||d.name!==name)bad('Missing native form design');
+    const bytes=V.writeForm(d),p=bytes.design.properties,quote=s=>'"'+String(s).replace(/"/g,'""').replace(/[\r\n]/g,' ')+'"';
+    const frame=['VERSION 5.00','Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} '+name,
+      '   Caption = '+quote(p.Caption),'   ClientHeight = '+p.ClientHeight,'   ClientLeft = 45','   ClientTop = 345','   ClientWidth = '+p.ClientWidth,'   StartUpPosition = 1','   TypeInfoVer = 1','End',''].join('\r\n');
+    const entries=[{path:name,name,type:1,size:0,clsid:formsClsid}];
+    // MS-OLEDS CompObj stream: native Forms class display and ProgID.
+    const ansi=s=>{const b=V.encode(s+'\0',cp);return join(u32(b.length),b);};
+    const comp=join(u32(0xfffe0001),u32(0x00000a03),u32(0xffffffff),formsClsid,ansi('Microsoft Forms 2.0 Form'),u32(0),ansi('Forms.Form.1'),u32(0x71b239f4),u32(0),u32(0),u32(0));
+    for(const [leaf,data] of [['f',bytes.f],['o',bytes.o],['\x03VBFrame',V.encode(frame,cp)],['\x01CompObj',comp]]){
+      const path=name+'/'+leaf;put(path,data);entries.push({path,name:leaf,type:2,size:data.length});
+    }
+    return entries;
+  }
+  V.createNative = (modules, id, cp=1252) => {
     if(!modules.length || modules.length>65535) bad('Invalid module count');
-    const cp=1252, enc=s=>V.encode(s,cp), streams=new Map(), names=new Set();
+    if(![1252,932,936,949,950,10000].includes(cp))bad('Unsupported project code page');
+    const enc=s=>V.encode(s,cp), streams=new Map(), names=new Set();
     if(!id) id='{'+root.L.opc.uuid().toUpperCase()+'}';
     if(!/^\{[0-9A-F-]{36}\}$/.test(id)) bad('Invalid project ID');
     const records=[rec(1,u32(1)),rec(2,u32(0x409)),rec(0x14,u32(0x409)),rec(3,u16(cp)),rec(4,enc('VBAProject')),
       rec(5),rec(0x40),rec(6),rec(0x3d),rec(7,u32(0)),rec(8,u32(0)),
       join(u16(9),u32(4),u32(1),u16(0)),rec(0xc),rec(0x3c),rec(0xf,u16(modules.length)),rec(0x13,u16(0xffff))];
-    const lines=['ID="'+id+'"'], wm=[];
+    const lines=['ID="'+id+'"'], wm=[], designers=[];
+    if(modules.some(m=>m.kind==='form')){lines.push(formsPackage);records.splice(records.length-2,0,formsReference(cp));}
     for(const m of modules) {
       if(!/^[A-Za-z][A-Za-z0-9_]{0,30}$/.test(m.name)||names.has(m.name.toLowerCase())) bad('Invalid module name');
       names.add(m.name.toLowerCase());
-      const n=enc(m.name), w=wide(m.name), doc=m.kind==='document', cls=m.kind==='class';
-      if(m.kind && !doc && !cls && m.kind!=='standard') bad('Unsupported new module kind');
-      lines.push(doc?'Document='+m.name+'/&H00000000':(cls?'Class=':'Module=')+m.name);
+      const n=enc(m.name), w=wide(m.name), doc=m.kind==='document', cls=m.kind==='class',form=m.kind==='form';
+      if(m.kind && !doc && !cls && !form && m.kind!=='standard') bad('Unsupported new module kind');
+      lines.push(doc?'Document='+m.name+'/&H00000000':(form?'BaseClass=':cls?'Class=':'Module=')+m.name);
       wm.push(n,Uint8Array.of(0),w,u16(0));
-      records.push(moduleRecords(m.name,cp,doc||cls));
+      records.push(moduleRecords(m.name,cp,doc||cls||form));
+      if(form)designers.push(...designerEntries(m,cp,(path,data)=>streams.set(path,data)));
       const source='Attribute VB_Name = "'+m.name+'"\r\n'+String(m.source||'').replace(/\r\n|\r|\n/g,'\r\n');
       streams.set('VBA/'+m.name,V.compress(enc(source)));
     }
@@ -269,7 +323,7 @@
     streams.set('PROJECTwm',join(...wm,u16(0)));
     streams.set('VBA/dir',V.compress(join(...records)));
     streams.set('VBA/_VBA_PROJECT',Uint8Array.of(0xcc,0x61,0xff,0xff,0,1,0));
-    const entries=[{path:'VBA',name:'VBA',type:1,size:0},...Array.from(streams,([path,b])=>({path,name:path.split('/').pop(),type:2,size:b.length}))];
+    const entries=[{path:'VBA',name:'VBA',type:1,size:0},...designers,...Array.from(streams,([path,b])=>({path,name:path.split('/').pop(),type:2,size:b.length})).filter(e=>!designers.some(x=>x.path===e.path))];
     return V.pack({root:{type:5},entries,stream:path=>streams.get(path)});
   };
 })(typeof window !== 'undefined' ? window : globalThis);

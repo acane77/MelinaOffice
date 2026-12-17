@@ -893,13 +893,13 @@
   // under the exact document identity, even if this tool window is closed.
   const projectDrafts = new WeakMap();
   let nativeWindow = null, nativeWindowOwner = null;
-  async function openNativeProject() {
+  async function openNativeProject(action) {
     const api=L.nativeMacros, current=L.macros?.projectDocument, doc=current?.();
     if(!doc||!api||!window.CodeMirror)return;
-    try{await L.vb.engine();}catch(e){L.ui.msg(e.message,{icon:'error'});return;}
+    try{await L.vb.engine();if(!L.legacy?.vba?.writeForm)await L.legacyImport.load();}catch(e){L.ui.msg(e.message,{icon:'error'});return;}
     if(current()!==doc)return;
     if(nativeWindow?.isConnected){
-      if(nativeWindowOwner===doc){nativeWindow.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));return;}
+      if(nativeWindowOwner===doc){nativeWindow.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));if(action==='addForm'||action==='importForm')nativeWindow.querySelector('[data-form-action='+action+']')?.click();return;}
       nativeWindow.querySelector('.dlg-x')?.click();
       if(nativeWindow)return;
     }
@@ -935,9 +935,11 @@
     }
     function refreshButtons(){
       const canWrite=info.editable&&fresh()&&!busy;
-      for(const b of [add,addClass,importBtn])b.disabled=!canWrite;
+      for(const b of [add,addClass,addForm,importBtn,importProjectBtn])b.disabled=!canWrite;
       apply.disabled=!canWrite||!changed();
       removeBtn.disabled=!canWrite||!api.moduleRemovable(doc,selected());
+      designBtn.disabled=!canWrite||!api.formEditor(doc,selected());
+      designBtn.title=designBtn.disabled?L.t('Select an editable UserForm, or add or import one first.'):L.t('Control Editor');
       exportBtn.disabled=busy||!['standard','class'].includes(selected()?.kind);
       compile.disabled=busy||!fresh();
       runBtn.disabled=busy||!fresh()||!entry.options.length;
@@ -964,7 +966,9 @@
         const group=L.h('div',{class:'vb-native-group'},L.h('strong',{text:label}));
         for(const {m,i} of items){
           const b=L.h('button',{class:'vb-native-node'+(i===draft.selected?' active':''),type:'button',translate:'no',text:m.moduleName});
-          b.addEventListener('click',()=>select(i));group.appendChild(b);
+          b.addEventListener('click',()=>select(i));
+          if(kind==='form')b.addEventListener('dblclick',()=>{if(!designBtn.disabled)designBtn.click();});
+          group.appendChild(b);
         }
         tree.appendChild(group);
       }
@@ -1069,6 +1073,7 @@
     }
     const add=button('Add Module',()=>addKind('standard'));
     const addClass=button('Add Class Module',()=>addKind('class'));
+    const addForm=button('Add UserForm',()=>addKind('form'));addForm.dataset.formAction='addForm';
     const removeBtn=button('Remove Module',()=>work(async()=>{
       const m=selected();if(!guard()||!api.moduleRemovable(doc,m))return;
       if(await L.ui.msg(L.t('Remove VBA module {0} from this project?',m.moduleName),{icon:'warn',buttons:['Yes','No'],def:1})!==0||!guard()||closed)return;
@@ -1081,14 +1086,41 @@
       const source=await api.readModuleFile(doc,files[0]);if(!guard()||closed)return;
       draft.records.push(api.importModule(doc,draft.records,files[0].name,source));select(draft.records.length-1);
     }));
+    const importProjectBtn=button('Import Form Project...',()=>work(async()=>{
+      if(!guard()||!info.editable)return;
+      const files=await L.pickFiles('.frm,.frx,.bas,.cls,.vbp,.zip',true);
+      if(!files?.length||!guard())return;
+      const records=await api.importFormProject(doc,draft.records,files);
+      if(!guard()||closed)return;
+      draft.records=records;
+      const index=records.findLastIndex(m=>m.kind==='form');select(index>=0?index:records.length-1);
+      setStatus(L.t('Form project imported. Apply Changes and save the macro-enabled document.'));
+    }));
+    importProjectBtn.dataset.formAction='importForm';
     const exportBtn=button('Export Module...',()=>work(async()=>{
       const f=await api.exportModule(doc,selected());await L.saveFile(f.name,new Blob([f.bytes],{type:'application/octet-stream'}));
+    }));
+    const designBtn=button('Control Editor...',()=>work(async()=>{
+      if(!guard())return;
+      const m=selected(),adapter=api.formEditor(doc,m);
+      if(!adapter)return;
+      const result=await window.VO.vbForms.editNativeDesign(m,adapter);
+      if(!result||!guard()||closed)return;
+      m.formDesign=result.form;
+      if(result.event){
+        const pattern=new RegExp('\\bSub\\s+'+result.event+'\\s*\\(','i');
+        if(!pattern.test(m.source))m.source+='\r\nPrivate Sub '+result.event+'()\r\n\r\nEnd Sub\r\n';
+        select(draft.selected);
+        const index=m.source.search(pattern),line=m.source.slice(0,index).split(/\r\n|\r|\n/).length-1;
+        cm?.setCursor(line,0);cm?.focus();
+      }
+      refreshButtons();
     }));
     const apply=button('Apply Changes',()=>work(async()=>{
       if(!guard()||!info.editable)return;
       if(!await L.macros.applyProject(doc,draft.token,draft.records))return setStatus(L.t('The document or VBA project has changed. Reload the project before applying changes.'));
       info=api.projectInfo(doc);draft.token=info.token;draft.records=info.modules.map(m=>({...m}));select(draft.selected);
-      setStatus(L.t('VBA source updated in the document. Save the macro-enabled document to write the file.'));
+      setStatus(L.t('VBA project updated in the document. Save the macro-enabled document to write the file.'));
     }));
     const compile=button('Compile Project',()=>work(async()=>{
       if(!guard())return;
@@ -1145,6 +1177,7 @@
           if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();e.stopPropagation();if(!apply.disabled)apply.click();}
         },true);
         select(Math.min(draft.selected,Math.max(0,draft.records.length-1)));
+        if(action==='addForm')addForm.click();else if(action==='importForm')importProjectBtn.click();
         setStatus(info.status||(!fresh()?L.t('The document or VBA project has changed. Reload the project before applying changes.'):!info.editable?L.t('This VBA project is read-only.'):''));
       },
       onClose:()=>{closed=true;debug?.vm.stop();nativeWindow=null;nativeWindowOwner=null;cm=null;if(!changed()&&![...draft.breakpoints.values()].some(lines=>lines.size))projectDrafts.delete(doc);}

@@ -800,6 +800,8 @@
           if (/hlinksldjump/.test(action)) { const r = partRels[id]; return r ? { slidePath: r.target } : null; }
           const jm = /jump=(\w+)/.exec(action);
           if (jm) return { action: { nextslide: 'next', previousslide: 'prev', firstslide: 'first', lastslide: 'last', lastslideviewed: 'lastViewed', endshow: 'end' }[jm[1]] || 'next' };
+          const macro = /^ppaction:\/\/macro\?name=(.+)$/.exec(action);
+          if (macro) return Object.assign({ macro: macro[1] }, tip ? { tip } : {});
           if (/hlinkfile|program|macro|ole/.test(action)) return null;
           if (id && partRels[id] && partRels[id].external) return Object.assign({ url: partRels[id].target }, tip ? { tip } : {});
           return null;

@@ -1472,7 +1472,7 @@
     const cb = t.closest && t.closest('.ffcb');
     if (cb && !E.readOnly) {
       const f = D.fields(D.doc).find((x) => x.it.fid === cb.dataset.fid && x.it.ff);
-      if (f) E.edit('Check Box', () => { D.touch(f.p); f.it.ff = Object.assign({}, f.it.ff, { checked: !f.it.ff.checked }); return E.sel; });
+      if (f && !f.it.ff.disabled && !f.it.lock) E.edit('Check Box', () => { D.touch(f.p); f.it.ff = Object.assign({}, f.it.ff, { checked: !f.it.ff.checked }); return E.sel; });
     }
   }
   function onDblClick(e) {

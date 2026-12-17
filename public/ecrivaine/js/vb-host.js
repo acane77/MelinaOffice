@@ -249,7 +249,7 @@
     }
     for (let i = 0; i < macros.length; i++) {
       if (macros[i].moduleName) {
-        modules.push({id:'m'+(i+1),name:macros[i].moduleName,kind:['class','document'].includes(macros[i].kind)?macros[i].kind:'module',code:String(macros[i].source)});
+        modules.push({id:'m'+(i+1),name:macros[i].moduleName,kind:['class','document','form'].includes(macros[i].kind)?macros[i].kind:'module',code:String(macros[i].source),...(macros[i].form?{form:macros[i].form}:{})});
         continue;
       }
       let name = 'VibeMacro' + (i + 1);
@@ -467,6 +467,7 @@
       const found = procedure(this.macroMachine, name);
       if (!found) throw procedureMissing(this.engine, name);
       await this.macroMachine.callProcedure(found.instance, found.proc, []);
+      await L.nativeMacros?.waitForms(this.macroMachine);
     } finally {
       this.macroMaps = { ir: this.ir, byHandle: this.byHandle, byObject: this.byObject, auto: this.auto };
       this.script = null;
@@ -502,6 +503,7 @@
       const found = procedure(machine, entry);
       if (!found) throw procedureMissing(this.engine, entry);
       await machine.callProcedure(found.instance, found.proc, []);
+      await L.nativeMacros?.waitForms(machine);
     } finally {
       try { if (machine && machine.state !== 'stopped') machine.stop(); } catch (e) { /* already stopped */ }
       this.ir?.release();

@@ -26,7 +26,8 @@ test('an Immediate statement writes the document through the IR', { timeout: 120
   assert.equal(path.basename(path.dirname(out)), 'vb6');
   assert.match(fs.readFileSync(path.join(__dirname, '../../.gitignore'), 'utf8'), /\/public\/ecrivaine\/vendor\/vb6\//);
   assert.doesNotMatch(code, /\/\* host\.js \*\//);
-  assert.doesNotMatch(code, /BrowserForm/);
+  assert.match(code, /class BrowserForm\b/); // portable controls are now shared
+  assert.doesNotMatch(code, /class ApplicationHost\b/);
   vm.runInThisContext(code, { filename: out });
   assert.equal(typeof VB6Engine.VirtualMachine, 'function');
   require('../../public/ecrivaine/js/vb-host.js');

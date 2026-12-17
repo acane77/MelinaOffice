@@ -1,6 +1,6 @@
 /* VB6 forms on the suite's own windows. The virtual machine calls createForm,
    Show, Hide and the control properties. Pixels are a ui.dialog in the current
-   look. This is not ApplicationHost and not BrowserForm. */
+   look. Browser forms use VB6 BrowserForm, not ApplicationHost. */
 (function () {
   'use strict';
   const root = typeof window !== 'undefined' ? window : globalThis;
@@ -664,10 +664,79 @@
     return 'info';
   }
 
-  function install(host) {
+  // Browser runs reuse the submodule's portable control implementations.
+  // The small headless adapter above remains for Node tests without a DOM.
+  function portableSurface(engine) {
+    if (!document.getElementById('melina-vb-control-css')) {
+      const style = L.h('style', { id: 'melina-vb-control-css' });
+      style.textContent = engine.portableControlCSS || '';
+      document.head.appendChild(style);
+    }
+    return L.h('div', { class: 'melina-vb-surface', 'data-vb-theme': 'classic' });
+  }
+
+  function portableForm(engine, model, instance, vm, project, context) {
+    for(const c of model.controls||[])if(!Object.hasOwn(engine.CONTROL_DEFAULTS,c.type)||['OLE','WebBrowser'].includes(c.type))
+      fail('No safe portable control adapter for '+c.type,429);
+    const form = new engine.BrowserForm(model, { vm, instance, assets: project.assets || {}, anchoring: project.settings?.anchoring === true, backend: 'canvas2d' });
+    const baseShow = form.Show.bind(form), baseHide = form.Hide.bind(form), baseDispose = form.dispose.bind(form), baseRefresh = form.refresh.bind(form);
+    let dialog = null;
+    const isChild = Number(model.properties?.MDIChild) !== 0 && !!model.properties?.MDIChild;
+    if (!isChild) {
+      const surface = portableSurface(engine);
+      surface.appendChild(form.node);
+      form.node.classList.add('melina-vb-embedded');
+      form.Show = modal => {
+        if (!dialog) {
+          dialog = L.ui.dialog({ title: String(form.Caption || model.name), body: surface, width: Math.max(180,Number(form.props.ClientWidth || 4800)/15+28), modeless: !modal, canClose: false, buttons: [] });
+          dialog.el.classList.add('vb-form-dlg');
+          const bar = dialog.el.querySelector('.dlg-title');
+          if (bar) {
+            const close = L.h('button', { class: 'dlg-x', type: 'button', 'aria-label': L.t('Close'), text: '\u00d7' });
+            close.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); vm.requestUnload(instance); });
+            bar.appendChild(close);
+          }
+        }
+        baseShow();
+      };
+      form.Hide = () => { baseHide(); if (dialog) { const d=dialog;dialog=null;d.close(null); } };
+      form.refresh = () => {
+        baseRefresh();
+        const title=dialog?.el.querySelector('.dlg-ttl');
+        if(title)title.textContent=String(form.Caption || model.name);
+      };
+    }
+    form.setInert = value => { form.node.inert=!!value;if(dialog)dialog.el.inert=!!value; };
+    form.dispose = () => { form.Hide();baseDispose(); };
+    context.mdi ||= new engine.RuntimeMDI(context);
+    context.mdi.register(form);
+    return form;
+  }
+
+  function createForm(model, instance, vm, project={}, context={}) {
+    const engine=root.VB6Engine;
+    if(typeof document!=='undefined'&&engine?.BrowserForm&&L.ui?.dialog)
+      return portableForm(engine,model,instance,vm,project,context);
+    return new Form(model,instance,vm);
+  }
+
+  async function importProject(engine, files) {
+    let entries=[],total=0;
+    for(const f of files) {
+      if(f.size>20*1024*1024||(total+=f.size||0)>50*1024*1024)throw new Error('VB project exceeds the import limit');
+      const path=f.webkitRelativePath||f.name;
+      const value=f.bytes??(f.arrayBuffer?new Uint8Array(await f.arrayBuffer()):f.text);
+      if(/\.zip$/i.test(path)){
+        const zipped=await engine.readZip(value,{strictEntries:true});
+        entries.push(...Object.entries(zipped instanceof Map?Object.fromEntries(zipped):zipped));
+      }else entries.push([path,value]);
+    }
+    return engine.importFiles(entries);
+  }
+  function install(host, project={}) {
     host._vbFormList = host._vbFormList || [];
     host.createForm = function (model, instance, vm) {
-      const form = new Form(model, instance, vm);
+      const form = createForm(model, instance, vm, project, host);
       host._vbFormList.push(form);
       return form;
     };
@@ -763,7 +832,7 @@
     host.formMachine = null;
     const list = host._vbFormList || [];
     host._vbFormList = [];
-    for (let i = 0; i < list.length; i++) { try { list[i].Hide(); } catch (e) { /* already hidden */ } }
+    for (let i = 0; i < list.length; i++) { try { if(list[i].dispose)list[i].dispose();else list[i].Hide(); } catch (e) { /* already hidden */ } }
     if (machine && machine.stop && machine.state !== 'stopped') {
       try { machine.stop(); } catch (e) { /* already stopped */ }
     }
@@ -772,6 +841,7 @@
       host.immediateMaps = null;
       host.formMaps = null;
     }
+    host.mdi?.dispose();host.mdi=null;
     host.createForm = null;
     host.beginModal = null;
     host.msgBox = null;
@@ -990,9 +1060,9 @@
     }
     if (input && Array.isArray(input.modules)) {
       const settings = Object.assign({}, input.settings || {});
-      delete settings.anchoring;
       delete settings.xaml;
       return {
+        ...input,
         schema: 1,
         id: input.id || 'vb-form',
         name: input.name || 'Form',
@@ -1007,8 +1077,16 @@
   async function load(host, project, hooks) {
     stop(host);
     const losses = [];
-    const spec = asProject(project, losses);
+    let spec;
+    if(Array.isArray(project?.files)&&host.engine.importFiles) {
+      const imported=await importProject(host.engine,project.files);
+      const errors=imported.diagnostics.filter(d=>d.severity==='error');
+      if(errors.length)throw new Error(errors.map(d=>d.message).join('\n'));
+      spec=imported.project;
+      host.formImportDiagnostics=imported.diagnostics;
+    }else spec=asProject(project, losses);
     host.formLosses = (host.formLosses || []).concat(losses);
+    host.formProject=spec;
     /* The document module publishes MsgBox and InputBox for macros. A form's
        MsgBox is the virtual machine's own, which calls host.msgBox. */
     const modules = [formDomModule(hooks.domModule())];
@@ -1027,6 +1105,9 @@
       startup: spec.startup || '',
       modules: modules,
       settings: spec.settings || {},
+      references: spec.references || [],
+      assets: spec.assets || {},
+      vfs: spec.vfs || {}, dataSources: spec.dataSources, resources: spec.resources,
     };
     const program = host.engine.compileProject(engineProject);
     if (!program.valid) {
@@ -1037,7 +1118,7 @@
       err.number = 1002;
       throw err;
     }
-    install(host);
+    install(host,spec);
     const saved = remember(host);
     host.immediateMaps = saved;
     host.byHandle = new Map();
@@ -1046,7 +1127,12 @@
     host.formMaps = remember(host);
     let machine = null;
     try {
-      machine = new host.engine.VirtualMachine(program, host.machineHost(host.registry()), { debuggerEnabled: false, instructionLimit: 5000000 });
+      const vmHost=host.machineHost(host.registry());
+      // The Office host has no network provider for form projects. Never
+      // allow DataContext to fall back to the browser's global fetch.
+      vmHost.dataHttpAuthorize=async()=>false;
+      vmHost.dataFetch=()=>{throw new host.engine.VBError('External data access is not available to VB form projects',70);};
+      machine = new host.engine.VirtualMachine(program, vmHost, { debuggerEnabled: false, instructionLimit: 5000000 });
       watchUnload(host, machine);
       const initialize = machine.initialize.bind(machine);
       machine.initialize = async function () {
@@ -1063,32 +1149,179 @@
     }
   }
 
-  function pick(session) {
-    if (typeof document === 'undefined') return Promise.reject(new Error('Run Form needs a page'));
+  // Keep the imported project (including all original resources and native
+  // metadata) separate from the running VM and from any Office document.
+  function designProject(project, session) {
+    const engine=root.VB6Engine;
+    const draft=structuredClone(project),undo=[],redo=[];
+    const body=L.h('div',{class:'vb-project-design'});
+    const toolbar=L.h('div',{class:'vb-project-tools'});
+    const modules=L.h('select',{'aria-label':L.t('Module')});
+    for(const m of draft.modules)modules.appendChild(L.h('option',{value:m.id,text:m.name}));
+    const tool=L.h('select',{'aria-label':L.t('Control')});
+    for(const type of ['Pointer',...Object.keys(engine.CONTROL_DEFAULTS).filter(t=>!['OLE','WebBrowser'].includes(t))])tool.appendChild(L.h('option',{value:type,text:type}));
+    const surface=portableSurface(engine),properties=L.h('div',{class:'vb-project-properties'}),code=L.h('textarea',{class:'vb-project-code',spellcheck:'false','aria-label':L.t('Code'),translate:'no'});
+    const area=L.h('div',{class:'vb-project-workspace'},surface,properties);
+    const status=L.h('div',{class:'vb-project-status'});
+    let module=null,busy=false,closed=false;
+    const say=t=>{status.textContent=String(t||'');};
+    const editor=new engine.FormDesigner(surface);
+    const saveCode=()=>{if(module)module.code=code.value;};
+    function selectModule(){
+      saveCode();module=draft.modules.find(m=>m.id===modules.value)||draft.modules[0];
+      if(!module)return;
+      code.value=module.code||'';
+      area.hidden=!module.form;
+      tool.disabled=!module.form;
+      if(module.form){editor.selection.clear();editor.setDocument(module,draft);paintProperties();}
+    }
+    function paintProperties(){
+      properties.replaceChildren();
+      if(!module?.form)return;
+      const selected=editor.selected(),target=selected[0]||module.form;
+      properties.appendChild(L.h('div',{class:'vb-project-property-name',text:target.name+' ('+target.type+')'}));
+      const values=engine.designerPropertyValues(target,module.form);
+      for(const [key,value] of Object.entries(values)) {
+        if(key==='Name'||value==null||typeof value==='object')continue;
+        const input=L.h('input',{type:typeof value==='number'?'number':'text',value:String(value),translate:'no'});
+        input.addEventListener('change',()=>{try{editor.applyProperty(key,typeof value==='number'?Number(input.value):input.value);}catch(e){say(e.message);} });
+        properties.appendChild(L.h('label',{},L.h('span',{text:key}),input));
+      }
+    }
+    editor.on('selection',paintProperties);
+    editor.on('change',change=>{undo.push({module:module.id,...change});redo.length=0;});
+    editor.on('error',error=>say(error.message));
+    editor.on('event',({control})=>{
+      if(!module)return;saveCode();
+      const prefix=control?.name||(module.form.type==='MDIForm'?'MDIForm':'Form');
+      const name=prefix+'_'+(engine.DEFAULT_EVENTS[control?.type||module.form.type]||'Click');
+      const pattern=new RegExp('\\bSub\\s+'+name+'\\s*\\(','i');
+      if(!pattern.test(module.code))module.code+='\nPrivate Sub '+name+'()\n\nEnd Sub\n';
+      code.value=module.code;const at=code.value.search(pattern);code.focus();code.setSelectionRange(at,at);
+    });
+    modules.addEventListener('change',selectModule);
+    tool.addEventListener('change',()=>editor.setTool(tool.value));
+    const action=(label,fn)=>L.ui.button(label,async()=>{if(busy||closed)return;busy=true;try{saveCode();await fn();}catch(e){say(e.message);}finally{busy=false;}});
+    const history=(from,to,key)=>{
+      const change=from.pop();if(!change)return;
+      const m=draft.modules.find(x=>x.id===change.module);if(!m)return;
+      m.form=structuredClone(change[key]);to.push(change);
+      modules.value=m.id;selectModule();
+    };
+    toolbar.append(modules,tool,action('Undo',()=>history(undo,redo,'before')),action('Redo',()=>history(redo,undo,'after')),
+      action('Copy',()=>editor.copy()),action('Cut',()=>editor.cut()),action('Paste',()=>editor.paste()),action('Delete',()=>editor.deleteSelected()),
+      action('Align Left',()=>editor.align('left')),action('Align Top',()=>editor.align('top')),action('Same Size',()=>editor.align('sameSize')),
+      action('Tab Order',()=>{editor.showTabOrder=!editor.showTabOrder;editor.tabOrderIndex=0;editor.renderSelection();}),
+      action('Run',async()=>{const host=await session();await host.loadProject(structuredClone(draft));}),
+      action('Export Project...',async()=>{
+        const files=engine.sourceFiles(draft),bytes=engine.writeZip(files);
+        await L.saveFile(draft.name.replace(/[^\w.-]/g,'_')+'.zip',new Blob([bytes],{type:'application/zip'}));
+      }));
+    body.append(toolbar,area,code,status);
+    const dlg=L.ui.dialog({title:L.t('Visual Basic Form Project'),width:900,modeless:true,body,buttons:[{label:'Close',cancel:true}]});
+    dlg.done.then(()=>{closed=true;editor.dispose();});
+    selectModule();return dlg;
+  }
+
+  // Native form designer: reuse the visual selection/geometry contract but
+  // only expose edits the native binary writer can represent losslessly.
+  function editNativeDesign(module, adapter) {
+    const engine=root.VB6Engine;
+    const draft={...module,form:structuredClone(module.formDesign)}, project={settings:{renderer:'canvas2d'},assets:{}};
+    const surface=portableSurface(engine),properties=L.h('div',{class:'vb-project-properties'});
+    const workspace=L.h('div',{class:'vb-project-workspace'},surface,properties);
+    const status=L.h('div',{class:'vb-project-status',role:'status'});
+    const picker=L.h('select',{'aria-label':L.t('Control')});
+    const refreshPicker=()=>{
+      picker.replaceChildren();
+      for(const item of [draft.form,...draft.form.controls])picker.appendChild(L.h('option',{value:item.id,text:item.name+' ('+item.type+')',translate:'no'}));
+    };
+    const body=L.h('div',{class:'vb-project-design'},picker,workspace,status);
+    const editor=new engine.FormDesigner(surface);
+    const undo=[],redo=[];
+    let eventName=null;
+    const selected=()=>editor.selected()[0]||draft.form;
+    const say=error=>{status.textContent=error?.message||String(error||'');};
+    function propertiesForSelection(){
+      const target=selected();picker.value=target.id;properties.replaceChildren();
+      for(const [key,value] of Object.entries(target.properties||{})){
+        if(value==null||typeof value==='object')continue;
+        const allowed=(adapter.fieldsFor?adapter.fieldsFor(target):adapter.fields[target.id])?.includes(key);
+        const input=L.h('input',{type:typeof value==='number'?'number':'text',value:String(value),translate:'no',readonly:!allowed});
+        input.addEventListener('change',()=>{
+          const before=structuredClone(draft.form);
+          try{
+            target.properties[key]=typeof value==='number'?Number(input.value):input.value;
+            adapter.validate(draft.form);undo.push(before);redo.length=0;editor.render();propertiesForSelection();say('');
+          }catch(error){draft.form=before;editor.setDocument(draft,project);say(error);}
+        });
+        properties.append(L.h('label',{},L.h('span',{text:key,translate:'no'}),input));
+      }
+    }
+    function restore(from,to){
+      if(!from.length)return;
+      to.push(structuredClone(draft.form));draft.form=from.pop();
+      editor.setDocument(draft,project);propertiesForSelection();
+    }
+    const toolbar=L.h('div',{class:'vb-project-tools'},
+      L.ui.button('Undo',()=>restore(undo,redo)),L.ui.button('Redo',()=>restore(redo,undo)));
+    if(adapter.allowStructure){
+      const tool=L.h('select',{'aria-label':L.t('Control')});
+      for(const type of ['Pointer','Label','TextBox','CommandButton'])tool.append(L.h('option',{value:type,text:type,translate:'no'}));
+      tool.addEventListener('change',()=>editor.setTool(tool.value));toolbar.prepend(tool);
+      toolbar.append(L.ui.button('Delete',()=>editor.deleteSelected()));
+    }
+    body.insertBefore(toolbar,workspace);
+    editor.on('selection',()=>{refreshPicker();propertiesForSelection();});
+    editor.on('change',change=>{
+      try{adapter.validate(draft.form);undo.push(change.before);redo.length=0;say('');}
+      catch(error){draft.form=change.before;editor.setDocument(draft,project);say(error);}
+    });
+    editor.on('error',say);
+    picker.addEventListener('change',()=>editor.select(picker.value===draft.form.id?[]:[picker.value]));
+    refreshPicker();editor.setDocument(draft,project);propertiesForSelection();
+    const dlg=L.ui.dialog({title:L.t('Control Editor'),width:820,body,buttons:[
+      {label:'OK',primary:true,onClick:()=>{try{adapter.validate(draft.form);}catch(error){say(error);return false;}}},
+      {label:'View Code',onClick:()=>{
+        try{adapter.validate(draft.form);}catch(error){say(error);return false;}
+        const target=selected();eventName=target===draft.form?'UserForm_Initialize':target.name+'_'+(engine.DEFAULT_EVENTS[target.type]||'Click');
+      }},
+      {label:'Cancel',cancel:true}
+    ]});
+    return dlg.done.then(result=>{editor.dispose();return result===0||result===1?{form:draft.form,event:eventName}:null;});
+  }
+
+  async function pick(session) {
+    if (typeof document === 'undefined') throw new Error('Run Form needs a page');
+    const source=await L.ui.msg(L.t('Choose how to open a Visual Basic project.'),{title:'Visual Basic',buttons:['Open Files...','Open Folder...','Cancel'],def:0});
+    if(source!==0&&source!==1)return;
+
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = true;
-    input.accept = '.frm,.bas,.frx,.vbp,text/plain';
+    if(source===1)input.webkitdirectory=true;
+    input.accept = '.frm,.bas,.cls,.frx,.vbp,.vbg,.ctl,.ctx,.res,.zip,.vb6web,.vb6proj';
     const chosen = new Promise(function (resolve) {
       input.addEventListener('change', function () {
         const files = input.files ? Array.prototype.slice.call(input.files) : [];
-        Promise.all(files.map(function (file) {
-          return file.text().then(function (text) { return { name: file.name, text: text }; });
-        })).then(resolve, function () { resolve([]); });
+        resolve(files);
       });
       input.addEventListener('cancel', function () { resolve([]); });
     });
     input.click();
     return chosen.then(async function (files) {
       if (!files.length) return;
-      if (!files.some(function (file) { return /\.frm$/i.test(file.name); })) {
-        const say = L.t ? L.t('Choose a Visual Basic form (.frm).') : 'Choose a Visual Basic form (.frm).';
-        if (L.ui && L.ui.msg) await L.ui.msg(say, { icon: 'info' });
-        return;
-      }
       const host = await session();
       try {
-        await host.loadProject({ files: files });
+        const imported=await importProject(host.engine,files);
+        const diagnostics=imported.diagnostics||[];
+        if(diagnostics.length){
+          const result=await L.ui.msg(diagnostics.map(d=>d.message).join('\n'),{title:'Visual Basic',icon:diagnostics.some(d=>d.severity==='error')?'warn':'info',buttons:['OK','Cancel'],def:1});
+          if(result!==0)return;
+        }
+        const choice=await L.ui.msg(L.t('Open this Visual Basic project.'),{title:'Visual Basic',buttons:['Run','Design','Cancel'],def:2});
+        if(choice===1)designProject(imported.project,session);
+        else if(choice===0&&!diagnostics.some(d=>d.severity==='error'))await host.loadProject(imported.project);
       } catch (error) {
         const say = L.t ? L.t('That form could not be run: {0}', error && error.message ? error.message : error) : String(error && error.message ? error.message : error);
         if (L.ui && L.ui.msg) await L.ui.msg(say, { icon: 'warn' });
@@ -1107,6 +1340,11 @@
     running: running,
     runningNow: runningNow,
     pick: pick,
+    importProject: importProject,
+    designProject: designProject,
+    editNativeDesign: editNativeDesign,
+    portableSurface: portableSurface,
+    createForm: createForm,
     parseFrm: parseFrm,
     parseBas: parseBas,
     filesToProject: filesToProject,

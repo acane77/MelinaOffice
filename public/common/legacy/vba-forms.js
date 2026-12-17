@@ -1,0 +1,246 @@
+/* MS-OFORMS 2.2/2.3/2.4 (Microsoft Open Specifications).
+ * Native FormControl and OleSiteConcrete records, not VB6 FRX. All reads are
+ * bounded by the enclosing record/site, and the original CFB stays authoritative.
+ * https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-oforms/
+ */
+(function(root){
+  'use strict';
+  const V=root.L.legacy.vba;
+  const fail=msg=>{throw new Error('MSForms: '+msg);};
+  const twips=n=>Math.round(n*1440/2540);
+  class Cursor {
+    constructor(bytes){if(!(bytes instanceof Uint8Array))fail('Missing stream');this.bytes=bytes;this.v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);this.p=0;this.end=bytes.length;this.base=0;}
+    take(n){if(!Number.isSafeInteger(n)||n<0||this.p+n>this.end)fail('Truncated record');const p=this.p;this.p+=n;return p;}
+    u8(){return this.v.getUint8(this.take(1));}
+    u16(){return this.v.getUint16(this.take(2),true);}
+    u32(){return this.v.getUint32(this.take(4),true);}
+    align(n=4){this.take((n-(this.p-this.base)%n)%n);}
+    field(n){this.align(n);return n===1?this.u8():n===2?this.u16():this.u32();}
+    sub(n){const p=this.take(n);return this.bytes.subarray(p,p+n);}
+    string(flag){if(flag==null)return '';const n=flag&0x7fffffff;if(n>1024*1024)fail('String too large');const b=this.sub(n);let s='';
+      if(flag>>>31){for(let i=0;i<b.length;i+=4096)s+=String.fromCharCode(...b.subarray(i,i+4096));}
+      else {if(n%2)fail('Odd UTF-16 string');s=new TextDecoder('utf-16le').decode(b);}
+      this.align();return s;}
+    pair(){return [this.u32()|0,this.u32()|0].map(twips);}
+    record(version,wide=false){const start=this.p;if(this.u16()!==version)fail('Unknown record version');const n=this.u16(),end=this.p+n;if(end>this.end||n<(wide?8:4))fail('Invalid record length');const oldEnd=this.end,oldBase=this.base;this.end=end;this.base=start;const lo=this.u32(),hi=wide?this.u32():0;
+      return {has:i=>i<32?!!(lo&(1<<i)):!!(hi&(1<<(i-32))),lo,hi,finish:()=>{if(this.p>end)fail('Record overrun');this.p=end;this.end=oldEnd;this.base=oldBase;}};}
+  }
+  function fields(c,r,defs,locations){const out={};for(const [bit,name,size] of defs)if(r.has(bit)){out[name]=c.field(size);if(locations)locations[name]=c.p-size;}c.align();return out;}
+  const siteDefs=[[0,'name',4],[1,'tag',4],[2,'id',4],[3,'help',4],[4,'flags',4],[5,'size',4],[6,'tab',2],[7,'type',2],[9,'group',2],[11,'tip',4],[12,'license',4],[13,'source',4],[14,'row',4]];
+  const formDefs=[[1,'BackColor',4],[2,'ForeColor',4],[3,'next',4],[6,'flags',4],[7,'border',1],[8,'pointer',1],[9,'scroll',1],[13,'groups',4],[15,'mouseIcon',2],[16,'cycle',1],[17,'effect',1],[18,'borderColor',4],[19,'caption',4],[20,'font',2],[21,'picture',2],[22,'zoom',4],[23,'pictureAlignment',1],[25,'pictureSize',1],[26,'cookie',4],[27,'buffer',4]];
+  const buttons=[[0,'ForeColor',4],[1,'BackColor',4],[2,'flags',4],[3,'caption',4],[4,'picturePosition',4],[6,'pointer',1]];
+  const labels=[...buttons,[7,'borderColor',4],[8,'BorderStyle',2],[9,'effect',2],[10,'picture',2],[11,'accelerator',2],[12,'mouseIcon',2]];
+  const command=[...buttons,[7,'picture',2],[8,'accelerator',2],[10,'mouseIcon',2]];
+  const morph=[[0,'flags',4],[1,'BackColor',4],[2,'ForeColor',4],[3,'MaxLength',4],[4,'BorderStyle',1],[5,'ScrollBars',1],[6,'display',1],[7,'pointer',1],[9,'password',2],[10,'listWidth',4],[11,'bound',2],[12,'textColumn',2],[13,'columns',2],[14,'rows',2],[15,'columnInfo',2],[16,'match',1],[17,'listStyle',1],[18,'dropWhen',1],[20,'dropStyle',1],[21,'MultiSelect',1],[22,'value',4],[23,'caption',4],[24,'picturePosition',4],[25,'borderColor',4],[26,'effect',4],[27,'mouseIcon',2],[28,'picture',2],[29,'accelerator',2],[32,'group',4]];
+  const types={17:'CommandButton',21:'Label',23:'TextBox',24:'ListBox',25:'ComboBox',26:'CheckBox',27:'OptionButton'};
+  const colors=(p,d)=>{for(const k of ['BackColor','ForeColor'])if(d[k]!=null)p[k]=d[k]|0;};
+  function textProps(c,p) {
+    if(c.p===c.end)return;
+    const r=c.record(0x0200);if(r.lo&~0xf7)fail('Unknown text properties');
+    const d=fields(c,r,[[0,'name',4],[1,'effects',4],[2,'height',4],[4,'charset',1],[5,'pitch',1],[6,'align',1],[7,'weight',2]]);
+    if(d.name!=null)p.FontName=c.string(d.name);
+    if(d.height!=null)p.FontSize=d.height/20;
+    if(d.effects!=null){p.FontBold=d.effects&1?-1:0;p.FontItalic=d.effects&2?-1:0;p.FontUnderline=d.effects&4?-1:0;p.FontStrikethrough=d.effects&8?-1:0;}
+    if(d.weight!=null)p.FontBold=d.weight>=700?-1:0;
+    if(d.align!=null)p.Alignment=({1:0,2:2,3:1})[d.align]??0;
+    r.finish();
+  }
+  function readFont(c,p){
+    const b=c.sub(16),guid=new DataView(b.buffer,b.byteOffset,b.byteLength).getUint32(0,true);
+    // Full GUID check, not just its first component.
+    const hex=Array.from(b,n=>n.toString(16).padStart(2,'0')).join('');
+    if(guid===0xafc20920&&hex==='2009c2af4eda ce11b94300aa006887b4'.replace(/ /g,'')){textProps(c,p);return;}
+    if(hex!=='0352e30b918fce119de300aa004bb851')fail('Unknown font format');
+    if(c.u8()!==1)fail('Unknown StdFont version');
+    c.u16();const flags=c.u8(),weight=c.u16(),size=c.u32(),count=c.u8();
+    p.FontName=new TextDecoder('windows-1252').decode(c.sub(count));p.FontSize=size/10000;p.FontBold=weight>=700?-1:0;p.FontItalic=flags&2?-1:0;p.FontUnderline=flags&4?-1:0;p.FontStrikethrough=flags&8?-1:0;
+  }
+  function site(c,trace) {
+    const r=c.record(0);if(r.lo&~0x7bff)fail('Unknown site flags');
+    const fieldsAt={},d=fields(c,r,siteDefs,fieldsAt),name=c.string(d.name),tag=c.string(d.tag);
+    if(trace){trace.sizeAt=fieldsAt.size;trace.positionAt=r.has(8)?c.p:null;}
+    const pos=r.has(8)?c.pair():[0,0];
+    const tip=c.string(d.tip),license=c.string(d.license),source=c.string(d.source),row=c.string(d.row);r.finish();
+    return {...d,name,tag,pos,tip,license,source,row};
+  }
+  function control(bytes,s,trace) {
+    const type=types[s.type];if(!type)fail('Unsupported control class '+s.type);
+    if(s.source||s.row||s.license)fail('Bound or licensed control: '+s.name);
+    const c=new Cursor(bytes),isMorph=s.type>=23,r=c.record(0x0200,isMorph);
+    if(isMorph?(r.hi&~1||r.lo&0x40080000):r.lo&~(s.type===17?0x7ff:0x1fff))fail('Unknown control properties');
+    const fieldsAt={},d=fields(c,r,isMorph?morph:s.type===17?command:labels,fieldsAt);
+    const caption=()=>{const start=c.p,value=c.string(d.caption);if(trace&&d.caption!=null)trace.caption={lengthAt:fieldsAt.caption,start,end:c.p};return value;};
+    const p={Name:s.name,Left:s.pos[0],Top:s.pos[1],TabIndex:s.tab??0,Tag:s.tag,ToolTipText:s.tip,FontName:'Tahoma',FontSize:8.25,Visible:-1,Enabled:-1};
+    // OleSiteConcrete default flags include visible/tab stop. Only streamed
+    // controls reach here; embedded storages are handled as opaque.
+    if(s.flags!=null){p.TabStop=s.flags&1?-1:0;p.Visible=s.flags&2?-1:0;if(s.type===17){p.Default=s.flags&4?-1:0;p.Cancel=s.flags&8?-1:0;}}
+    if(d.flags!=null){p.Enabled=d.flags&2?-1:0;p.BackStyle=d.flags&8?1:0;p.Locked=d.flags&4?-1:0;}
+    colors(p,d);
+    if(isMorph){
+      if(!r.has(8))fail('Control size missing');
+      if(trace)trace.sizePairAt=c.p;
+      [p.Width,p.Height]=c.pair();const value=c.string(d.value);
+      p.Caption=d.caption!=null?caption():s.name;const group=c.string(d.group);
+      if(group)p.GroupName=group;
+      if(['CheckBox','OptionButton'].includes(type))p.Value=value==='1'||value==='-1'?1:0;else p.Text=value;
+      for(const k of ['MaxLength','BorderStyle','ScrollBars','MultiSelect'])if(d[k]!=null)p[k]=d[k];
+      if(d.password)p.PasswordChar=String.fromCharCode(d.password);
+      if(d.columnInfo||d.columns>1)fail('Multi-column list not supported');
+    }else{
+      p.Caption=d.caption!=null?caption():s.name;if(!r.has(5))fail('Control size missing');
+      if(trace)trace.sizePairAt=c.p;
+      [p.Width,p.Height]=c.pair();
+    }
+    r.finish();
+    if(d.picture!=null||d.mouseIcon!=null)fail('Control has picture or pointer resources');
+    textProps(c,p);
+    if(c.p!==c.end)fail('Unexpected control data');
+    if(p.Width<0||p.Height<0||p.Width>300000||p.Height>300000)fail('Invalid control geometry');
+    return {id:'site-'+s.id,name:s.name,type,properties:p,parent:null};
+  }
+  function readForm(f,o,name,trace) {
+    const fieldsAt={},c=new Cursor(f),r=c.record(0x0400),d=fields(c,r,formDefs,fieldsAt);
+    if(r.lo&~0x0fffffcE)fail('Unknown form properties');
+    const p={Name:name,Caption:name,ClientWidth:4800,ClientHeight:3600,FontName:'Tahoma',FontSize:8.25};
+    colors(p,d);
+    if(r.has(10)){if(trace)trace.sizePairAt=c.p;[p.ClientWidth,p.ClientHeight]=c.pair();}
+    if(r.has(11))c.pair();if(r.has(12))c.pair();
+    if(d.caption!=null){const start=c.p;p.Caption=c.string(d.caption);if(trace)trace.caption={lengthAt:fieldsAt.caption,start,end:c.p};}
+    r.finish();
+    if(d.mouseIcon!=null||d.picture!=null)fail('Form has picture or pointer resources');
+    if(d.font!=null)readFont(c,p);
+    if(!((d.flags??4)&0x8000)){const count=c.u16();if(count>1000)fail('Too many custom classes');for(let i=0;i<count;i++)c.record(0).finish();}
+    const count=c.u32(),length=c.u32(),end=c.p+length;
+    if(count>10000||end>c.end)fail('Invalid site array');
+    const start=c.p,depths=[];
+    while(depths.length<count){const depth=c.u8(),type=c.u8(),n=type&128?type&127:1,kind=type&128?c.u8():type;
+      if(!n||kind!==1||depths.length+n>count)fail('Invalid site type array');for(let i=0;i<n;i++)depths.push(depth);}
+    c.take((4-(c.p-start)%4)%4);c.end=end;
+    const controls=[],unsupported=[],names=new Set(),ids=new Set();let at=0;
+    for(let i=0;i<count;i++){
+      const siteTrace={},s=site(c,siteTrace),size=s.size??0;
+      if(!s.name||!Number.isInteger(s.id)||names.has(s.name.toLowerCase())||ids.has(s.id))fail('Duplicate or invalid site identity');
+      names.add(s.name.toLowerCase());ids.add(s.id);
+      if(size>(o?.length||0)-at)fail('Truncated object stream');
+      const bytes=o?.subarray(at,at+size);at+=size;
+      try{if(depths[i]!==0||!size)fail('Nested or storage control');const objectTrace={};controls.push(control(bytes,s,objectTrace));if(trace)(trace.sites||=[]).push({...siteTrace,object:objectTrace,offset:at-size,size});}
+      catch(error){unsupported.push({name:s.name,classIndex:s.type,reason:error.message});}
+    }
+    if(c.p!==end||at!==(o?.length||0))fail('Unmatched site/object bytes');
+    if(p.ClientWidth<0||p.ClientHeight<0||p.ClientWidth>300000||p.ClientHeight>300000)fail('Invalid form geometry');
+    return {id:'userform-'+name,name,type:'Form',nativeUserForm:true,properties:p,controls,menus:[],unsupported};
+  }
+  // Surgical edits of fields already present in an imported record. No
+  // unknown property mask, stream, site identity or class table is rebuilt.
+  const word=(value,n=4)=>{const b=new Uint8Array(n),v=new DataView(b.buffer);if(n===2)v.setUint16(0,value,true);else v.setUint32(0,value,true);return b;};
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const hm=n=>{if(!Number.isFinite(n)||!Number.isInteger(n)||Math.abs(n)>300000)fail('Invalid edited control geometry');return Math.round(n*2540/1440);};
+  function apply(bytes,patches){
+    let out=bytes;
+    for(const p of patches.sort((a,b)=>b.start-a.start)){
+      const next=new Uint8Array(out.length+p.bytes.length-(p.end-p.start));
+      next.set(out.subarray(0,p.start));next.set(p.bytes,p.start);next.set(out.subarray(p.end),p.start+p.bytes.length);out=next;
+    }
+    return out;
+  }
+  function patchFields(bytes,props,old,trace,keys,patches,base=0) {
+    let delta=0;
+    const put=(at,raw,n=raw.length)=>patches.push({start:base+at,end:base+at+n,bytes:raw});
+    const pairs=[['Width','Height',trace.sizePairAt],['ClientWidth','ClientHeight',trace.sizePairAt],['Left','Top',trace.positionAt]];
+    for(const [x,y,at] of pairs)if(keys.includes(x)&&keys.includes(y)){
+      for(const [k,off] of [[x,0],[y,4]])if(props[k]!==old[k]){if(at==null)fail('Property has no editable native field: '+k);if((k.includes('Width')||k.includes('Height'))&&props[k]<0)fail('Invalid edited control size');put(at+off,word(hm(props[k])));}
+    }
+    if(keys.includes('Caption')&&props.Caption!==old.Caption){
+      if(!trace.caption||typeof props.Caption!=='string'||props.Caption.length>10000)fail('Caption has no editable native field or is too long');
+      const {lengthAt,start,end}=trace.caption,compressed=[...props.Caption].every(c=>c.charCodeAt(0)<=255&&c.length===1);
+      const len=props.Caption.length*(compressed?1:2),raw=new Uint8Array((len+3)&~3);
+      const v=new DataView(raw.buffer);for(let i=0;i<props.Caption.length;i++){if(compressed)raw[i]=props.Caption.charCodeAt(i);else v.setUint16(i*2,props.Caption.charCodeAt(i),true);}
+      put(lengthAt,word(len+(compressed?0x80000000:0)));put(start,raw,end-start);delta=raw.length-(end-start);
+      const cb=new DataView(bytes.buffer,bytes.byteOffset+base,bytes.byteLength-base).getUint16(2,true)+delta;
+      if(cb<4||cb>65535)fail('Edited record is too large');put(2,word(cb,2));
+    }
+    return delta;
+  }
+  function patchForm(f,o,name,design){
+    const trace={},original=readForm(f,o,name,trace);
+    if(original.unsupported.length)fail('Unsupported controls cannot be edited');
+    const fPatch=[],oPatch=[],editable=(before,after,keys)=>{
+      if(!after||!same(Object.keys(before).sort(),Object.keys(after).sort()))fail('Control properties cannot be added or removed');
+      for(const k of Object.keys(before))if(!keys.includes(k)&&!same(before[k],after[k]))fail('Property cannot be edited: '+k);
+    };
+    if(!design||!same({...original,properties:null,controls:null},{...design,properties:null,controls:null})||design.controls.length!==original.controls.length)fail('Form identity or structure cannot be changed');
+    const formKeys=['ClientWidth','ClientHeight','Caption'];
+    editable(original.properties,design.properties,formKeys);
+    patchFields(f,design.properties,original.properties,trace,formKeys,fPatch);
+    original.controls.forEach((c,i)=>{
+      const next=design.controls[i],t=trace.sites[i];
+      if(!same({...c,properties:null},{...next,properties:null}))fail('Control identity cannot be changed');
+      const keys=['Left','Top','Width','Height','Caption'];
+      editable(c.properties,next.properties,keys);
+      patchFields(f,next.properties,c.properties,t,['Left','Top'],fPatch);
+      const delta=patchFields(o,next.properties,c.properties,t.object,['Width','Height','Caption'],oPatch,t.offset);
+      if(delta){if(t.sizeAt==null)fail('Object stream size field missing');fPatch.push({start:t.sizeAt,end:t.sizeAt+4,bytes:word(t.size+delta)});}
+    });
+    const nextF=apply(f,fPatch),nextO=apply(o,oPatch);
+    const result=readForm(nextF,nextO,name);
+    if(result.unsupported.length||!same(result,design))fail('Edited control cannot be read exactly');
+    return {f:nextF,o:nextO,design:result};
+  }
+  // MS-OFORMS native record writer for the flat intrinsic controls used by
+  // imported VB6 projects. It never serializes FRM text as an Office form.
+  const joinBytes=(...a)=>{const b=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let p=0;for(const x of a){b.set(x,p);p+=x.length;}return b;};
+  const pad=b=>joinBytes(b,new Uint8Array((4-b.length%4)%4));
+  const encoded=s=>{
+    s=String(s??'');if(s.length>10000||s.includes('\0'))fail('Invalid control string');
+    const compressed=[...s].every(c=>c.length===1&&c.charCodeAt(0)<=255);
+    const b=new Uint8Array(s.length*(compressed?1:2)),v=new DataView(b.buffer);
+    for(let i=0;i<s.length;i++)compressed?b[i]=s.charCodeAt(i):v.setUint16(i*2,s.charCodeAt(i),true);
+    return {length:word(b.length+(compressed?0x80000000:0)),bytes:pad(b)};
+  };
+  const rec=(ver,mask,data,extra=[],wide=false)=>{
+    const b=joinBytes(word(mask),...(wide?[word(0)]:[]),pad(joinBytes(...data)),...extra);
+    if(b.length>65535)fail('Form record too large');
+    return joinBytes(word(ver,2),word(b.length,2),b);
+  };
+  const pair=(a,b)=>joinBytes(word(hm(Math.round(Number(a)))),word(hm(Math.round(Number(b)))));
+  function fontRecord(p) {
+    const name=encoded(p.FontName||'Tahoma'),size=Math.round(Number(p.FontSize||8.25)*20),weight=p.FontBold?700:400;
+    const effects=(p.FontBold?1:0)|(p.FontItalic?2:0)|(p.FontUnderline?4:0)|(p.FontStrikethrough?8:0);
+    const align=({0:1,1:3,2:2})[p.Alignment]||1;
+    return rec(0x0200,0xc7,[name.length,word(effects),word(size),Uint8Array.of(align),Uint8Array.of(0),word(weight,2)],[name.bytes]);
+  }
+  function writeForm(design) {
+    if(!design||design.type!=='Form'||design.controls.length>1000||design.menus?.length||design.unsupported?.length)fail('Unsupported form design');
+    const props=design.properties||{},caption=encoded(props.Caption||design.name),names=new Set(),sites=[],objects=[];
+    const controlTypes={CommandButton:17,Label:21,TextBox:23};
+    for(const [i,c] of design.controls.entries()){
+      const p=c.properties||{},type=controlTypes[c.type];
+      if(!type||c.parent||!/^[_A-Za-z][A-Za-z0-9_]*$/.test(c.name)||names.has(c.name.toLowerCase()))fail('Unsupported or duplicate control: '+c.name);
+      names.add(c.name.toLowerCase());
+      const name=encoded(c.name),size=pair(p.Width??1800,p.Height??375),content=encoded(c.type==='TextBox'?p.Text??p.Value??'':p.Caption??c.name);
+      let obj;
+      if(type===23){
+        // MorphData TextBox: size and initial Value. The default DisplayStyle
+        // is Text; retain the initial string in the native object stream.
+        obj=joinBytes(rec(0x0200,(1<<8)|(1<<22),[content.length],[size,content.bytes],true),fontRecord(p));
+      }else obj=joinBytes(rec(0x0200,(1<<3)|(1<<5),[content.length],[content.bytes,size]),fontRecord(p));
+      objects.push(obj);
+      const flags=(p.TabStop===0||type===21?0:1)|(p.Visible===0?0:2)|(p.Default?4:0)|(p.Cancel?8:0)|16;
+      sites.push(rec(0,0x1f5,[name.length,word(i+1),word(flags),word(obj.length),word(p.TabIndex??i,2),word(type,2)],[name.bytes,pair(p.Left??0,p.Top??0)]));
+    }
+    const f=rec(0x0400,(1<<3)|(1<<6)|(1<<10)|(1<<19),[word(sites.length+1),word(0x8004),caption.length],[pair(props.ClientWidth??4800,props.ClientHeight??3600),caption.bytes]);
+    const depths=pad(Uint8Array.from(sites.flatMap(()=>[0,1]))),data=joinBytes(depths,...sites);
+    const streams={f:joinBytes(f,word(sites.length),word(data.length),data),o:joinBytes(...objects)};
+    const decoded=readForm(streams.f,streams.o,design.name);
+    if(decoded.unsupported.length)fail('Could not encode form design');
+    return {...streams,design:decoded};
+  }
+  V.writeForm=writeForm;
+  V.formEditableFields=(f,o,name)=>{
+    const t={},form=readForm(f,o,name,t);if(form.unsupported.length)return null;
+    const keys=(trace,x,y)=>[...(trace.sizePairAt!=null?[x,y]:[]),...(trace.caption?['Caption']:[])];
+    return Object.fromEntries([[form.id,keys(t,'ClientWidth','ClientHeight')],...form.controls.map((c,i)=>[c.id,[...(t.sites[i].positionAt!=null?['Left','Top']:[]),...keys(t.sites[i].object,'Width','Height')]])]);
+  };
+  V.readForm=readForm;
+  V.patchForm=patchForm;
+})(typeof window!=='undefined'?window:globalThis);
