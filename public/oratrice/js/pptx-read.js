@@ -1642,8 +1642,9 @@
       const bg = bgOf(cSld, ctx, master.theme);
       if (bg) slide.bg = bg;
       slide.shapes = await shapesFrom(kid(cSld, 'spTree'), ctx, {});
-      /* ActiveX controls are shown by their preview pictures (they are not run here) and kept as frames (frames.js) */
+      /* Keep the original ActiveX site and preview; decode supported Forms controls for Slide Show. */
       const ctrls = kid(cSld, 'controls'), source = original(ctx.partPath);
+      if (ctrls && !L.legacy?.vba?.readEmbeddedControl) await L.legacyImport?.load().catch(() => {});
       if (ctrls) for (const c of kids(ctrls, 'control')) {
         try {
           const pic = kid(c, 'pic');
@@ -1668,6 +1669,10 @@
           if (sh && !Array.isArray(sh)) {
             if (!sh.name) sh.name = at(c, 'name') || 'Control';
             if (source) L.frames.attach([sh], c, c, ctrls, pkg, ctx.partPath);
+            try {
+              const nativeControl=L.legacy?.vba?.readEmbeddedControl(pkg,ctx.partPath,rid(c),at(c,'name')||sh.name);
+              if(nativeControl)sh.activeX=nativeControl;
+            } catch (_) { /* the original payload and preview remain available */ }
             slide.shapes.push(sh);
           }
         } catch (e) { /* skip the control */ }

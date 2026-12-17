@@ -217,34 +217,78 @@
     return out;
   };
 
+  F.formInteraction = () => !E.readOnly && !LY.root?.classList.contains('readonly');
+  F.formFillOnly = () => doc().settings.protect?.on && doc().settings.protect.kind === 'forms';
+
+  function selectedFormItem(ff) {
+    const valid = i => Number.isInteger(i) && i >= 0 && i < (ff.entries?.length || 0);
+    return valid(ff.result) ? ff.result : valid(ff.def) ? ff.def : 0;
+  }
+
+  function formResult(story, fid) {
+    const { sep, end } = O.findField(story, fid);
+    if (!sep || !end || sep.p !== end.p || end.i <= sep.i) return null;
+    const runs = sep.p.runs.slice(sep.i + 1, end.i);
+    return runs.every(r => r.t === 'text') ? runs : null;
+  }
+
+  function setFormResult(story, field, runs, value) {
+    const rp = L.clone(runs[0]?.rPr || field.it.rPr);
+    O.setFieldResult(story, field.it.fid, { runs: value ? [D.text(value, rp)] : [] });
+    const end = O.findField(story, field.it.fid).end;
+    return end ? D.pos(end.p, end.o) : E.sel;
+  }
+
+  F.fillFormText = function (fid) {
+    const owner = doc();
+    const field = D.fields(owner).find(f => f.it.fid === fid);
+    const ff = field?.it.ff;
+    if (!F.formInteraction() || !F.formFillOnly() || ff?.type !== 'text' ||
+        ff.disabled || field.it.lock || (ff.textType && ff.textType !== 'regular') || ff.format) return;
+    const story = D.storyOf(owner, field.p), runs = formResult(story, fid);
+    if (!runs) return;
+    const value = runs.map(r => r.text).join('');
+    const input = L.h('input', { type: 'text', id: 'form-field-value', value,
+      maxlength: ff.maxLength || null, 'aria-label': 'Current text' });
+    L.ui.dialog({ title: 'Text Form Field', body: input, buttons: [
+      { label: 'OK', primary: true, onClick() {
+        if (doc() !== owner || !F.formInteraction() || !F.formFillOnly() || input.value === value) return;
+        const live = D.fields(owner).find(f => f.it === field.it);
+        if (!live || live.it.ff !== ff || live.it.lock) return;
+        const liveStory = D.storyOf(owner, live.p), current = formResult(liveStory, fid);
+        if (!current || current.map(r => r.text).join('') !== value) return;
+        return E.edit('Edit Form Value', () => setFormResult(liveStory, live, current, input.value), { formValue: true });
+      } },
+      { label: 'Cancel' },
+    ] });
+  };
+
   // The dropdown's arrow changes the actual legacy field value and selected
   // list entry; it never inserts a separate text run outside the field.
   F.chooseFormItem = function(fid, rect) {
     const owner = doc(), field = D.fields(owner).find(f => f.it.fid === fid);
-    if (E.readOnly || field?.it.ff?.type !== 'dropdown' || field.it.ff.disabled || field.it.lock) return;
+    if (!F.formInteraction() || field?.it.ff?.type !== 'dropdown' || field.it.ff.disabled || field.it.lock) return;
     const ff = field.it.ff;
     if (!ff.entries?.length) return;
     L.ui.openMenu(ff.entries.map((entry, i) => ({
       label: String(entry).replace(/&/g, '&&'), raw: true,
-      checked: () => i === (ff.result || 0), run: () => {
-        if (doc() !== owner || E.readOnly) return;
+      checked: () => i === selectedFormItem(ff), run: () => {
+        if (doc() !== owner || !F.formInteraction()) return;
         const live = D.fields(owner).find(f => f.it.fid === fid);
-        if (!live || live.it.ff !== ff || i === (ff.result || 0) || live.it.lock) return;
-        const story = D.storyOf(owner, live.p), parts = O.findField(story, fid);
-        if (!parts.sep || !parts.end || parts.sep.p !== parts.end.p || !parts.sep.p.runs.slice(parts.sep.i + 1, parts.end.i).every(r => r.t === 'text')) return;
+        if (!live || live.it.ff !== ff || i === selectedFormItem(ff) || live.it.lock) return;
+        const story = D.storyOf(owner, live.p), runs = formResult(story, fid);
+        if (!runs) return;
         E.edit('Select Form Item', () => {
           D.touch(live.p); live.it.ff = { ...ff, result: i };
-          O.setFieldResult(story, fid, entry);
-          const end = O.findField(story, fid).end;
-          return end ? D.pos(end.p, end.o) : E.sel;
-        });
+          return setFormResult(story, live, runs, String(entry));
+        }, { formValue: true });
       }
     })), { left: rect.left, bottom: rect.bottom }, { selectFirst: true });
   };
 
   F.controlEditor = function(fid) {
     const owner=doc(),ui=L.ui,h=L.h;
-    if(E.readOnly)return;
+    if(!F.formInteraction() || F.formFillOnly())return;
     const candidates=D.fields(owner).filter(f=>['checkbox','text','dropdown'].includes(f.it.ff?.type));
     if(!candidates.length){ui.msg('Insert a form control first.');return;}
     const requested=fid||F.inSelection().find(f=>f.it.ff)?.fid;
@@ -254,9 +298,8 @@
     const label=(name,el)=>h('label',{class:'row'},h('span',{text:name}),el);
     function refresh(){
       field=candidates.find(f=>f.it.fid===select.value);if(!field)return;
-      const ff=field.it.ff,story=D.storyOf(owner,field.p),parts=O.findField(story,field.it.fid);
-      const plain=parts.sep&&parts.end&&parts.sep.p===parts.end.p&&parts.sep.p.runs.slice(parts.sep.i+1,parts.end.i).every(r=>r.t==='text');
-      const value=plain?parts.sep.p.runs.slice(parts.sep.i+1,parts.end.i).map(r=>r.text).join(''):'';
+      const ff=field.it.ff,story=D.storyOf(owner,field.p),runs=formResult(story,field.it.fid);
+      const plain=!!runs,value=runs?.map(r=>r.text).join('')||'';
       inputs={name:h('input',{type:'text',value:ff.name,maxlength:40,id:'form-editor-name'}),disabled:ui.check('Disabled',!!ff.disabled),plain,value};
       detail.replaceChildren(label('Name',inputs.name),inputs.disabled);
       if(ff.type==='checkbox'){
@@ -267,8 +310,10 @@
         inputs.max=h('input',{type:'number',min:0,max:32767,value:ff.maxLength||0});
         detail.append(label('Default text',inputs.def),label('Current text',inputs.current),label('Maximum length',inputs.max));
       }else {
-        inputs.entries=h('textarea',{rows:5,spellcheck:'false',value:(ff.entries||[]).join('\n')});inputs.entries.value=(ff.entries||[]).join('\n');
-        inputs.index=ui.select((ff.entries||[]).map((entry,i)=>[i+1,entry]),(ff.result||0)+1,null,{translate:'no',id:'form-editor-item'});
+        inputs.entries=h('textarea',{rows:5,spellcheck:'false'});
+        inputs.entries.value=(ff.entries||[]).join('\n');
+        inputs.originalEntries=inputs.entries.value;
+        inputs.index=ui.select((ff.entries||[]).map((entry,i)=>[i+1,entry]),selectedFormItem(ff)+1,null,{translate:'no',id:'form-editor-item'});
         inputs.entries.addEventListener('input',()=>{
           const old=Number(inputs.index.value)||1,entries=inputs.entries.value.split(/\r?\n/).filter(s=>s.length);
           inputs.index.replaceChildren(...entries.map((entry,i)=>h('option',{value:i+1,text:entry,translate:'no'})));
@@ -279,9 +324,9 @@
     }
     select.addEventListener('change',refresh);refresh();
     ui.dialog({title:'Control Editor',body,width:420,buttons:[{label:'OK',primary:true,onClick:()=>{
-      if(doc()!==owner||E.readOnly)return;
+      if(doc()!==owner||!F.formInteraction())return;
       const live=D.fields(owner).find(f=>f.it.fid===field.it.fid);
-      if(!live)return;
+      if(live?.it!==field.it)return;
       const ff={...live.it.ff},name=inputs.name.value.trim();
       if(!/^[A-Za-z_][A-Za-z0-9_]{0,39}$/.test(name)||D.fields(owner).some(f=>f.it.fid!==live.it.fid&&f.it.ff?.name?.toLowerCase()===name.toLowerCase())){ui.msg('The control name is invalid or already in use.');return false;}
       ff.name=name;ff.disabled=inputs.disabled.input.checked;
@@ -292,15 +337,20 @@
         if(!Number.isInteger(ff.maxLength)||ff.maxLength<0||ff.maxLength>32767||(ff.maxLength&&(ff.def.length>ff.maxLength||inputs.current.value.length>ff.maxLength))){ui.msg('Enter text within the maximum length.');return false;}
         if(inputs.plain&&inputs.current.value!==inputs.value)value=inputs.current.value;
       }else {
-        ff.entries=inputs.entries.value.split(/\r?\n/).filter(s=>s.length);
-        ff.result=Number(inputs.index.value)-1;
-        if(!ff.entries.length||ff.entries.length>25||ff.entries.some(x=>x.length>255)||!Number.isInteger(ff.result)||ff.result<0||ff.result>=ff.entries.length||!inputs.plain){ui.msg('Enter up to 25 list entries and a valid selected item.');return false;}
-        value=ff.entries[ff.result];if(value===inputs.value)value=null;
+        const changed=inputs.entries.value!==inputs.originalEntries;
+        const index=Number(inputs.index.value)-1;
+        if(changed || (index>=0 && index!==selectedFormItem(ff))){
+          if(changed)ff.entries=inputs.entries.value.split(/\r?\n/).filter(s=>s.length);
+          if(!ff.entries.length||ff.entries.length>25||ff.entries.some(x=>x.length>255)||!Number.isInteger(index)||index<0||index>=ff.entries.length||!inputs.plain){ui.msg('Enter up to 25 list entries and a valid selected item.');return false;}
+          if(index!==selectedFormItem(ff))ff.result=index;
+          value=ff.entries[index];if(value===inputs.value)value=null;
+        }
       }
+      const story=D.storyOf(owner,live.p),runs=value===null?null:formResult(story,live.it.fid);
+      if(value!==null&&!runs)return false;
       return E.edit('Edit Form Control',()=>{
         D.touch(live.p);live.it.ff=ff;
-        const story=D.storyOf(owner,live.p);
-        if(value!==null)O.setFieldResult(story,live.it.fid,value);
+        if(value!==null)return setFormResult(story,live,runs,value);
         const end=O.findField(story,live.it.fid).end;
         return end?D.pos(end.p,end.o):E.sel;
       });

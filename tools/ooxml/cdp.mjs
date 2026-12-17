@@ -54,6 +54,7 @@ export async function openPage(app, options = {}) {
     await send('Page.addScriptToEvaluateOnNewDocument', { source: `
       let vo;
       Object.defineProperty(window, 'VO', { configurable: true, get: () => vo, set(value) {
+        if (value === vo) return;
         vo = value;
         let attach;
         Object.defineProperty(value, 'attach', { configurable: true, get: () => attach, set(fn) {

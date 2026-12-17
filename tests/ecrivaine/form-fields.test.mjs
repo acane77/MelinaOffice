@@ -20,21 +20,26 @@ async function roundTrip() {
     '<w:helpText w:type="text" w:val="Gender of the candidate&#13;&#10;e.g.  M or F&#13;&#10;"/><w:statusText w:type="text" w:val="One&#9;letter"/><w:textInput><w:maxLength w:val="1"/></w:textInput></w:ffData>';
   const runs = `<w:r><w:fldChar w:fldCharType="begin">${ff}</w:fldChar></w:r><w:r><w:instrText xml:space="preserve"> FORMTEXT </w:instrText></w:r>` +
     '<w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>M</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>';
+  const dropdown = '<w:r><w:fldChar w:fldCharType="begin"><w:ffData><w:name w:val="Choices"/><w:ddList><w:default w:val="1"/>' +
+    '<w:listEntry w:val="One"/><w:listEntry w:val="Two"/></w:ddList></w:ffData></w:fldChar></w:r>' +
+    '<w:r><w:instrText xml:space="preserve"> FORMDROPDOWN </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>' +
+    '<w:r><w:t>Two</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>';
   const files = [
     { name: '[Content_Types].xml', data: `<Types xmlns="${N.ct}"><Default Extension="xml" ContentType="application/xml"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/${part}" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>` },
     { name: '_rels/.rels', data: `<Relationships xmlns="${N.pkg}"><Relationship Id="rId1" Type="${N.rel}/officeDocument" Target="${part}"/></Relationships>` },
-    { name: part, data: `<w:document xmlns:w="${N.w}"><w:body><w:p>${runs}</w:p><w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>` },
+    { name: part, data: `<w:document xmlns:w="${N.w}"><w:body><w:p>${runs}</w:p><w:p>${dropdown}</w:p><w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>` },
   ];
   const { doc } = await L.docx.read(new Uint8Array(await (await L.zip.write(files)).arrayBuffer()));
   const saved = await K.open(new Uint8Array(await (await L.docx.write(doc)).arrayBuffer()));
   // read as Word reads it: a conforming parser turns a line break written literally inside an attribute into a space
   const text = new TextDecoder().decode(saved.bytes(saved.main));
-  const data = new DOMParser().parseFromString(text, 'application/xml').getElementsByTagNameNS(N.w, 'ffData')[0];
-  return [...data.children].map((e) => [e.localName, e.getAttributeNS(N.w, 'val')]);
+  const xml = new DOMParser().parseFromString(text, 'application/xml');
+  const attrs = node => [...node.children].map(e => [e.localName, e.getAttributeNS(N.w, 'val')]);
+  return { kids: attrs(xml.getElementsByTagNameNS(N.w, 'ffData')[0]), list: attrs(xml.getElementsByTagNameNS(N.w, 'ddList')[0]) };
 }
 
 test('a form field keeps its help text\'s line breaks, its macros and its settings when saved', async () => {
-  const kids = await page.evaluate(`(${roundTrip.toString()})()`);
+  const { kids, list } = await page.evaluate(`(${roundTrip.toString()})()`);
   assert.deepEqual(page.errors, []);
   const val = (name) => (kids.find(([k]) => k === name) || [])[1];
   assert.equal(val('helpText'), 'Gender of the candidate\r\ne.g.  M or F\r\n');
@@ -44,4 +49,5 @@ test('a form field keeps its help text\'s line breaks, its macros and its settin
   assert.equal(val('calcOnExit'), '1');
   assert.equal(val('enabled'), '0');
   assert.deepEqual(kids.map(([k]) => k).slice(0, 7), ['name', 'enabled', 'calcOnExit', 'entryMacro', 'exitMacro', 'helpText', 'statusText'], 'in the order Word writes them');
+  assert.deepEqual(list, [['default', '1'], ['listEntry', 'One'], ['listEntry', 'Two']], 'keeps the default when there is no explicit selection');
 });

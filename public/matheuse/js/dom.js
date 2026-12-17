@@ -1414,7 +1414,7 @@
     return o;
   }
   function shapesOf(sh) {
-    const list = () => (sh.drawings || []).filter((d) => d.kind === 'shape' || d.kind === 'image');
+    const list = () => (sh.drawings || []).filter((d) => d.kind === 'shape' || d.kind === 'image' || L.sheetObjects.showControl(d));
     const col = collection(() => sheetObj(sh), list, (d) => shapeOf(sh, d), (d) => d.name || '');
     col.AddTextbox = function (orient, left, top, width, height) {
       void orient;
@@ -1446,6 +1446,24 @@
     Object.defineProperty(o, 'Width', { enumerable: true, get() { return anchorBox(d).w; }, set(v) { const b = anchorBox(d); b.w = +v; setBox(sh, d, b); } });
     Object.defineProperty(o, 'Height', { enumerable: true, get() { return anchorBox(d).h; }, set(v) { const b = anchorBox(d); b.h = +v; setBox(sh, d, b); } });
     Object.defineProperty(o, 'TextFrame', { enumerable: true, get() { return textFrame(sh, d); } });
+    Object.defineProperty(o, 'OnAction', { enumerable: true, get() { return d.formControl?.macro?.replace(/^\[0\]!/, '') || ''; } });
+    Object.defineProperty(o, 'ControlFormat', { enumerable: true, get() {
+      if (!d.formControl || !sh.drawings.includes(d)) gap('G-ENGINE', 'ControlFormat');
+      const api = L.sheetObjects, data = d.formControl, format = stamp({}, () => o);
+      Object.defineProperties(format, {
+        Value: { enumerable: true, get() {
+          const value = api.controlValue(sh, data);
+          return data.type === 'checkbox' ? ([-4146, 1, 2][value] ?? -4146) : value;
+        }, set(next) {
+          const value = data.type === 'checkbox' && Number(next) === -4146 ? 0 : Number(next);
+          if (!api.changeControl(sh, d, value) && value !== api.controlValue(sh, data)) gap('G-ENGINE', 'ControlFormat.Value');
+        } },
+        LinkedCell: { enumerable: true, get() { return data.link || ''; } },
+        ListFillRange: { enumerable: true, get() { return data.range || ''; } },
+        ListCount: { enumerable: true, get() { return api.controlItems(sh, data).length; } },
+      });
+      return format;
+    } });
     o.Delete = function () { edit(sh.wb, 'Shape', () => { O.setDrawings(sh, (sh.drawings || []).filter((x) => x !== d)); }); };
     denyGet(o, ['OLEFormat', 'Chart', 'ActionSettings'], 'G-ENGINE');
     return o;

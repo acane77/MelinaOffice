@@ -64,7 +64,7 @@
   const union = shapes => L.unionBounds(shapes.map(s => ({ x: s.x, y: s.y, w: s.w, h: s.h })));
   function signature(shape, outer) {
     const visit = (v, name, isShape) => {
-      if (name === 'keep' || name === 'id' || name === 'numId' || name === 'view') return undefined;
+      if (name === 'keep' || name === 'id' || name === 'numId' || name === 'view' || name === 'activeX') return undefined;
       if (isShape && GEOMETRY.has(name)) return undefined;
       if (Array.isArray(v)) return v.map(x => visit(x, '', false));
       if (v && typeof v === 'object') {
@@ -321,6 +321,13 @@
       } else relIds.set(dep.id, relation(dep));
     }
     let xml = f.xml.replace(/\u0001rel:(\d+)\u0001/g, (_, i) => relation(f.deps[+i]));
+    if (shape.activeX?.edits) {
+      const control = shape.activeX;
+      const changed = L.legacy.vba.patchEmbeddedControl(pkg, f.part, control.relId, control.name, control.edits);
+      const target = privateCopy ? parts.get(changed.part) : w.target(pkg, changed.part);
+      if (!target || !w.parts.has(target)) throw Error('Missing native control data');
+      w.put(target, changed.bytes, pkg.type(changed.part));
+    }
     if (spids.size) {
       const edits = [];
       for (const el of all(K.parse(xml))) if (VML_USERS.includes(el.localName) && spids.has(at(el, 'spid'))) {
@@ -342,6 +349,18 @@
   }
   /** whether a kept frame can be written back as it came (unedited since it was opened) */
   F.intact = (shape, ctx) => { const record = shape.keep?.frame; return !!(record && ctx.frames?.get(key(record.fragment))?.intact); };
+  F.editControl = function (shape) {
+    const control=shape?.activeX,record=shape?.keep?.frame,pres=L.pres,slide=L.ed.slide();
+    if (!control?.fields?.length || !record || !window.VO?.vbForms) return;
+    const pkg=K.package(record.fragment.source);
+    return VO.vbForms.editEmbedded(control, edits => {
+      if (L.pres!==pres || L.ed.slide()!==slide || !L.ed.selected().includes(shape) || shape.activeX!==control) return false;
+      L.legacy.vba.patchEmbeddedControl(pkg,record.fragment.part,control.relId,control.name,edits);
+      L.hist.push(L.N('Edit Control'));
+      shape.activeX={...control,edits};
+      L.ed.render();
+    });
+  };
   F.emit = function (shape, ctx) {
     const record = shape.keep?.frame; if (!record) return null;
     const group = ctx.frames?.get(key(record.fragment)), control = record.label === 'ActiveX control';

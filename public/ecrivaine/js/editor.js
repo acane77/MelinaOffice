@@ -468,7 +468,7 @@
   /* ---------- editing primitives ---------- */
   /** run fn inside a transaction; fn returns the new caret position or selection */
   E.edit = function (label, fn, opts) {
-    if (E.guard()) return false;
+    if (E.guard(opts?.formValue)) return false;
     let res;
     const committed = D.tx(label, () => {
       res = fn();
@@ -478,11 +478,11 @@
     return committed !== false;
   };
   /** refuse edits in protected documents */
-  E.guard = function () {
+  E.guard = function (formValue) {
     if (E.readOnly) { L.ui.toast('This document is read-only.'); return true; }
     const pr = doc().settings.protect;
     if (pr && pr.on) {
-      if (pr.kind === 'readOnly' || pr.kind === 'forms') { L.ui.toast('This modification is not allowed because the selection is locked.'); return true; }
+      if (pr.kind === 'readOnly' || (pr.kind === 'forms' && !formValue)) { L.ui.toast('This modification is not allowed because the selection is locked.'); return true; }
       if (pr.kind === 'comments' && E.story().kind !== 'cmt') { L.ui.toast('Only comments can be added to this protected document.'); return true; }
     }
     return false;
@@ -1063,6 +1063,7 @@
     return dir < 0 ? r.top < mid : r.top >= mid;
   }
   function onKeyDown(e) {
+    if (e.target.closest?.('.native-control-slot')) return;
     if (E.composing || e.isComposing) return;
     if (L.ui.menuOpen() || L.ui.dialogOpen()) return;
     const k = e.key;
@@ -1355,10 +1356,11 @@
   function onMouseDown(e) {
     if (e.button !== 0 && e.button !== 2) return;
     const t = e.target;
+    if (t.closest?.('.native-control-slot')) return;
     /* the part of the page not being edited (the body while a header is, a header while the body is) takes no
        caret; a double-click there switches (onDblClick) */
     if (offLimits(t)) { e.preventDefault(); return; }
-    if (e.button === 0 && t.closest && t.closest('.ffcb[data-ffid], .ffarrow, .ffempty')) {
+    if (e.button === 0 && L.fields.formInteraction() && t.closest?.('.ffcb[data-ffid], .ffarrow, .ffempty')) {
       e.preventDefault();
       return;
     }
@@ -1465,7 +1467,7 @@
   function onClick(e) {
     const t = e.target;
     const ff = t.closest && t.closest('[data-ffid]');
-    if (ff && !E.readOnly && !offLimits(t)) {
+    if (ff && L.fields.formInteraction() && !offLimits(t)) {
       if (ff.classList.contains('ffarrow')) {
         e.preventDefault();
         if (e.detail <= 1) L.fields.chooseFormItem(ff.dataset.ffid, ff.getBoundingClientRect());
@@ -1480,13 +1482,14 @@
         const original = D.fields(owner).find(f => f.it.fid === fid)?.it;
         const run = () => {
           pendingFormClick = null;
-          if (D.doc !== owner || E.readOnly) return;
+          if (D.doc !== owner || !L.fields.formInteraction() || offLimits(ff)) return;
           const f = D.fields(owner).find(x => x.it.fid === fid && x.it === original);
           if (f && !f.it.ff.disabled && !f.it.lock) E.edit('Check Box', () => {
             D.touch(f.p); f.it.ff = { ...f.it.ff, checked: !f.it.ff.checked }; return E.sel;
-          });
+          }, { formValue: true });
         };
-        pendingFormClick = { run, timer: setTimeout(run, 450) };
+        if (L.fields.formFillOnly()) run();
+        else pendingFormClick = { run, timer: setTimeout(run, 450) };
         return;
       }
     }
@@ -1508,11 +1511,13 @@
   }
   function onDblClick(e) {
     const t = e.target;
+    if (t.closest?.('.native-control-slot')) return;
     const ff = t.closest && t.closest('[data-ffid]');
-    if (ff && !E.readOnly && !offLimits(t)) {
+    if (ff && L.fields.formInteraction() && !offLimits(t)) {
       cancelFormClick();
       e.preventDefault();
-      L.fields.controlEditor(ff.dataset.ffid);
+      if (L.fields.formFillOnly()) L.fields.fillFormText(ff.dataset.ffid);
+      else L.fields.controlEditor(ff.dataset.ffid);
       return;
     }
     if (t.closest && t.closest('.math')) { e.preventDefault(); if (L.dlg && L.dlg.editEquation) L.dlg.editEquation(); return; }

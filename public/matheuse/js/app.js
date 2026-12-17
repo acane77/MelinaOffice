@@ -545,7 +545,7 @@
       {
         label: '&Tools', items: () => ['spelling', 'errorChecking', '-', { label: '&Protection', sub: ['protectSheet', 'allowEditRanges', 'protectWorkbook'] }, '-', 'goalSeek', 'scenarios',
           { label: 'Formula A&uditing', sub: ['tracePrecedents', 'traceDependents', 'traceError', 'removeArrows', '-', 'evaluateFormula', '-', 'circleInvalid', 'clearCircles', '-', 'watchWindow', 'showFormulas', 'tb_auditing'] }, '-',
-          'calcNow', { label: '&Macro', sub: ['macros'] }, 'addIns', 'autoCorrectDlg', 'customize', 'options'],
+          'calcNow', { label: '&Macro', sub: ['macros', '-', 'newUserForm', 'importFormProject', 'openFormProject'] }, 'addIns', 'autoCorrectDlg', 'customize', 'options'],
       },
       {
         label: '&Data', items: () => ['sortDlg', { label: '&Filter', sub: ['autoFilter', 'showAll', 'advancedFilter'] }, 'dataForm', 'subtotals', 'validation', '-', 'dataTable', 'textToColumns', 'consolidate',

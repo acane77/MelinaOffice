@@ -34,6 +34,45 @@ const references = (pkg, tag) => all(pkg, sheet(pkg)).filter(e => e.localName ==
 const caption = pkg => all(pkg, vmlPart(pkg)).filter(e => e.localName === 'ClientData').map(e => e.getAttribute('ObjectType'));
 const equalBytes = (a, b, message) => assert.deepEqual(Buffer.from(a), Buffer.from(b), message);
 
+test('a worksheet check box updates its linked sheet and both saved control records', async () => {
+  const blank = new L.model.Workbook();
+  blank.addSheet('Controls');
+  const results = blank.addSheet('Linked data');
+  O.setValue(results, 0, 0, false);
+  blank.active = 1;
+  const initial = await K.open(await L.xlsxWrite.bytes(blank));
+  const worksheet = 'xl/worksheets/sheet1.xml', control = 'xl/ctrlProps/ctrlProp1.xml';
+  const vml = 'xl/drawings/vmlDrawing1.vml', rels = 'xl/worksheets/_rels/sheet1.xml.rels';
+  const entries = new Map(initial.names.map(name => [name, initial.bytes(name)]));
+  const relation = (id, type, target) => `<Relationship Id="${id}" Type="${K.NS.rel}/${type}" Target="${target}"/>`;
+  const r = K.NS.rel;
+  entries.set(worksheet, initial.text(worksheet).replace('</worksheet>',
+    `<legacyDrawing xmlns:r="${r}" r:id="rId1"/><controls><control xmlns:r="${r}" r:id="rId2" shapeId="1025" name="Check Box 1"/></controls></worksheet>`));
+  entries.set(rels, `<Relationships xmlns="${K.NS.pkg}">${relation('rId1', 'vmlDrawing', '../drawings/vmlDrawing1.vml')}${relation('rId2', 'ctrlProp', '../ctrlProps/ctrlProp1.xml')}</Relationships>`);
+  entries.set(control, '<formControlPr xmlns="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main" objectType="CheckBox" checked="Unchecked" fmlaLink="\'Linked data\'!$A$1"/>');
+  entries.set(vml, `<xml xmlns:v="${K.KNOWN_NS.v}" xmlns:o="${K.KNOWN_NS.o}" xmlns:x="${K.KNOWN_NS.x}"><o:shapelayout v:ext="edit"><o:idmap v:ext="edit" data="1"/></o:shapelayout><v:shape id="_x0000_s1025"><v:textbox><div>Include totals</div></v:textbox><x:ClientData ObjectType="Checkbox"><x:Anchor>0,4,0,3,2,4,1,3</x:Anchor><x:FmlaLink>'Linked data'!$A$1</x:FmlaLink><x:Checked>0</x:Checked></x:ClientData></v:shape></xml>`);
+  entries.set('[Content_Types].xml', initial.text('[Content_Types].xml').replace('</Types>',
+    `<Default Extension="vml" ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/><Override PartName="/${control}" ContentType="application/vnd.ms-excel.controlproperties+xml"/></Types>`));
+  const blob = await L.zip.write([...entries].map(([name, data]) => ({ name, data })));
+  const wb = await L.xlsxRead.read(new Uint8Array(await blob.arrayBuffer()));
+  const sh = wb.sheets[0], d = sh.drawings[0], linked = wb.sheets[1];
+  assert.equal(d.formControl.caption, 'Include totals');
+  assert.equal(L.sheetObjects.controlValue(sh, d.formControl), 0);
+  assert.equal(L.sheetObjects.changeControl(sh, d, 1), true);
+  assert.equal(linked.get(0, 0).v, true);
+  assert.equal(sh.get(0, 0), undefined);
+  wb.undo.undo();
+  assert.equal(linked.get(0, 0).v, false);
+  wb.undo.redo();
+  const saved = await save(wb, 'linked-control');
+  assert.equal(saved.pkg.xml(control).getAttribute('checked'), 'Checked');
+  assert.equal(all(saved.pkg, vml).find(e => e.localName === 'Checked').textContent, '1');
+  const reopened = await L.xlsxRead.read(saved.bytes);
+  assert.equal(L.sheetObjects.controlValue(reopened.sheets[0], reopened.sheets[0].drawings[0].formControl), 1);
+  linked.protection = {};
+  assert.equal(L.sheetObjects.changeControl(sh, d, 0), false);
+});
+
 test('controls, OLE, mixed VML and sheet custom properties retain XML dependencies on ordinary saves', async t => {
   for (const kind of Object.keys(fixtures)) {
     const wb = await open(t, kind); if (!wb) return;

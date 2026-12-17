@@ -2,6 +2,7 @@
 (function (root) {
   'use strict';
   const L = root.L, K = L.opc, M = L.model, X = (L.sheetObjects = {}), N = K.NS;
+  const controlChangeLabel = L.N ? L.N('Change Form Control') : 'Change Form Control';
   const V = K.KNOWN_NS.v, EX = K.KNOWN_NS.x;
   const kids = el => Array.from(el?.children || []);
   const all = el => [el, ...Array.from(el?.getElementsByTagName('*') || [])].filter(Boolean);
@@ -18,6 +19,138 @@
   const objectNames = new Set(['controls', 'oleObjects', 'customProperties']);
   const item = el => ['control', 'oleObject'].includes(el.localName) && at(el, 'shapeId') != null;
   const objectIds = el => [...new Set(all(el).filter(item).map(e => +at(e, 'shapeId')))];
+  const controlTypes = { Button: 'button', Checkbox: 'checkbox', Drop: 'dropdown', List: 'list', Scroll: 'scroll', Spin: 'spin', Label: 'label' };
+  const child = (el, tag) => kids(el).find(e => e.localName === tag);
+  const textOf = el => Array.from(el?.childNodes || []).map(n => n.nodeType === 3 ? n.textContent : textOf(n)).join('');
+
+  function controlRange(sh, ref) {
+    if (!ref) return null;
+    const match = /^(?:(?:'((?:[^']|'')+)'|([^'!\[\]]+))!)?(\$?[A-Z]{1,3}\$?\d+)(?::(\$?[A-Z]{1,3}\$?\d+))?$/i.exec(ref.trim().replace(/^=/, ''));
+    if (!match) return null;
+    const owner = match[1] || match[2] ? sh.wb.sheets.find(s => s.name.toLowerCase() === (match[1]?.replace(/''/g, "'") || match[2]).toLowerCase()) : sh;
+    const range = L.formula.parseRange(match[3] + (match[4] ? ':' + match[4] : ''));
+    return owner && range ? { sh: owner, ...range } : null;
+  }
+
+  function linkedCell(sh, control) {
+    const bound = controlRange(sh, control.link);
+    return bound && bound.r1 === bound.r2 && bound.c1 === bound.c2 ? { sh: bound.sh, r: bound.r1, c: bound.c1 } : null;
+  }
+
+  X.controlItems = (sh, control) => {
+    const found = controlRange(sh, control.range);
+    if (!found) return control.range ? [] : (control.items || []);
+    if (found.r1 !== found.r2 && found.c1 !== found.c2) return [];
+    const count = Math.min(10000, Math.max(found.r2 - found.r1, found.c2 - found.c1) + 1);
+    return Array.from({ length: count }, (_, i) => {
+      const cell = found.sh.get(found.r1 + (found.r1 === found.r2 ? 0 : i), found.c1 + (found.c1 === found.c2 ? 0 : i));
+      return cell?.v == null ? '' : String(cell.v);
+    });
+  };
+
+  function controlValue(sh, c) {
+    const link = linkedCell(sh, c);
+    const value = link?.sh.get(link.r, link.c)?.v;
+    if (c.type === 'checkbox' && typeof value === 'boolean') return +value;
+    return Number.isInteger(value) && c.type !== 'checkbox' ? value : c.value;
+  }
+  X.controlValue = controlValue;
+  X.showControl = d => !!(d.formControl || d.activeX) && active(d);
+
+  X.controlEnabled = (sh, d) => {
+    const c = d.formControl, link = c && linkedCell(sh, c);
+    if (!c || !active(d) || !sh.drawings.includes(d) || sh.protection || (c.link && !link)) return false;
+    if (!link) return true;
+    return !link.sh.protection && !link.sh.get(link.r, link.c)?.f && !L.ops.arrayAt(link.sh, link.r, link.c);
+  };
+
+  X.changeControl = (sh, d, value) => {
+    const c = d.formControl;
+    if (!X.controlEnabled(sh, d) || !Number.isInteger(value) || controlValue(sh, c) === value) return false;
+    if (c.type === 'checkbox' ? value < 0 || value > 1 :
+      c.type === 'dropdown' || c.type === 'list' ? value < 0 || value > X.controlItems(sh, c).length :
+        !['scroll', 'spin'].includes(c.type) || value < c.min || value > c.max) return false;
+    const link = linkedCell(sh, c), old = c.value;
+    L.ops.tx(sh.wb, controlChangeLabel, () => {
+      if (link) L.ops.setValue(link.sh, link.r, link.c, c.type === 'checkbox' ? !!value : value);
+      else {
+        c.value = value;
+        sh.wb.undo.op(() => { c.value = old; }, () => { c.value = value; });
+      }
+    });
+    return true;
+  };
+
+  function readControl(sh, d, el, client, pkg) {
+    const type = controlTypes[at(client, 'ObjectType')];
+    if (!type || d.objectKeep.activex) return;
+    const props = d.objectKeep.controlPart;
+    const node = props && pkg.xml(props);
+    if (props && node?.localName !== 'formControlPr') return;
+    const selectionType = at(node, 'seltype') || child(client, 'SelType')?.textContent?.trim();
+    if (selectionType && !/^single$/i.test(selectionType)) return;
+    const get = (attribute, tag) => at(node, attribute) ?? child(client, tag)?.textContent?.trim();
+    const number = (attribute, tag, fallback) => {
+      const v = get(attribute, tag);
+      return v != null && /^-?\d+$/.test(v) && Number.isSafeInteger(+v) ? +v : fallback;
+    };
+    const checked = get('checked', 'Checked');
+    const value = type === 'checkbox' ? ({ Checked: 1, Mixed: 2, 1: 1, 2: 2 }[checked] || 0) :
+      type === 'list' || type === 'dropdown' ? number('sel', 'Sel', 0) : number('val', 'Val', 0);
+    const c = { type, value, link: get('fmlaLink', 'FmlaLink'), range: get('fmlaRange', 'FmlaRange'),
+      min: number('min', 'Min', 0), max: number('max', 'Max', 100), step: Math.max(1, number('inc', 'Inc', 1)),
+      items: kids(child(node, 'itemLst')).map(e => at(e, 'val') || ''),
+      macro: d.objectKeep.controlMacro || get('macro', 'FmlaMacro'), caption: textOf(child(el, 'textbox')).trim() || d.name || '' };
+    c.original = value;
+    d.formControl = c;
+  }
+  X.bindControlValues = wb => {
+    for (const sh of wb.sheets) for (const d of sh.drawings) if (d.formControl) {
+      d.formControl.linkedOriginal = controlValue(sh, d.formControl);
+    }
+  };
+  X.loadActiveX = async wb => {
+    const candidates = wb.sheets.flatMap(sh => sh.drawings.filter(d => d.objectKeep?.activeXId));
+    if (!candidates.length) return;
+    if (!L.legacy?.vba?.readEmbeddedControl) await L.legacyImport?.load().catch(() => {});
+    for (const d of candidates) {
+      const keep = d.objectKeep;
+      try {
+        const control = L.legacy?.vba?.readEmbeddedControl(wb.pkg, keep.part, keep.activeXId, d.name);
+        if (control) d.activeX = control;
+      } catch (_) { /* retain original control and preview */ }
+    }
+  };
+
+  X.updateActiveX = (sh, d, widget) => {
+    const native = d.activeX, keep = d.objectKeep;
+    if (!native || sh.protection || !active(d) || !sh.drawings.includes(d)) return;
+    const editable = native.fields.filter(key => ['Text', 'Value'].includes(key));
+    const previous = native.edits || {};
+    const edits = { ...previous };
+    for (const key of editable) {
+      const v = widget.props[key];
+      if (v !== undefined && v !== (previous[key] ?? native.properties[key])) edits[key] = v;
+    }
+    if (same(edits, previous)) return;
+    const pkg = sh.wb.pkg?.id === keep.source ? sh.wb.pkg : K.package(keep.source);
+    L.legacy.vba.patchEmbeddedControl(pkg, keep.part, keep.activeXId, native.name, edits);
+    L.ops.tx(sh.wb, controlChangeLabel, () => {
+      native.edits = edits;
+      sh.wb.undo.op(() => { native.edits = previous; }, () => { native.edits = edits; });
+    });
+  };
+  function controlChange(sh, d) {
+    const c = d.formControl;
+    if (!c) return null;
+    const value = controlValue(sh, c);
+    if (c.value === c.original && value === c.linkedOriginal) return null;
+    if (c.type === 'checkbox' && value >= 0 && value <= 2) return { vml: 'Checked', value, attr: 'checked', xmlValue: ['Unchecked', 'Checked', 'Mixed'][value] };
+    if (value < 0 || !Number.isSafeInteger(value)) return null;
+    if (c.type === 'list' || c.type === 'dropdown') return { vml: 'Sel', value, attr: 'sel', xmlValue: value };
+    if (c.type === 'scroll' || c.type === 'spin') return { vml: 'Val', value, attr: 'val', xmlValue: value };
+    return null;
+  }
 
   X.capture = function (sh, part, xml) {
     if (!sh.wb.pkg) return;
@@ -58,6 +191,15 @@
         const el = all(tree).find(e => item(e) && +at(e, 'shapeId') === id), d = owner(sh, id, xmlAnchor(el));
         if (!d.objectKeep) d.objectKeep = { source: pkg.id, part, id, groups: [], values: clone(values(d)), anchor: clone(d.anchor) };
         d.objectKeep.groups.push(g);
+        const dep = K.slice(g.fragment, K.raw(el)).deps.find(r => !r.external && /\/(control|ctrlProp)$/.test(r.type));
+        if (dep) {
+          if (/\/control$/.test(dep.type)) {
+            d.objectKeep.activex = true;
+            d.objectKeep.activeXId = dep.id;
+          }
+          else d.objectKeep.controlPart = dep.part;
+        }
+        d.objectKeep.controlMacro ||= at(child(el, 'controlPr'), 'macro');
       }
     }
     const rel = pkg.rels(part).find(r => /\/vmlDrawing$/.test(r.type) && !r.external);
@@ -76,6 +218,7 @@
       const d = owner(sh, vml.id, vmlAnchor(el));
       if (!d.objectKeep) d.objectKeep = { source: pkg.id, part, id: vml.id, groups: [], values: clone(values(d)), anchor: clone(d.anchor) };
       d.objectKeep.vml = vml;
+      try { readControl(sh, d, el, client, pkg); } catch (_) { /* keep unsupported control data opaque */ }
     }
   };
   X.copy = d => {
@@ -251,11 +394,26 @@
           targets[part] = w.name(part.slice(0, slash), part.slice(slash + 1, dot > slash ? dot : undefined).replace(/\d+$/, ''), dot > slash ? part.slice(dot + 1) : '');
         }
         for (const [part, target] of Object.entries(targets)) w.copyPart(pkg, part, target, targets);
-        state.copiedParts.set(key, targets[dep.part]);
+        for (const [part, target] of Object.entries(targets)) state.copiedParts.set(copy + ':' + dep.source + ':' + part, target);
       }
       replacements.set(i, w.rels(state.owner).add(dep.type, K.relative(state.owner, state.copiedParts.get(key))));
     });
     return K.slice(fragment, fragment.xml.replace(/\u0001rel:(\d+)\u0001/g, (token, n) => replacements.get(+n) || token));
+  }
+  function writeControlPart(d, state) {
+    const keep = d.objectKeep, part = keep.controlPart, change = controlChange(state.sh, d);
+    if (!part || !change) return;
+    const writer = state.pack.writer, pkg = K.package(keep.source);
+    const target = keep.copy ? state.copiedParts.get(keep.copy + ':' + keep.source + ':' + part) : writer.target(pkg, part);
+    if (target && writer.parts.has(target)) writer.put(target, K.attributes(pkg.text(part), { [change.attr]: change.xmlValue }), pkg.type(part));
+  }
+  function writeActiveX(d, state) {
+    if (!d.activeX?.edits || !Object.keys(d.activeX.edits).length) return;
+    const keep = d.objectKeep, writer = state.pack.writer;
+    const pkg = writer.pkg?.id === keep.source ? writer.pkg : K.package(keep.source);
+    const saved = L.legacy.vba.patchEmbeddedControl(pkg, keep.part, keep.activeXId, d.activeX.name, d.activeX.edits);
+    const target = keep.copy ? state.copiedParts.get(keep.copy + ':' + keep.source + ':' + saved.part) : writer.target(pkg, saved.part);
+    if (target && writer.parts.has(target)) writer.put(target, saved.bytes, pkg.type(saved.part));
   }
   // Combine copied lists without creating an empty controls/oleObjects element
   // for older Office versions. Keep the alternatives outside the list, as authored.
@@ -300,7 +458,13 @@
       const unchanged = g.ids.length === members.length && members.every(d => !d.objectKeep.copy && state.ids.get(d) === d.objectKeep.id && same(d.anchor, d.objectKeep.anchor));
       const xml = unchanged || !g.ids.length ? g.fragment.xml : project(g.fragment.xml, members, state);
       if (!xml) continue;
-      try { values.push(pack.writer.emit(copiedParts(K.slice(g.fragment, xml), members, state), state.owner)); }
+      try {
+        values.push(pack.writer.emit(copiedParts(K.slice(g.fragment, xml), members, state), state.owner));
+        for (const d of members) {
+          writeControlPart(d, state);
+          writeActiveX(d, state);
+        }
+      }
       catch (error) { pack.writer.loss({ id: 'sheet-object:' + g.key, what: 'An object on this sheet couldn\'t be kept and will be removed.', detail: error.message, where: sh.name, place: sh.name, action: 'drop', notify: !K.sourceMissing(error) }); }
     }
     if (values.length <= 1) return values.join('');
@@ -324,6 +488,19 @@
       return K.setBox(xml, { x: p.x, y: p.y, w: Math.max(1, q.x - p.x), h: Math.max(1, q.y - p.y) });
     }
     return anchor?.type === 'abs' ? K.setBox(xml, anchor) : xml;
+  }
+  function vmlControlValue(xml, change) {
+    if (!change) return xml;
+    const data = all(K.parse(xml)).find(e => e.localName === 'ClientData' && e.namespaceURI === EX);
+    if (!data) return xml;
+    const patches = [], field = child(data, change.vml);
+    if (field) textPatch(xml, field, change.value, patches);
+    else {
+      const pos = L.xmlTree.source.get(data);
+      const updated = K.mergeBag(K.raw(data), { ['{' + EX + '}' + change.vml]: '<x:' + change.vml + ' xmlns:x="' + EX + '">' + change.value + '</x:' + change.vml + '>' });
+      patches.push({ start: pos.start, end: pos.end, value: updated });
+    }
+    return K.patch(xml, patches);
   }
   // VML shape ids come in blocks of 1024 named by o:idmap; each sheet's drawing owns its block(s).
   const blocks = tree => (at(all(tree).find(e => e.localName === 'idmap' && e.namespaceURI === K.KNOWN_NS.o), 'data') || '').split(/[\s,]+/).map(Number).filter(n => n > 0);
@@ -417,9 +594,10 @@
         patches.push({ start: pos.start, end: pos.openEnd, value: next.text.slice(next.start, next.openEnd) });
       }
       f = K.slice(f, K.patch(f.xml, patches));
-      f = K.slice(f, vmlGeometry(f.xml, d.anchor, d.objectKeep.anchor, sh));
+      const change = controlChange(sh, d);
+      f = K.slice(f, vmlControlValue(vmlGeometry(f.xml, d.anchor, d.objectKeep.anchor, sh), change));
       if (d.objectKeep.copy) f = K.duplicate(f);
-      unchanged &&= v.part === original?.part && v.source === source?.id && v.id === state.ids.get(d) && same(d.anchor, d.objectKeep.anchor) && !d.objectKeep.copy;
+      unchanged &&= v.part === original?.part && v.source === source?.id && v.id === state.ids.get(d) && same(d.anchor, d.objectKeep.anchor) && !d.objectKeep.copy && !change;
       shapes.push({ f });
     }
     for (let i = 0; i < notes.length; i++) {

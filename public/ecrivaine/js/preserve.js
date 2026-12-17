@@ -717,6 +717,12 @@
       // private data part keeps another pasted instance/story independent.
       fragment = ctx.writer.diagram(fragment, record.related, ctx.part, ctx.objects.diagrams || (ctx.objects.diagrams = new Map()));
       let xml = ctx.writer.emit(fragment, ctx.part, group.moved ? { box: group.boxChange } : {});
+      const control=object.keep?.activeX;
+      if(control?.edits&&!fragment.copy){
+        const pkg=K.package(fragment.source),saved=L.legacy.vba.patchEmbeddedControl(pkg,fragment.part,control.relId,control.name,control.edits);
+        const target=ctx.writer.target(pkg,saved.part);
+        if(ctx.writer.parts.has(target))ctx.writer.put(target,saved.bytes,pkg.type(saved.part));
+      }
       if (record.drawing) xml = P.mergeDrawing(xml, object, record.drawing, ctx);
       group.emitted = true; return xml;
     } catch (error) {

@@ -289,8 +289,15 @@ Top rw
 Width rw
 Height rw
 TextFrame get TextFrame
+ControlFormat get ControlFormat
+OnAction get
 Delete call
 OLEFormat gap G-ENGINE get
+# ControlFormat
+Value rw
+LinkedCell get
+ListFillRange get
+ListCount get
 # TextFrame
 TextRange get TextRange
 # TextRange

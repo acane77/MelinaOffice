@@ -74,8 +74,8 @@
           { label: '&Picture', icon: 'picture', sub: ['insertClipArt', 'insertPicture', 'photoAlbum', '-', { label: '&AutoShapes', icon: 'autoshapes', run: () => openAutoShapes() }, 'insertWordArt'] },
           'insertDiagram', 'textBox', 'insertMedia', 'insertChart', 'insertTable', '-', 'hyperlink'],
       },
-      { label: 'F&ormat', items: ['fontDlg', 'bulletsDlg', { label: '&Alignment', sub: ['alignLeft', 'alignCenter', 'alignRight', 'justify'] }, 'lineSpacing', 'changeCase', 'replaceFonts', '-', 'slideDesign', 'slideLayout', 'background', '-', 'formatObject'] },
-      { label: '&Tools', items: ['spelling', '-', { label: '&Macro', sub: ['macros'] }, '-', 'autocorrectDlg', 'customize', 'optionsDlg'] },
+      { label: 'F&ormat', items: ['fontDlg', 'bulletsDlg', { label: '&Alignment', sub: ['alignLeft', 'alignCenter', 'alignRight', 'justify'] }, 'lineSpacing', 'changeCase', 'replaceFonts', '-', 'slideDesign', 'slideLayout', 'background', '-', 'formatObject', 'editActiveXControl'] },
+      { label: '&Tools', items: ['spelling', '-', { label: '&Macro', sub: ['macros', '-', 'newUserForm', 'importFormProject', 'openFormProject'] }, '-', 'autocorrectDlg', 'customize', 'optionsDlg'] },
       {
         label: 'Sli&de Show', items: () => ['showFromStart', 'setupShow', 'rehearse', '-',
           { label: 'Act&ion Buttons', sub: [{ custom: (close) => shapeGrid(L.geom.MENU['Action Buttons'], close) }] }, 'actionSettings', '-',

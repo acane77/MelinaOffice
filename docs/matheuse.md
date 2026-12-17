@@ -118,6 +118,8 @@ the handle protocol, the milestones and the schedule are
 
 Explicit native macro runs can remember consent for the current open project until its code or document bindings change; draft runs and document actions still ask. View ▸ Run Form uses the shared VB6 importer, portable browser controls and designer workspace. In Document VBA Project, Add UserForm and Import Form Project… create supported native form drafts; select a UserForm to enable Control Editor… for design and event source. Existing saved forms currently expose supported bounds and captions, not full structural editing. See [M7 implementation progress](native_vba_support_spec.md#m7-implementation-progress) for the incomplete coverage and tests.
 
+Open Tools ▸ Macro or the Paper 2016 Developer tab for direct access to New UserForm, Import Form Project and UserForm Project. Imported worksheet Form Controls include buttons, check boxes, single-selection lists and drop-downs, scroll bars, spin buttons and labels. Supported linked cells and list ranges use the owning sheet or an explicitly named sheet in the same workbook. Editing a supported value uses workbook Undo and Redo. An assigned button macro requires Run confirmation. Supported imported Microsoft Forms ActiveX controls use portable controls and retain their native binary data. Value and text changes can be written when the original native record contains the corresponding editable property.
+
 **Data.** Sort (three keys, by rows or columns, case-sensitive, custom orders), AutoFilter with the
 Excel 2003 drop-down (values, Top 10, Custom AutoFilter), Advanced Filter (criteria ranges, copy to,
 unique records), Form, Subtotals, Validation (lists with in-cell drop-down, whole number, decimal,

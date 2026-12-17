@@ -1344,6 +1344,8 @@
     if (!wb.sheets.length) wb.addSheet('Sheet1');
     if (wb.active >= wb.sheets.length || wb.active < 0) wb.active = 0;
     if (wb.sheets[wb.active].state !== 'visible') wb.active = Math.max(0, wb.sheets.findIndex((s) => s.state === 'visible'));
+    L.sheetObjects.bindControlValues(wb);
+    await L.sheetObjects.loadActiveX(wb);
     wb.extra.keepValues = L.preserve.values(wb);
     wb.extra.inUse = L.preserve.inUse(wb);
     L.pivots.read(wb);

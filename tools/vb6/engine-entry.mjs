@@ -18,4 +18,5 @@ export { importFiles, sourceFiles, listProjectEntries, readZip, writeZip, Browse
 import { FormDesigner } from '../../third_party/VB6/src/designer/designer.js';
 import { designerPropertyValues } from '../../third_party/VB6/src/designer/property-model.js';
 import { DEFAULT_EVENTS } from '../../third_party/VB6/src/controls/controls.js';
-export { FormDesigner, designerPropertyValues, DEFAULT_EVENTS };
+import { defaultEventSignature } from '../../third_party/VB6/src/editor/language-service.js';
+export { FormDesigner, designerPropertyValues, DEFAULT_EVENTS, defaultEventSignature };

@@ -573,7 +573,7 @@
     const p=baselines.get(doc.pkg)?.project;
     const m=p?.modules.find(x=>x.name===module?.moduleName);
     if(!projectInfo(doc)?.editable||!moduleEditable(module))return null;
-    if(!m)return {allowStructure:true,fieldsFor:target=>target===null?[]:Object.keys(target.properties).filter(k=>['ClientWidth','ClientHeight','Left','Top','Width','Height','Caption','Text','FontName','FontSize','FontBold','Alignment','Default'].includes(k)),validate:design=>L.legacy.vba.writeForm(design).design};
+    if(!m)return {allowStructure:true,fieldsFor:target=>target===null?[]:Object.keys(target.properties).filter(k=>['ClientWidth','ClientHeight','Left','Top','Width','Height','Caption','Text','Value','Style','FontName','FontSize','FontBold','Alignment','Default'].includes(k)),validate:design=>L.legacy.vba.writeForm(design).design};
     if(!m.form||m.form.unsupported.length||!module.formDesign)return null;
     const v=L.legacy.vba, f=p.cfb.stream(m.name+'/f'),o=p.cfb.stream(m.name+'/o');
     if(!f||!o)return null;

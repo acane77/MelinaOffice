@@ -177,6 +177,12 @@
 .pages.ctrl .lnk { cursor: pointer; }
 .fr.shade, .pages.fshade .fr, .pages.fshade .fdyn { background-color: #d9d9d9; }
 .fcode { color: #000; background: #e6e6e6; white-space: pre; font-family: inherit; }
+.ffempty, .ffarrow { display: none; }
+.native-control-slot { display: none; }
+@media screen {
+  .app:not(.preview,.reading) .native-control-live > :not(.native-control-slot) { visibility: hidden; }
+  .app:not(.preview,.reading) .native-control-live > .native-control-slot { display: block; }
+}
 /* Legacy Word form fields: editing affordances only. The mapped result text
    and checkbox glyph remain the document content in reading/print/PDF. */
 @media screen {

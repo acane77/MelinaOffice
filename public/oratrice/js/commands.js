@@ -161,6 +161,9 @@
   C('macros', { label: '&Macros...', key: 'Alt+F8', icon: 'macros', run: () => L.dlg.macros() });
   C('vbIde', { label: 'Melina Office Visual Basic', icon: 'vbIde', run: () => L.vbIde && L.vbIde.open() });
   C('runForm', { label: '&Run Form...', icon: 'runForm', run: () => window.VO && VO.vbForms && L.vb && VO.vbForms.pick(function () { return L.vb.session(); }) });
+  C('editActiveXControl', { label: 'Control Properties...', icon: 'options',
+    enabled: () => E().selected().length === 1 && !!E().selected()[0].activeX?.fields?.length,
+    run: () => L.frames.editControl(E().selected()[0]) });
   C('stopForm', { label: '&Stop', icon: 'stopForm', tip: 'Stop Form', enabled: () => !!(window.VO && VO.vbForms && VO.vbForms.runningNow && VO.vbForms.runningNow()), run: () => window.VO && VO.vbForms && VO.vbForms.stopCurrent && VO.vbForms.stopCurrent() });
   C('about', { label: '&About Oratrice', icon: 'about', run: () => L.dlg.about() });
   C('gettingStarted', { label: '&Getting Started', run: () => L.panes.task.show('getting-started') });

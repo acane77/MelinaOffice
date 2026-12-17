@@ -105,8 +105,11 @@
     el._d = d;
     const content = h('div', { class: 'gobj-c' });
     el.appendChild(content);
-    el.addEventListener('pointerdown', (e) => onDown(e, el));
-    el.addEventListener('dblclick', (e) => { e.stopPropagation(); DR.activate(el._d, { x: e.clientX, y: e.clientY, word: true }); });
+    el.addEventListener('pointerdown', (e) => { if (!e.target.closest('.worksheet-control,.embedded-form-control')) onDown(e, el); });
+    el.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      if (!e.target.closest('.worksheet-control,.embedded-form-control')) DR.activate(el._d, { x: e.clientX, y: e.clientY, word: true });
+    });
     el.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); if (G().selectedObject() !== el._d) G().selectObject(el._d); DR.contextMenu(e, el._d); });
     void s;
     return el;
@@ -117,7 +120,34 @@
     const content = el.firstChild;
     const z = (s.view.zoom || 100) / 100;
     const w = Math.max(1, Math.round(rc.w)), hh = Math.max(1, Math.round(rc.h));
-    if (d.kind === 'image') {
+    if (L.sheetObjects.showControl(d) && d.activeX && window.VO?.vbForms && !s.protection) {
+      const native = d.activeX;
+      const key = 'activex:' + JSON.stringify([d.id, w, hh, z]);
+      if (el._key !== key || el._activeXModel !== native) {
+        el._key = key;
+        el._activeXModel = native;
+        el._activeXWidget = null;
+        const target = h('div', { style: `position:absolute;inset:0;width:${w}px;height:${hh}px` });
+        content.replaceChildren(target);
+        const model = { ...native, properties: { ...native.properties, ...native.edits } };
+        void VO.vbForms.mountEmbedded(model, target, (_event, _args, widget) => {
+          if (G().sheet() !== s) return;
+          try { L.sheetObjects.updateActiveX(s, d, widget); }
+          catch (error) { L.ui.msg(error.message, { icon: 'warn' }); }
+        }).then(widget => {
+          if (target.isConnected) el._activeXWidget = widget;
+        }).catch(() => {});
+      } else if (el._activeXWidget) {
+        const widget = el._activeXWidget;
+        let changed = false;
+        for (const name of native.fields) {
+          const value = native.edits?.[name] ?? native.properties[name];
+          if (widget.props[name] !== value) { widget.props[name] = value; changed = true; }
+        }
+        if (changed) widget.refresh();
+      }
+    } else if (L.sheetObjects.showControl(d) && d.formControl) updateFormControl(el, content, d, s);
+    else if (d.kind === 'image') {
       const crop = d.crop;
       const key = 'img' + d.media + (crop ? JSON.stringify(crop) : '') + (d.fx ? JSON.stringify(d.fx) : '');
       if (el._key !== key) {
@@ -183,6 +213,50 @@
       el.appendChild(hs);
     } else if (!selected && hs) hs.remove();
   };
+  function updateFormControl(el, content, d, sh) {
+    const api = L.sheetObjects, c = d.formControl, value = api.controlValue(sh, c), label = c.caption || d.name;
+    const list = c.type === 'list' || c.type === 'dropdown';
+    const items = list ? api.controlItems(sh, c) : null;
+    const key = JSON.stringify(['control', c.type, label, items, c.min, c.max, c.step]);
+    if (key !== el._key) {
+      el._key = key;
+      const props = { class: 'worksheet-control', 'aria-label': label, translate: 'no' };
+      let control;
+      if (c.type === 'button') {
+        control = h('button', { ...props, type: 'button', text: label });
+        control.addEventListener('click', async () => {
+          if (G().sheet() !== sh || !api.controlEnabled(sh, d) || !d.formControl.macro) return;
+          const macro = d.formControl.macro.replace(/^(?:=)?(?:\[0\]!|!)?/, '');
+          try { await L.nativeMacros.runAction(sh.wb, L.macros.projectDocument, macro); }
+          catch (e) { L.ui.msg(e.message, { icon: 'warn' }); }
+        });
+      } else if (c.type === 'label') control = h('span', { ...props, text: label });
+      else if (list) {
+        control = h('select', { ...props, size: c.type === 'list' ? Math.max(2, Math.min(8, items.length)) : 1 });
+        control.append(h('option', { value: 0 }), ...items.map((text, i) => h('option', { value: i + 1, text, translate: 'no' })));
+      } else {
+        const input = h('input', { ...props, type: c.type === 'checkbox' ? 'checkbox' : c.type === 'scroll' ? 'range' : 'number',
+          min: c.min, max: c.max, step: c.step });
+        control = c.type === 'checkbox' ? h('label', { class: 'worksheet-control', translate: 'no' }, input, label) : input;
+      }
+      control.addEventListener('change', e => {
+        if (G().sheet() !== sh) return;
+        api.changeControl(sh, d, c.type === 'checkbox' ? +e.target.checked : Number(e.target.value));
+        G().syncObjects();
+      });
+      control.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') e.stopPropagation();
+      });
+      content.replaceChildren(control);
+    }
+    const control = content.querySelector('button,input,select');
+    if (!control) return;
+    control.disabled = !api.controlEnabled(sh, d) || c.type === 'button' && !c.macro;
+    if (c.type === 'checkbox') {
+      control.indeterminate = value === 2;
+      control.checked = value === 1;
+    } else if (c.type !== 'button') control.value = String(value);
+  }
   /** a group's members (shapes, lines, pictures, groups), each where the group's child coordinates (chOff, chExt) put it
       in the group's box of w × hh px; a member keeps its rotation and flips (redraw: once a picture has loaded) */
   function groupNode(d, w, hh, z, redraw) {

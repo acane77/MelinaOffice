@@ -370,6 +370,7 @@
     document.body.appendChild(root);
     const sh = pres.show || {};
     st = {
+      controlValues: new Map(),
       order: opts.preview != null ? [opts.preview] : slideOrder(),
       pos: 0, step: 0, steps: [], running: null, timer: 0, ink: {}, pen: null, penColor: sh.penColor || '#FF0000', history: [],
       noAnim: !!sh.noAnim, loop: !!sh.loop || !!sh.kiosk, kiosk: !!sh.kiosk, useTimings: sh.useTimings !== false, rehearse: !!opts.rehearse, preview: opts.preview != null,
@@ -549,7 +550,7 @@
   /* ---- slides ---- */
   function renderSlideEl(i) {
     const slide = L.pres.slides[i];
-    const el = L.render.slide(L.pres, slide, { mode: 'show', index: i });
+    const el = L.render.slide(L.pres, slide, { mode: 'show', index: i, controlValues: st?.controlValues });
     return el;
   }
   function showSlide(pos, opts) {
@@ -823,6 +824,7 @@
       (st.ink[key] = st.ink[key] || []).push(drawing);
       return;
     }
+    if (e.target.closest('.embedded-form-control')) return;
     const link = e.target.closest && e.target.closest('[data-link]');
     if (link && e.button === 0) { e.preventDefault(); follow(JSON.parse(link.dataset.link)); return; }
     if (e.button === 0) { st._down = true; }
@@ -853,7 +855,7 @@
     st.ink[key] = list.filter((s) => !s.pts.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 10));
     redrawInk();
   }
-  function onWheel(e) { if (!st || st.pen) return; if (e.deltaY > 0) S.next(); else if (e.deltaY < 0) S.prev(); }
+  function onWheel(e) { if (!st || st.pen || e.target.closest('.embedded-form-control')) return; if (e.deltaY > 0) S.next(); else if (e.deltaY < 0) S.prev(); }
   let actionRunning = false;
   async function macroAction(name) {
     if (actionRunning) return;
@@ -949,6 +951,7 @@
     if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && (e.key === 'r' || e.key === 'R'))) { e.preventDefault(); e.stopPropagation(); return; }
     if (L.ui.dialogOpen()) return;
     if (L.ui.menuOpen()) { if (L.ui.menuKey(e)) { e.preventDefault(); e.stopPropagation(); } return; }
+    if (e.key !== 'Escape' && e.target.closest?.('.embedded-form-control')) return;
     const k = e.key;
     e.stopPropagation();
     if (/^[0-9]$/.test(k)) { st.gotoBuf += k; showGoto(); e.preventDefault(); return; }

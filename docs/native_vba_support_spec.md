@@ -538,7 +538,7 @@ in §7 and the milestone table remains unchanged.
 |---|---|---|
 | M7a | Pinned VB6 project importer/exporter, source ZIP/directory selection, shared BrowserForm and control runtime, MDI controller, shared FormDesigner workspace with basic arrangement, tab order, properties, source, clipboard and history | Audit all portable controls, properties/events, actual FRX visual resources, custom/source controls, data and permitted file providers, complete designer property pages, event signatures and debugging; run example projects in all three browser hosts |
 | M7b | Bounded MS-OFORMS form/site/stream reader, seven streamed standard control classes, source-only preservation, modal and initial modeless UserForm execution in the owning project VM, new flat UserForms with Label/TextBox/CommandButton, VB6 source project conversion, native designer storage creation, Control Editor for new forms and existing supported geometry/Caption fields, surgical native record updates and history | Full designer property coverage and structural editing of imported/saved forms, full standard MSForms inventory, nested/storage controls and resources, exact lifecycle/default member/event semantics and real Office-authored acceptance files |
-| M7c | Native Oratrice shape macro action read/write, action selection and authorized slide-show execution. Ecrivaine Shapes ▸ Controls inserts native Word text, checkbox and dropdown form fields and offers a document-field property editor, New UserForm and Import Form Project commands. | Native worksheet Form Controls and linked-cell/range bindings; complete Word legacy field/SDT interactions and bindings; ActiveX/MSForms embedded controls, placement/design and events in all three hosts; creation and full preservation/history acceptance |
+| M7c | Native Oratrice shape macro action read/write, action selection and authorized slide-show execution. Ecrivaine inserts, edits and fills supported native Word text, checkbox and dropdown form fields, including value-only changes under forms protection. Shapes ▸ Controls and the Developer ribbon expose document-field and UserForm commands. | Native worksheet Form Controls and linked-cell/range bindings; complete Word legacy field/SDT interactions and bindings; ActiveX/MSForms embedded controls, placement/design and events in all three hosts; creation and full preservation/history acceptance |
 
 Consent for saved explicit macro runs is per open project and source/binding
 signature; it is not a permanent document trust decision and does not permit
@@ -570,8 +570,12 @@ macro-enabled Word document, reopen the form, run ShowLeverageLoss modeless,
 calculate 2.2 and insert a table using the Word DOM. The test also saves and
 reopens the table, adds a blank UserForm to an Office-authored macro project
 without changing prior module source, and round-trips all three Word legacy
-form field types. The KeyPress runtime adapter converts the signature back to the portable mutable Integer cell without changing saved source. This is not an independent Microsoft Word execution or
-visual test.
+form field types. The KeyPress runtime adapter converts the signature back to
+the portable mutable Integer cell without changing saved source. Chromium
+also opened the generated DOCM, required Run confirmation, and handled the
+Calculate and Insert to Word buttons through real pointer input. The result
+was 2.2 and the macro inserted a table. Microsoft Word execution remains
+pending.
 
 Testing: targeted M7 tests include synthetic native record geometry/caption
 writes (including Unicode and length changes), identity-change rejection, and
@@ -589,4 +593,25 @@ failures have not been independently reproduced at HEAD. The UI quick run
 could not reach/start Chromium. No browser or Office visual acceptance is
 claimed.
 
-The leverage_loss and Word field/native designer tranche passes 41 targeted Node tests. The three ribbon browser checks are blocked by EPERM on the local Chromium CDP port (127.0.0.1:9222).
+The pinned VB6 classic VBP loads in all three browser hosts. A pointer click
+on its command button runs `Command1_Click` and unloads the form. The wider
+portable control and resource audit remains open.
+
+The later Word field tranche adds editing affordances for native text, check
+box and drop-down fields, a Developer ribbon entry, and value-only updates
+under Filling in forms protection. The Word writer retains the drop-down
+default separately from the current selection. The real-input regression
+covers double-click properties, value changes, protection, undo/redo, reading
+view and saving the native values to DOCX in Chromium. LibreOffice opened a
+generated DOCX and kept all three field types on conversion to ODT. Execution
+and acceptance in Microsoft Office remain pending.
+
+Matheuse and Oratrice now expose the document UserForm actions on the
+Developer ribbon and in Tools ▸ Macro. The flat UserForm writer supports
+CheckBox, OptionButton, ComboBox and ListBox alongside Label, TextBox and
+CommandButton. Imported worksheet Form Controls can use workbook cell and
+list ranges, and supported Forms ActiveX controls can read stream and
+storage persistence in workbooks and slides. The tests cover linked-cell
+history, the VML/property XML update, and a bounded edit of embedded native
+binary properties. Creation of embedded controls, broader Forms control
+coverage, preview regeneration and native host event wiring remain open.

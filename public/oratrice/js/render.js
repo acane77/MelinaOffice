@@ -705,6 +705,15 @@
     if (opts.deco) el.classList.add('deco');
     if (interactive) el.classList.add('ia');
     if (sh.link && ctx.mode === 'show') { el.dataset.link = JSON.stringify(sh.link); el.classList.add('has-link'); }
+    if (ctx.mode === 'show' && !opts.deco && sh.activeX && window.VO?.vbForms) {
+      const values=ctx.controlValues,key=ctx.slide.id+':'+sh.id;
+      const model={...sh.activeX,properties:{...sh.activeX.properties,...sh.activeX.edits,...values?.get(key)}};
+      queueMicrotask(() => {
+        void VO.vbForms.mountEmbedded(model,el,(_event,_args,widget)=>{
+          if(values)values.set(key,Object.fromEntries(['Text','Value','ListIndex'].filter(k=>widget.props[k]!==undefined).map(k=>[k,widget.props[k]])));
+        }).catch(() => {});
+      });
+    }
 
     switch (sh.type) {
       case 'line':
@@ -800,7 +809,7 @@
     root.style.height = H + 'px';
     root.dataset.slide = slide.id;
     const index = opts.index != null ? opts.index : pres.slides.indexOf(slide);
-    const ctx = { pres, slide, design, mode, num: index + (pres.firstNum || 1), prompts: opts.prompts };
+    const ctx = { pres, slide, design, mode, num: index + (pres.firstNum || 1), prompts: opts.prompts, controlValues: opts.controlValues };
     const isTitle = slide.layout === 'title';
     const lkDeco = slide.lkey && design.layoutDecos ? design.layoutDecos[slide.lkey] : null;
     const lkBg = slide.lkey && design.layoutBgs ? design.layoutBgs[slide.lkey] : null;

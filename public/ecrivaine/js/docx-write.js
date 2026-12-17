@@ -455,7 +455,11 @@
           if (f.status) inner += `<w:statusText w:type="text" w:val="${X(f.status)}"/>`;
           if (f.type === 'checkbox') inner += `<w:checkBox>${f.size ? `<w:size w:val="${hp(f.size)}"/>` : '<w:sizeAuto/>'}<w:default w:val="${f.def ? 1 : 0}"/>${f.checked !== f.def ? `<w:checked w:val="${f.checked ? 1 : 0}"/>` : ''}</w:checkBox>`;
           else if (f.type === 'text') inner += `<w:textInput>${f.textType && f.textType !== 'regular' ? `<w:type w:val="${f.textType}"/>` : ''}${f.def ? `<w:default w:val="${X(f.def)}"/>` : ''}${f.maxLength ? `<w:maxLength w:val="${f.maxLength}"/>` : ''}${f.format ? `<w:format w:val="${X(f.format)}"/>` : ''}</w:textInput>`;
-          else if (f.type === 'dropdown') inner += `<w:ddList><w:result w:val="${f.result || 0}"/>${(f.entries || []).map((e) => `<w:listEntry w:val="${X(e)}"/>`).join('')}</w:ddList>`;
+          else if (f.type === 'dropdown') {
+            const result = f.result == null ? '' : `<w:result w:val="${f.result}"/>`;
+            const def = f.def == null ? '' : `<w:default w:val="${f.def}"/>`;
+            inner += `<w:ddList>${result}${def}${(f.entries || []).map(e => `<w:listEntry w:val="${X(e)}"/>`).join('')}</w:ddList>`;
+          }
           ff = `<w:ffData>${inner}</w:ffData>`;
         }
         const begin = runWrap(r, `<w:fldChar w:fldCharType="begin"${it.lock ? ' w:fldLock="1"' : ''}${it.dirty ? ' w:dirty="1"' : ''}>${ff}${ff ? '</w:fldChar>' : '</w:fldChar>'}`.replace('></w:fldChar>', ff ? '></w:fldChar>' : '/>'), ctx);

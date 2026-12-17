@@ -675,6 +675,66 @@
     return L.h('div', { class: 'melina-vb-surface', 'data-vb-theme': 'classic' });
   }
 
+  async function mountEmbedded(control, target, onEvent) {
+    const engine=await L.vb.engine();
+    if(!target.isConnected)return null;
+    const model=structuredClone(control),p=model.properties;
+    if(model.type==='SpinButton'){
+      model.type='UpDown';p.Increment=p.SmallChange;
+    }else if(model.type==='ScrollBar'){
+      model.type=p.Orientation===0||p.Orientation===-1&&p.Height>p.Width?'VScrollBar':'HScrollBar';
+    }else if(model.type==='ToggleButton')model.type='CommandButton';
+    if(!Object.hasOwn(engine.CONTROL_DEFAULTS,model.type))return null;
+    const surface=portableSurface(engine);
+    surface.classList.add('embedded-form-control');
+    surface.style.cssText='position:absolute;inset:0;pointer-events:auto';
+    for(const type of ['beforeinput','input','paste','cut','copy'])surface.addEventListener(type,e=>e.stopPropagation());
+    let widget;
+    const vm={state:'idle',async dispatch(_,event,args){
+      if(!widget?.node.isConnected)return;
+      if(control.type==='ToggleButton'&&event===model.name+'_Click'){
+        widget.props.Value=widget.props.Value?0:1;
+        widget.node.setAttribute('aria-pressed',String(!!widget.props.Value));
+      }
+      if(onEvent)try{await onEvent(event,args,widget);}catch(error){L.ui.msg(error.message,{icon:'warn'});}
+    }};
+    p.Left=p.Top=0;
+    p.Width=Number.parseFloat(target.style.width)*15||p.Width;
+    p.Height=Number.parseFloat(target.style.height)*15||p.Height;
+    widget=engine.createBrowserControl(model,{vm});
+    if(control.type==='ToggleButton')widget.node.setAttribute('aria-pressed',String(!!widget.props.Value));
+    if(model.type==='CommandButton')widget.node.addEventListener('keydown',e=>{
+      if(e.key===' '||e.key==='Enter'){e.preventDefault();widget.node.click();}
+    });
+    surface.append(widget.node);
+    target.replaceChildren(surface);
+    return widget;
+  }
+
+  function editEmbedded(control, apply) {
+    const body=L.h('div',{class:'col'}),fields=[];
+    for(const key of control.fields){
+      const value=control.edits?.[key]??control.properties[key];
+      const input=L.h('input',{type:typeof value==='number'?'number':'text',value});
+      fields.push({key,value,input});
+      body.append(L.h('label',{class:'row'},L.h('span',{text:L.t(key)}),input));
+    }
+    return L.ui.dialog({title:L.t('Control Properties'),body,buttons:[
+      {label:'OK',primary:true,onClick(){
+        const edits={...control.edits};
+        let changed=false;
+        for(const {key,value,input} of fields){
+          const fresh=typeof value==='number'?input.valueAsNumber:input.value;
+          if(fresh===value)continue;
+          if(typeof fresh==='number'&&!Number.isInteger(fresh)){L.ui.msg(L.t('Enter a whole number.'));return false;}
+          edits[key]=fresh;changed=true;
+        }
+        if(changed)try{return apply(edits);}catch(e){L.ui.msg(e.message,{icon:'warn'});return false;}
+      }},
+      {label:'Cancel'},
+    ]});
+  }
+
   function portableForm(engine, model, instance, vm, project, context) {
     for(const c of model.controls||[])if(!Object.hasOwn(engine.CONTROL_DEFAULTS,c.type)||['OLE','WebBrowser'].includes(c.type))
       fail('No safe portable control adapter for '+c.type,429);
@@ -1194,9 +1254,12 @@
     editor.on('event',({control})=>{
       if(!module)return;saveCode();
       const prefix=control?.name||(module.form.type==='MDIForm'?'MDIForm':'Form');
-      const name=prefix+'_'+(engine.DEFAULT_EVENTS[control?.type||module.form.type]||'Click');
+      const type=control?.type||module.form.type;
+      const event=control?(engine.DEFAULT_EVENTS[type]||'Click'):'Load';
+      const name=prefix+'_'+event;
+      const args=[control?.properties?.Index!=null?'Index As Integer':'',engine.defaultEventSignature(type,event)].filter(Boolean);
       const pattern=new RegExp('\\bSub\\s+'+name+'\\s*\\(','i');
-      if(!pattern.test(module.code))module.code+='\nPrivate Sub '+name+'()\n\nEnd Sub\n';
+      if(!pattern.test(module.code))module.code+='\nPrivate Sub '+name+'('+args.join(', ')+')\n\nEnd Sub\n';
       code.value=module.code;const at=code.value.search(pattern);code.focus();code.setSelectionRange(at,at);
     });
     modules.addEventListener('change',selectModule);
@@ -1267,7 +1330,7 @@
       L.ui.button('Undo',()=>restore(undo,redo)),L.ui.button('Redo',()=>restore(redo,undo)));
     if(adapter.allowStructure){
       const tool=L.h('select',{'aria-label':L.t('Control')});
-      for(const type of ['Pointer','Label','TextBox','CommandButton'])tool.append(L.h('option',{value:type,text:type,translate:'no'}));
+      for(const type of ['Pointer',...L.legacy.vba.writableFormControls])tool.append(L.h('option',{value:type,text:type,translate:'no'}));
       tool.addEventListener('change',()=>editor.setTool(tool.value));toolbar.prepend(tool);
       toolbar.append(L.ui.button('Delete',()=>editor.deleteSelected()));
     }
@@ -1300,7 +1363,7 @@
     input.type = 'file';
     input.multiple = true;
     if(source===1)input.webkitdirectory=true;
-    input.accept = '.frm,.bas,.cls,.frx,.vbp,.vbg,.ctl,.ctx,.res,.zip,.vb6web,.vb6proj';
+    input.accept = '.frm,.bas,.cls,.frx,.vbp,.vbg,.ctl,.ctx,.pag,.pgx,.dob,.dox,.res,.zip,.vb6web,.vb6proj';
     const chosen = new Promise(function (resolve) {
       input.addEventListener('change', function () {
         const files = input.files ? Array.prototype.slice.call(input.files) : [];
@@ -1344,6 +1407,8 @@
     designProject: designProject,
     editNativeDesign: editNativeDesign,
     portableSurface: portableSurface,
+    mountEmbedded: mountEmbedded,
+    editEmbedded: editEmbedded,
     createForm: createForm,
     parseFrm: parseFrm,
     parseBas: parseBas,

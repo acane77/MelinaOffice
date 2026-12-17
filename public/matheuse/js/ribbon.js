@@ -83,6 +83,9 @@
         { label: 'Window', items: [{ cmd: 'newWindow', size: 'large', label: 'New Window' }, 'arrangeWindows', { cmd: 'freezePanes', size: 'large', label: 'Freeze Panes' }, 'splitWindow'] },
         { label: 'Macros', items: [{ cmd: 'macros', size: 'large', label: 'Macros' }, { cmd: 'vbIde', size: 'large', label: 'Visual Basic' }, { cmd: 'runForm', size: 'large', label: 'Run Form' }] },
       ] },
+      { id: 'developer', label: 'Developer', groups: [
+        { label: 'Code', items: ['vbIde', 'macros', 'newUserForm', 'importFormProject', 'openFormProject'] },
+      ] },
     ],
     contextual: [
       { id: 'chart', set: 'Chart Tools', when: ctx('chart'), tabs: [

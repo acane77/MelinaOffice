@@ -117,11 +117,33 @@ test('native Word form controls render as controls, open their own properties on
   await u.click(await u.el(control('checkbox'))); await pause(250);
   assert.equal(await u.evaluate("L.D.fields(L.D.doc).find(f=>f.it.ff?.type==='checkbox').it.ff.checked"), true);
   await u.click(await u.el('.ffarrow'));
-  const entry = await u.evaluate(`(() => {const el=[...document.querySelectorAll('.menu .m-item')].find(e=>e.textContent.trim()==='Item 2');const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);
+  const entry = await u.el('.menu .m-item:nth-child(2)');
   await u.click(entry);
   assert.equal(await u.evaluate("document.querySelector('[data-fftype=dropdown]:not(.ffarrow)').textContent"), 'Item 2');
+  await u.evaluate("L.ui.exec('undo')");
+  assert.equal(await u.evaluate("document.querySelector('[data-fftype=dropdown]:not(.ffarrow)').textContent"), 'Item 1');
+  await u.evaluate("L.ui.exec('redo')");
+  assert.equal(await u.evaluate("document.querySelector('[data-fftype=dropdown]:not(.ffarrow)').textContent"), 'Item 2');
+  await u.evaluate("L.app.setView('reading')");
+  assert.equal(await u.evaluate("getComputedStyle(document.querySelector('.ffarrow')).display"), 'none');
+  await u.dblclick(await u.el(control('checkbox')));
+  assert.equal(await u.evaluate("!!document.querySelector('#form-editor-control')"), false, 'reading view keeps the field read-only');
+  await u.evaluate("L.app.setView('print')");
   const saved = await u.evaluate(`(async()=>{const d=(await L.docx.read(new Uint8Array(await (await L.docx.write(L.D.doc)).arrayBuffer()))).doc;return L.D.fields(d).filter(f=>f.it.ff).map(f=>[f.it.ff.type,f.it.ff.checked??f.it.ff.result??null,L.D.ptext(f.p)]);})()`);
   assert.deepEqual(saved,[['text',null,'Text: Hello'],['checkbox',true,'Check: '],['dropdown',1,'List: Item 2']]);
+  await u.evaluate("L.D.doc.settings.protect = { on: true, kind: 'forms' }");
+  await u.dblclick(await u.el(control('text')));
+  await u.click(await u.el('#form-field-value'));
+  await u.key('Home'); await u.key('End', { shift: true }); await u.type('Filled');
+  await u.click(await u.el('.dlg .btn.primary'));
+  await u.click(await u.el(control('checkbox')));
+  await u.click(await u.el('.ffarrow'));
+  await u.click(await u.el('.menu .m-item:first-child'));
+  assert.deepEqual(await body(u), ['Text: Filled', 'Check: ', 'List: Item 1']);
+  assert.equal(await u.evaluate("L.D.fields(L.D.doc).find(f=>f.it.ff?.type==='checkbox').it.ff.checked"), false);
+  await u.click(await atB(u, 0, 1));
+  await u.type('Z');
+  assert.equal((await body(u))[0], 'Text: Filled', 'surrounding document text stays protected');
 }, { look: 'classic' }));
 
 /* ---------- the audit items ---------- */
@@ -803,7 +825,7 @@ test('the toolbar\'s Insert Table grid: a move over 2 × 3 and a click insert th
   assert.equal(await u.evaluate(`!!document.querySelector('.tgp-cells')`), false, 'the menu closes');
   const tb = await u.evaluate(`L.D.doc.main.blocks.filter((b) => b.t === 'tbl').map((t) => [t.rows.length, t.rows[0].cells.length])`);
   assert.deepEqual(tb, [[2, 3]]);
-}));
+}, { look: 'classic' }));
 
 test('PDF export draws a table as on screen: one line between cells, the columns as wide', () => inEcrivaine(PARAS(['First paragraph.', 'Second paragraph.']) + 'd.main.blocks.splice(1, 0, D.simpleTable(2, 2, 432));', async (u) => {
   // the page picture in the PDF, sampled along the middle of the table's first row: where its dark lines are

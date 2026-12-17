@@ -328,6 +328,7 @@
 
   L.macros = {
     projectDocument: doc,
+    canEditProject: () => !L.ed.readOnly && !['reading', 'preview'].includes(L.app?.view),
     projectDocumentTitle: () => L.app?.fileName || '',
     applyProject: (d,token,records) => L.nativeMacros.applyProject(d,token,records,doc,change),
 

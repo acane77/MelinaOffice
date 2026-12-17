@@ -32,8 +32,17 @@
   const labels=[...buttons,[7,'borderColor',4],[8,'BorderStyle',2],[9,'effect',2],[10,'picture',2],[11,'accelerator',2],[12,'mouseIcon',2]];
   const command=[...buttons,[7,'picture',2],[8,'accelerator',2],[10,'mouseIcon',2]];
   const morph=[[0,'flags',4],[1,'BackColor',4],[2,'ForeColor',4],[3,'MaxLength',4],[4,'BorderStyle',1],[5,'ScrollBars',1],[6,'display',1],[7,'pointer',1],[9,'password',2],[10,'listWidth',4],[11,'bound',2],[12,'textColumn',2],[13,'columns',2],[14,'rows',2],[15,'columnInfo',2],[16,'match',1],[17,'listStyle',1],[18,'dropWhen',1],[20,'dropStyle',1],[21,'MultiSelect',1],[22,'value',4],[23,'caption',4],[24,'picturePosition',4],[25,'borderColor',4],[26,'effect',4],[27,'mouseIcon',2],[28,'picture',2],[29,'accelerator',2],[32,'group',4]];
-  const types={17:'CommandButton',21:'Label',23:'TextBox',24:'ListBox',25:'ComboBox',26:'CheckBox',27:'OptionButton'};
+  const types={16:'SpinButton',17:'CommandButton',21:'Label',23:'TextBox',24:'ListBox',25:'ComboBox',26:'CheckBox',27:'OptionButton',28:'ToggleButton',47:'ScrollBar'};
+  const writableTypes=Object.freeze(Object.fromEntries(Object.entries(types).filter(([id])=>+id>=17&&+id<=27).map(([index,type])=>[type,Number(index)])));
+  const displayStyles={TextBox:1,ListBox:2,ComboBox:3,CheckBox:4,OptionButton:5};
   const colors=(p,d)=>{for(const k of ['BackColor','ForeColor'])if(d[k]!=null)p[k]=d[k]|0;};
+  const rangeHead=[[0,'ForeColor',4],[1,'BackColor',4],[2,'flags',4]];
+  const rangeCore=[[5,'Min',4],[6,'Max',4],[7,'Value',4]];
+  const rangeDefs={
+    16:[...rangeHead,...rangeCore,[8,'prev',4],[9,'next',4],[10,'SmallChange',4],[11,'Orientation',4],[12,'Delay',4],[13,'mouseIcon',2],[14,'pointer',1]],
+    47:[...rangeHead,[4,'pointer',1],...rangeCore,[9,'prev',4],[10,'next',4],[11,'SmallChange',4],[12,'LargeChange',4],
+      [13,'Orientation',4],[14,'thumb',2],[15,'Delay',4],[16,'mouseIcon',2]],
+  };
   function textProps(c,p) {
     if(c.p===c.end)return;
     const r=c.record(0x0200);if(r.lo&~0xf7)fail('Unknown text properties');
@@ -66,28 +75,48 @@
   function control(bytes,s,trace) {
     const type=types[s.type];if(!type)fail('Unsupported control class '+s.type);
     if(s.source||s.row||s.license)fail('Bound or licensed control: '+s.name);
-    const c=new Cursor(bytes),isMorph=s.type>=23,r=c.record(0x0200,isMorph);
+    const p={Name:s.name,Left:s.pos[0],Top:s.pos[1],TabIndex:s.tab??0,Tag:s.tag,ToolTipText:s.tip,FontName:'Tahoma',FontSize:8.25,Visible:-1,Enabled:-1};
+    if(s.flags!=null){p.TabStop=s.flags&1?-1:0;p.Visible=s.flags&2?-1:0;if(s.type===17){p.Default=s.flags&4?-1:0;p.Cancel=s.flags&8?-1:0;}}
+    const c=new Cursor(bytes),range=rangeDefs[s.type],isMorph=s.type>=23&&s.type<=28,r=c.record(0x0200,isMorph);
+    if(range){
+      if(!r.has(3)||r.lo&~(s.type===16?0x7fef:0x1feff))fail('Invalid range control properties');
+      const fieldsAt={},d=fields(c,r,range,fieldsAt);
+      colors(p,d);
+      if(d.flags!=null)p.Enabled=d.flags&2?-1:0;
+      if(trace){trace.sizePairAt=c.p;trace.numericValueAt=fieldsAt.Value;}
+      [p.Width,p.Height]=c.pair();
+      p.Min=d.Min|0;p.Max=d.Max==null?(s.type===16?100:32767):d.Max|0;p.Value=d.Value|0;
+      p.Orientation=d.Orientation==null?-1:d.Orientation|0;
+      p.SmallChange=d.SmallChange==null?1:d.SmallChange|0;
+      p.LargeChange=d.LargeChange==null?1:d.LargeChange|0;
+      if(p.Width<0||p.Height<0||p.Width>300000||p.Height>300000||p.Min>p.Max)fail('Invalid range control geometry or limits');
+      r.finish();
+      if(d.mouseIcon!=null||c.p!==c.end)fail('Unsupported range control resources');
+      return {id:'site-'+s.id,name:s.name,type,properties:p,parent:null};
+    }
     if(isMorph?(r.hi&~1||r.lo&0x40080000):r.lo&~(s.type===17?0x7ff:0x1fff))fail('Unknown control properties');
     const fieldsAt={},d=fields(c,r,isMorph?morph:s.type===17?command:labels,fieldsAt);
-    const caption=()=>{const start=c.p,value=c.string(d.caption);if(trace&&d.caption!=null)trace.caption={lengthAt:fieldsAt.caption,start,end:c.p};return value;};
-    const p={Name:s.name,Left:s.pos[0],Top:s.pos[1],TabIndex:s.tab??0,Tag:s.tag,ToolTipText:s.tip,FontName:'Tahoma',FontSize:8.25,Visible:-1,Enabled:-1};
-    // OleSiteConcrete default flags include visible/tab stop. Only streamed
-    // controls reach here; embedded storages are handled as opaque.
-    if(s.flags!=null){p.TabStop=s.flags&1?-1:0;p.Visible=s.flags&2?-1:0;if(s.type===17){p.Default=s.flags&4?-1:0;p.Cancel=s.flags&8?-1:0;}}
+    const readString=key=>{
+      const start=c.p,value=c.string(d[key]);
+      if(trace&&d[key]!=null)trace[key]={lengthAt:fieldsAt[key],start,end:c.p};
+      return value;
+    };
     if(d.flags!=null){p.Enabled=d.flags&2?-1:0;p.BackStyle=d.flags&8?1:0;p.Locked=d.flags&4?-1:0;}
     colors(p,d);
     if(isMorph){
       if(!r.has(8))fail('Control size missing');
       if(trace)trace.sizePairAt=c.p;
-      [p.Width,p.Height]=c.pair();const value=c.string(d.value);
-      p.Caption=d.caption!=null?caption():s.name;const group=c.string(d.group);
+      [p.Width,p.Height]=c.pair();const value=readString('value');
+      p.Caption=d.caption!=null?readString('caption'):s.name;const group=c.string(d.group);
       if(group)p.GroupName=group;
-      if(['CheckBox','OptionButton'].includes(type))p.Value=value==='1'||value==='-1'?1:0;else p.Text=value;
+      if(type==='CheckBox'||type==='OptionButton'||type==='ToggleButton')p.Value=value==='1'||value==='-1'?1:type==='CheckBox'&&value==='2'?2:0;
+      else p.Text=value;
+      if(type==='ComboBox'&&d.display===7)p.Style=2;
       for(const k of ['MaxLength','BorderStyle','ScrollBars','MultiSelect'])if(d[k]!=null)p[k]=d[k];
       if(d.password)p.PasswordChar=String.fromCharCode(d.password);
       if(d.columnInfo||d.columns>1)fail('Multi-column list not supported');
     }else{
-      p.Caption=d.caption!=null?caption():s.name;if(!r.has(5))fail('Control size missing');
+      p.Caption=d.caption!=null?readString('caption'):s.name;if(!r.has(5))fail('Control size missing');
       if(trace)trace.sizePairAt=c.p;
       [p.Width,p.Height]=c.pair();
     }
@@ -98,6 +127,80 @@
     if(p.Width<0||p.Height<0||p.Width>300000||p.Height>300000)fail('Invalid control geometry');
     return {id:'site-'+s.id,name:s.name,type,properties:p,parent:null};
   }
+  // Office packages persist Forms controls as a standalone stream prefixed
+  // with their CLSID, or as a compound storage containing a contents stream.
+  const MSFORMS='http://schemas.microsoft.com/office/2006/activeX';
+  const morphClsid='-EC42-11CE-9E0D-00AA006002F3';
+  const classIds={
+    '79176FB0-B7F2-11CE-97EF-00AA006D2776':16,'D7053240-CE69-11CD-A777-00DD01143C57':17,
+    '978C9E23-D4B0-11CE-BF2D-00AA003F40D0':21,
+    ['8BD21D10'+morphClsid]:23,['8BD21D20'+morphClsid]:24,['8BD21D30'+morphClsid]:25,
+    ['8BD21D40'+morphClsid]:26,['8BD21D50'+morphClsid]:27,['8BD21D60'+morphClsid]:28,
+    'DFD181E0-5E2F-11CE-A449-00AA004A803D':47,
+  };
+  function guid(bytes) {
+    if(bytes?.length!==16)return '';
+    const hex=(from,to,reverse=false)=>{
+      const b=Array.from(bytes.slice(from,to));
+      return (reverse?b.reverse():b).map(n=>n.toString(16).padStart(2,'0')).join('');
+    };
+    return [hex(0,4,true),hex(4,6,true),hex(6,8,true),hex(8,10),hex(10,16)].join('-').toUpperCase();
+  }
+  function embeddedControl(pkg,owner,id,name){
+    const rel=pkg.rels(owner).find(r=>r.id===id&&!r.external&&/\/control$/.test(r.type));
+    if(!rel)return null;
+    const node=pkg.xml(rel.part);
+    if(node?.namespaceURI!==MSFORMS||node.localName!=='ocx'||node.getAttributeNS(MSFORMS,'license')!=null)return null;
+    const clsid=(node.getAttributeNS(MSFORMS,'classid')||'').replace(/^\{|\}$/g,'').toUpperCase(), type=classIds[clsid];
+    const mode=node.getAttributeNS(MSFORMS,'persistence');
+    if(!type||!['persistStorage','persistStreamInit','persistStream'].includes(mode))return null;
+    const streamId=node.getAttributeNS(root.L.opc.NS.rel,'id');
+    const bin=pkg.rels(rel.part).find(r=>r.id===streamId&&!r.external&&/\/activeXControlBinary$/.test(r.type));
+    const bytes=bin&&pkg.bytes(bin.part);
+    if(!bytes)return null;
+    let body,storage,contents;
+    if(mode==='persistStorage'){
+      storage=root.L.legacy.cfb(bytes);
+      if(guid(storage.root.clsid)!==clsid)return null;
+      contents=storage.entries.find(e=>e.type===2&&/^contents$/i.test(e.path));
+      body=contents&&storage.stream(contents.path);
+    }else if(guid(bytes.subarray(0,16))===clsid)body=bytes.subarray(16);
+    if(!body)return null;
+    const trace={},model=control(body,{id,name:name||types[type],pos:[0,0],tag:'',tip:'',type},trace);
+    return {model,trace,part:bin.part,body,bytes,storage,contents};
+  }
+  V.readEmbeddedControl=(pkg,owner,id,name)=>{
+    const source=embeddedControl(pkg,owner,id,name);
+    if(!source)return null;
+    const {model,trace}=source;
+    const fields=[];
+    if(trace.caption)fields.push('Caption');
+    if(trace.numericValueAt!=null)fields.push('Value');
+    if(trace.value)fields.push(model.type==='TextBox'||model.type==='ComboBox'?'Text':'Value');
+    return {...model,relId:id,fields};
+  };
+  V.patchEmbeddedControl=(pkg,owner,id,name,edits)=>{
+    const source=embeddedControl(pkg,owner,id,name);
+    if(!source)fail('Unsupported embedded control');
+    const {model,trace,part,body,bytes,storage,contents}=source,patches=[];
+    let delta=0;
+    for(const [key,value] of Object.entries(edits)){
+      if(model.properties[key]===value)continue;
+      if(key==='Caption'&&trace.caption&&typeof value==='string')delta+=patchString(trace.caption,value,patches);
+      else if(key==='Text'&&trace.value&&['TextBox','ComboBox'].includes(model.type)&&typeof value==='string')delta+=patchString(trace.value,value,patches);
+      else if(key==='Value'&&trace.numericValueAt!=null&&Number.isInteger(value)&&value>=model.properties.Min&&value<=model.properties.Max){
+        patches.push({start:trace.numericValueAt,end:trace.numericValueAt+4,bytes:word(value)});
+      }else if(key==='Value'&&trace.value&&['CheckBox','OptionButton','ToggleButton'].includes(model.type)&&
+          (value===0||value===1||value===2&&model.type==='CheckBox'))delta+=patchString(trace.value,String(value),patches);
+      else fail('Editable native control property not found: '+key);
+    }
+    if(!patches.length)return {part,bytes};
+    patchRecordLength(body,delta,patches);
+    const next=apply(body,patches);
+    if(!storage)return {part,bytes:joinBytes(bytes.subarray(0,16),next)};
+    const entries=storage.entries.map(e=>e===contents?{...e,size:next.length}:e);
+    return {part,bytes:V.pack({root:storage.root,entries,stream:path=>path===contents.path?next:storage.stream(path)})};
+  };
   function readForm(f,o,name,trace) {
     const fieldsAt={},c=new Cursor(f),r=c.record(0x0400),d=fields(c,r,formDefs,fieldsAt);
     if(r.lo&~0x0fffffcE)fail('Unknown form properties');
@@ -135,6 +238,17 @@
   const word=(value,n=4)=>{const b=new Uint8Array(n),v=new DataView(b.buffer);if(n===2)v.setUint16(0,value,true);else v.setUint32(0,value,true);return b;};
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const hm=n=>{if(!Number.isFinite(n)||!Number.isInteger(n)||Math.abs(n)>300000)fail('Invalid edited control geometry');return Math.round(n*2540/1440);};
+  function patchString({lengthAt,start,end},value,patches,base=0) {
+    const data=encoded(value);
+    patches.push({start:base+lengthAt,end:base+lengthAt+4,bytes:data.length},{start:base+start,end:base+end,bytes:data.bytes});
+    return data.bytes.length-(end-start);
+  }
+  function patchRecordLength(bytes,delta,patches,base=0) {
+    if(!delta)return;
+    const cb=new DataView(bytes.buffer,bytes.byteOffset+base,bytes.byteLength-base).getUint16(2,true)+delta;
+    if(cb<4||cb>65535)fail('Edited record is too large');
+    patches.push({start:base+2,end:base+4,bytes:word(cb,2)});
+  }
   function apply(bytes,patches){
     let out=bytes;
     for(const p of patches.sort((a,b)=>b.start-a.start)){
@@ -152,12 +266,8 @@
     }
     if(keys.includes('Caption')&&props.Caption!==old.Caption){
       if(!trace.caption||typeof props.Caption!=='string'||props.Caption.length>10000)fail('Caption has no editable native field or is too long');
-      const {lengthAt,start,end}=trace.caption,compressed=[...props.Caption].every(c=>c.charCodeAt(0)<=255&&c.length===1);
-      const len=props.Caption.length*(compressed?1:2),raw=new Uint8Array((len+3)&~3);
-      const v=new DataView(raw.buffer);for(let i=0;i<props.Caption.length;i++){if(compressed)raw[i]=props.Caption.charCodeAt(i);else v.setUint16(i*2,props.Caption.charCodeAt(i),true);}
-      put(lengthAt,word(len+(compressed?0x80000000:0)));put(start,raw,end-start);delta=raw.length-(end-start);
-      const cb=new DataView(bytes.buffer,bytes.byteOffset+base,bytes.byteLength-base).getUint16(2,true)+delta;
-      if(cb<4||cb>65535)fail('Edited record is too large');put(2,word(cb,2));
+      delta=patchString(trace.caption,props.Caption,patches,base);
+      patchRecordLength(bytes,delta,patches,base);
     }
     return delta;
   }
@@ -212,18 +322,28 @@
   function writeForm(design) {
     if(!design||design.type!=='Form'||design.controls.length>1000||design.menus?.length||design.unsupported?.length)fail('Unsupported form design');
     const props=design.properties||{},caption=encoded(props.Caption||design.name),names=new Set(),sites=[],objects=[];
-    const controlTypes={CommandButton:17,Label:21,TextBox:23};
     for(const [i,c] of design.controls.entries()){
-      const p=c.properties||{},type=controlTypes[c.type];
+      const p=c.properties||{},type=Object.hasOwn(writableTypes,c.type)?writableTypes[c.type]:0;
       if(!type||c.parent||!/^[_A-Za-z][A-Za-z0-9_]*$/.test(c.name)||names.has(c.name.toLowerCase()))fail('Unsupported or duplicate control: '+c.name);
       names.add(c.name.toLowerCase());
-      const name=encoded(c.name),size=pair(p.Width??1800,p.Height??375),content=encoded(c.type==='TextBox'?p.Text??p.Value??'':p.Caption??c.name);
+      const name=encoded(c.name),size=pair(p.Width??1800,p.Height??375);
       let obj;
-      if(type===23){
-        // MorphData TextBox: size and initial Value. The default DisplayStyle
-        // is Text; retain the initial string in the native object stream.
-        obj=joinBytes(rec(0x0200,(1<<8)|(1<<22),[content.length],[size,content.bytes],true),fontRecord(p));
-      }else obj=joinBytes(rec(0x0200,(1<<3)|(1<<5),[content.length],[content.bytes,size]),fontRecord(p));
+      if(type>=23){
+        const choice=type===26||type===27;
+        if(p.Items?.length||p.List?.length||p.RowSource||p.ControlSource||p.GroupName)
+          fail('Unsupported list, binding or group on '+c.name);
+        const value=encoded(choice?(type===26&&Number(p.Value)===2?'2':Number(p.Value)?'1':'0'):p.Text??p.Value??'');
+        const caption=choice?encoded(p.Caption??c.name):null;
+        const display=c.type==='ComboBox'&&Number(p.Style)===2?7:displayStyles[c.type];
+        const props=[Uint8Array.of(display,0,0,0),value.length];
+        const extra=[size,value.bytes];
+        let mask=(1<<6)|(1<<8)|(1<<22);
+        if(caption){mask|=1<<23;props.push(caption.length);extra.push(caption.bytes);}
+        obj=joinBytes(rec(0x0200,mask,props,extra,true),fontRecord(p));
+      }else {
+        const caption=encoded(p.Caption??c.name);
+        obj=joinBytes(rec(0x0200,(1<<3)|(1<<5),[caption.length],[caption.bytes,size]),fontRecord(p));
+      }
       objects.push(obj);
       const flags=(p.TabStop===0||type===21?0:1)|(p.Visible===0?0:2)|(p.Default?4:0)|(p.Cancel?8:0)|16;
       sites.push(rec(0,0x1f5,[name.length,word(i+1),word(flags),word(obj.length),word(p.TabIndex??i,2),word(type,2)],[name.bytes,pair(p.Left??0,p.Top??0)]));
@@ -236,6 +356,7 @@
     return {...streams,design:decoded};
   }
   V.writeForm=writeForm;
+  V.writableFormControls=Object.freeze(Object.keys(writableTypes));
   V.formEditableFields=(f,o,name)=>{
     const t={},form=readForm(f,o,name,t);if(form.unsupported.length)return null;
     const keys=(trace,x,y)=>[...(trace.sizePairAt!=null?[x,y]:[]),...(trace.caption?['Caption']:[])];

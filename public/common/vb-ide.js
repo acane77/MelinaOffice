@@ -1987,4 +1987,10 @@
   }
 
   L.vbIde = { open: () => { const doc=L.macros?.projectDocument?.(); if(doc && L.nativeMacros?.native(doc))openNativeProject();else open(); }, openStandalone: open, openNativeProject, reportDiagnostics: reportDiagnostics };
+  const projectAvailable = () => !!L.macros?.projectDocument?.() && L.macros.canEditProject?.() !== false;
+  for (const [id, label, action] of [
+    ['newUserForm', L.N('New UserForm...'), 'addForm'],
+    ['importFormProject', L.N('Import Form Project...'), 'importForm'],
+    ['openFormProject', L.N('UserForm Project...'), undefined],
+  ]) L.ui.cmd(id, { label, icon: 'macros', enabled: projectAvailable, run: () => openNativeProject(action) });
 })();

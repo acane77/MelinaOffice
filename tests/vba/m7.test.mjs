@@ -83,6 +83,42 @@ test('native control editor writes geometry and variable-length Unicode captions
   assert.throws(()=>V.writeNative(p,{},[],{UserForm1:invalid}),/identity/);
 });
 
+test('native draft UserForms write the supported checkbox, option and list control classes',()=>{
+  const V=B.vba, variants={
+    CheckBox:{Caption:'Included',Value:2},
+    OptionButton:{Caption:'First',Value:1},
+    ComboBox:{Text:'Initial',Style:2},
+    ListBox:{Text:''},
+  };
+  const controls=Object.entries(variants).map(([type,properties])=>({name:type+'1',type,properties}));
+  const {f,o}=V.writeForm({name:'Options',type:'Form',properties:{Caption:'Options'},controls});
+  const result=V.readForm(f,o,'Options');
+  assert.deepEqual(result.unsupported,[]);
+  assert.deepEqual(result.controls.map(c=>c.type),Object.keys(variants));
+  for(const c of result.controls)for(const [key,value] of Object.entries(variants[c.type]))assert.equal(c.properties[key],value);
+  controls[2].properties.List=['A','B'];
+  assert.throws(()=>V.writeForm({name:'Options',type:'Form',properties:{},controls}),/Unsupported list/);
+});
+
+test('embedded MSForms properties can be edited in a CLSID-prefixed binary stream',()=>{
+  const V=B.vba,K=L.opc,ns='http://schemas.microsoft.com/office/2006/activeX';
+  const clsid='8BD21D40-EC42-11CE-9E0D-00AA006002F3';
+  const prefix=Buffer.from('401dd28b42ecce119e0d00aa006002f3','hex');
+  const {o}=V.writeForm({name:'Sample',type:'Form',properties:{},controls:[{type:'CheckBox',name:'Check1',properties:{Caption:'Original',Value:1}}]});
+  const node=K.parse(`<ax:ocx xmlns:ax="${ns}" xmlns:r="${K.NS.rel}" ax:classid="{${clsid}}" ax:persistence="persistStreamInit" r:id="rId1"/>`);
+  let payload=Buffer.concat([prefix,o]);
+  const pkg={xml:()=>node,bytes:()=>payload,rels:owner=>owner==='sheet.xml'?
+    [{id:'rId7',type:K.NS.rel+'/control',part:'ax.xml'}]:[{id:'rId1',type:'http://schemas.microsoft.com/office/2006/relationships/activeXControlBinary',part:'ax.bin'}]};
+  assert.equal(V.readEmbeddedControl(pkg,'sheet.xml','rId7','Check1').properties.Value,1);
+  const next=V.patchEmbeddedControl(pkg,'sheet.xml','rId7','Check1',{Caption:'Updated ✓',Value:0});
+  assert.equal(next.part,'ax.bin');
+  payload=next.bytes;
+  assert.deepEqual(Buffer.from(payload.subarray(0,16)),prefix);
+  const check=V.readEmbeddedControl(pkg,'sheet.xml','rId7','Check1');
+  assert.equal(check.properties.Caption,'Updated ✓');
+  assert.equal(check.properties.Value,0);
+});
+
 for(const app of ['ecrivaine','matheuse','oratrice'])test(app+': native UserForm project run and preservation',()=>{
   const r=spawnSync(process.execPath,[new URL('./host-runner.mjs',import.meta.url).pathname,app],{encoding:'utf8',timeout:60000,env:{...process.env,VBA_M7:'1',VBA_EXPORT:'0'}});
   assert.equal(r.status,0,r.stdout+r.stderr);

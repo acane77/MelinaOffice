@@ -1359,6 +1359,12 @@
         } else {
           el.style.cssText = R.runCSS(r, mult) + (it.math ? ';font-family:"Cambria Math",Caladea,serif;font-style:italic' : '');
           el.textContent = it.text || rawLabel(it.label) || '';
+          if (it.keep?.activeX) {
+            const props=it.keep.activeX.properties;
+            el.style.cssText+=`;display:inline-block;position:relative;width:${R.px(props.Width/20)}px;height:${R.px(props.Height/20)}px`;
+            el.replaceChildren(L.h('span',{text:it.label||props.Name,translate:'no'}));
+            L.drawing.mountFormControl(el,it,ctx);
+          }
           if (it.opaquePlaceholder) { el.style.opacity = '0.65'; el.style.border = '1px dotted currentColor'; el.style.padding = '2px 5px'; }
           if (!it.text && !it.label) el.classList.add('empty');
         }

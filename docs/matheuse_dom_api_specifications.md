@@ -168,6 +168,9 @@ These names are registered. Any member is that object's gap. `Application` and `
 | `Shapes.Item`, `AddTextbox` | | `AddTextbox` ignores orientation |
 | `Shapes.AddPicture` | call | RequestApproval. Embeds the picture. `LinkToFile` True is an error |
 | `Shape.Name`, `Left`, `Top`, `Width`, `Height`, `TextFrame`, `Delete` | | |
+| `Shape.ControlFormat`, `OnAction` | get | Imported worksheet Form Controls expose their native value, bindings and assigned action |
+| `ControlFormat.Value` | read/write | Supported check boxes, lists, drop-downs, scroll bars and spin buttons. A linked cell is resolved relative to the control's worksheet |
+| `ControlFormat.LinkedCell`, `ListFillRange`, `ListCount` | get | Native linked-cell and list-source addresses and the resolved list size |
 | `Shape.OLEFormat` | get | `G-ENGINE` |
 | `TextFrame.TextRange`, `TextRange.Text` | | |
 
