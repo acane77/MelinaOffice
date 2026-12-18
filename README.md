@@ -2,11 +2,11 @@
 
 <p align="center">
   <b>A word processor, a spreadsheet and a presentation editor that run in your browser.</b><br>
-  They open and save real .docx, .xlsx and .pptx files. Nothing to install, no account, and your files never leave your computer.
+  They open and save real .docx, .xlsx and .pptx files, including macro-enabled Office formats with native VBA projects. Nothing to install, no account, and your files never leave your computer.
 </p>
 
 <p align="center">
-  <a href="https://acane77.github.io/melinaoffice"><b>▶&nbsp;&nbsp;Try it now!</b></a>
+  <a href="https://acane.net/melinaoffice"><b>▶&nbsp;&nbsp;Try it now!</b></a>
 </p>
 
 <p align="center">
@@ -15,21 +15,19 @@
 
 ## Components
 
-* This fork implements a vscode/code-server plugin, it works in VSCode! It runs in both browsers and VS Code.
-
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="https://acane77.github.io/melinaoffice/ecrivaine/"><img src="docs/images/ecrivaine.png" alt="Ecrivaine, the word processor, editing an event flyer"></a><br>
-      <b><a href="https://acane77.github.io/melinaoffice/ecrivaine/">Ecrivaine</a></b><br>Word processor
+      <a href="https://acane.net/melinaoffice/ecrivaine/"><img src="docs/images/ecrivaine.png" alt="Ecrivaine, the word processor, editing an event flyer"></a><br>
+      <b><a href="https://acane.net/melinaoffice/ecrivaine/">Ecrivaine</a></b><br>Word processor
     </td>
     <td align="center" width="33%">
-      <a href="https://acane77.github.io/melinaoffice/matheuse/"><img src="docs/images/matheuse.png" alt="Matheuse, the spreadsheet, with a loan amortization schedule"></a><br>
-      <b><a href="https://acane77.github.io/melinaoffice/matheuse/">Matheuse</a></b><br>Spreadsheet
+      <a href="https://acane.net/melinaoffice/matheuse/"><img src="docs/images/matheuse.png" alt="Matheuse, the spreadsheet, with a loan amortization schedule"></a><br>
+      <b><a href="https://acane.net/melinaoffice/matheuse/">Matheuse</a></b><br>Spreadsheet
     </td>
     <td align="center" width="33%">
-      <a href="https://acane77.github.io/melinaoffice/oratrice/"><img src="docs/images/oratrice.png" alt="Oratrice, the presentation editor, with the sample deck: a drawn title slide, then a chart, a table, a timeline and a funnel diagram"></a><br>
-      <b><a href="https://acane77.github.io/melinaoffice/oratrice/">Oratrice</a></b><br>Presentations
+      <a href="https://acane.net/melinaoffice/oratrice/"><img src="docs/images/oratrice.png" alt="Oratrice, the presentation editor, with the sample deck: a drawn title slide, then a chart, a table, a timeline and a funnel diagram"></a><br>
+      <b><a href="https://acane.net/melinaoffice/oratrice/">Oratrice</a></b><br>Presentations
     </td>
   </tr>
 </table>
@@ -49,7 +47,7 @@
   </tr>
 </table>
 
-- **Smooth integration with VS Code and code-server:**: Open a `.docx`, `.xlsx` or `.pptx` from the Explorer and the app opens in editor tab. The plugin load/saves the documents from/to your local disk.
+- **VS Code and code-server integration.** Open Office documents directly from the Explorer in an editor tab. The extension loads and saves documents through the host workspace.
 
 ## 'Vibe Editing' in VS Code
 
@@ -57,7 +55,7 @@
 
 - **Visual Basic Sandbox:** AI agents can call tools to write Visual Basic code and execute commands to edit documents in a sandbox environment exposing only essential DOM APIs.
 
-This demostrates writing document with Copilot in VS Code with Melina Office.
+Writing a document with Copilot in VS Code using Melina Office:
 
 <p align="center">
   <img src="docs/images/Code_MCP_Sample.png" width="720" alt="MCP Support in VS Code">
@@ -67,14 +65,15 @@ This demostrates writing document with Copilot in VS Code with Melina Office.
 
 - **Familiar.** Golden Gate, a macOS ribbon (the default look).
 - **Lossless editing.** Open what colleagues send you, and save files built to open in Microsoft Office and LibreOffice, without losing what you didn't touch (below).
+- **Native VBA and forms.** Create, edit, debug and run supported document macros and UserForms in all three apps, and work with interactive controls saved in native Office formats.
 - **Private.** Everything runs on your machine. There is no server behind it, no upload and no sign-in.
-- **Installable.** In Chrome or Edge, install it with the browser's own install control. It then opens .docx, .xlsx and .pptx files from your file manager. The same pages run inside VS Code and code-server: [docs/vscode.md](docs/vscode.md).
+- **Installable.** In Chrome or Edge, install it with the browser's own install control. Open local documents with Open or drag and drop. The desktop app also supports system file associations. The same pages run inside VS Code and code-server: [docs/vscode.md](docs/vscode.md).
 
 ## Lossless editing
 
 The goal: edit a Word, Excel or PowerPoint file here, save it in the same format, and send it to someone who uses Microsoft Office. It opens for them without an error or repair message, with your changes in place and everything else exactly as it was.
 
-- **What Melina Office can't edit for now, it keeps.** VBA macros, embedded objects, SmartArt in layouts it does not have, video and audio, ink, 3-D models, custom XML and Office's newer extensions are written back byte for byte. Content it does edit keeps its original names and IDs, so links, comments and animations still point where they did.
+- **What Melina Office can't edit for now, it keeps.** Embedded objects, SmartArt in layouts it does not have, video and audio, ink, 3-D models, custom XML and Office's newer extensions are written back byte for byte. Native VBA projects are also preserved byte for byte when VBA is not edited; supported source and form edits retain unrelated records and resources. Content it does edit keeps its original names and IDs, so links, comments and animations still point where they did.
 - **Edits change only what you changed.** Move or resize an object Melina Office can't edit, and only its position changes. Set a shape's shadow, and its unsupported attributes stay.
 - **Each app's own features survive:**
   - **Word:** content controls and their data bindings, comments, watermarks, section and numbering properties.
@@ -93,35 +92,50 @@ Edit equations directly in LaTeX.
   <img src="docs/images/formula-editing.png" width="720" alt="Ecrivaine's Edit Equation dialog">
 </p>
 
-## Visual Basic 6 Support
+## Native VBA and Visual Basic
 
-*Melina is still working on introducing more APIs and functionalities.*
+Ecrivaine, Matheuse and Oratrice now read and write native Office VBA projects (`vbaProject.bin`), in addition to running standalone Visual Basic scripts and forms. VBA source and UserForm designs are stored in the Office document itself, not in a Melina-specific macro format.
 
-* **VB6 API Support:**: Implemented Visual Basic APIs with security auditing strategy. Supported APIs including document DOM APIs (Word, Excel and PowerPoint object models for text, cells, slides and shapes), dialog APIs (message boxes, input boxes, in-app Office dialogs and file dialogs), and host file APIs (open, save, print to PDF, export, pictures and directory listing, each audited as always allow, request approval or always deny). Host file APIs and file dialogs work only in a host such as the VS Code or code-server plugin. Host APIs are also supported on VSCode and Desktop Platforms.
+### Document VBA projects
 
-* **Visual Basic IDE: User friendly code completion and debug tools**: The VB6 IDE introduces context-aware code completions and documentations.
+- **Macro-enabled formats.** Create and edit projects in `.docm`, `.dotm`, `.xlsm`, `.xltm`, `.pptm`, `.ppsm` and `.potm`. Open existing projects, retain their module identities, references and code pages, and preserve the original binary when the project is not edited. Older Melina macros can be explicitly migrated to native VBA.
+- **Project editor.** Add standard and class modules, remove supported source-only modules, import and export supported source modules, inspect references, edit document-module event handlers, compile the project and run or debug macros across modules. The editor provides syntax highlighting, breakpoints and stepping, with large-icon Project, Forms and Run & Debug ribbon tabs and a separate macro selector. Supported source changes can be applied to the document and saved with it.
+- **Runtime.** Supported VBA6 and VBA7 code runs against the Word-, Excel- or PowerPoint-shaped object model of the open document, with project-local calls, persistent globals and isolated document sessions. Native control and form events are supported, including document-module event handlers.
 
-Editing, running and testing code in VB6 IDE.
+Open **Developer ▸ UserForm Project** (in the ribbon look), or **Tools ▸ Macro** in the classic look, to access the document project. The standalone Visual Basic IDE also offers **File ▸ Open Document VBA Project**.
 
-With VB6 IDE, you can easily debug your code, make your development faster.
+### UserForms and the form designer
 
-<p align="center">
-  <img src="docs/images/VB6_IDE_CC.png" width="720" alt="VB6 Playground">
-</p>
+- Create native UserForms or import supported VB6 form projects. Edit control positions, dimensions, captions, fonts, images and tab order; insert, delete, rename and reorder controls; and select control events to edit their VBA code.
+- Supported controls include Label, TextBox, CommandButton, CheckBox, OptionButton, ToggleButton, ComboBox, ListBox, Image, TabStrip, SpinButton, ScrollBar, Frame and MultiPage, including nested controls and editable pages and tabs. Supported controls can also be created dynamically in VBA.
+- Preview a design without running its VBA code, or execute the UserForm modally or modelessly. The designer, preview and running form use the selected Melina Office look for standard controls and system colours while retaining authored form properties.
 
-<p align="center">
-  <img src="docs/images/VB6_IDE_2.png" width="720" alt="VB6 Playground">
-</p>
+### Interactive controls inside Office documents
 
-* **VB6 Form Application Support**: Run VB6 Form Application in Vibe Office.
+| App | Native controls and events |
+|---|---|
+| **Ecrivaine** | Legacy Word text, check box and drop-down form fields; typed content controls with supported XML bindings, protection and lifecycle events; Forms ActiveX controls and `ThisDocument` event handlers. |
+| **Matheuse** | Worksheet Form Controls, including linked cells, list input ranges, option groups and macro assignments; Forms ActiveX controls and worksheet-module event handlers. |
+| **Oratrice** | Slide Forms ActiveX controls, slide-module events and native shape macro actions, including interaction during slide shows. |
 
-<p align="center">
-  <img src="docs/images/VB6_Form_Example.png" width="720" alt="VB6 Form Example">
-</p>
+Use the Developer ribbon or the corresponding classic menus to insert controls, enter Design Mode, edit supported properties and assign macros or event handlers. Supported changes are saved in the native Office control records rather than as browser-only widgets.
 
-Sample code: [examples/vb/food-energy/](examples/vb/food-energy/)
+### Standalone Visual Basic and VB6 form projects
 
-Open Melina Office, navigate to "View" -> "Road Form", select all files inside [examples/vb/food-energy/](examples/vb/food-energy/), then a VB6 Form (Food Energy Calculator, shown above) will show, then you can enter the food data, then insert the calculated calorie values ​​into the document.
+The standalone **Melina Office Visual Basic** IDE remains available under View. It provides context-aware completion and API references, compile diagnostics, conditional breakpoints, stepping, watches, an expression evaluator and a call stack. Standalone scripts can automate the open document through the supported Office DOM APIs and use message boxes, input boxes and in-app dialogs.
+
+**View ▸ Run Form** imports supported VB6 projects, including `.vbp` and ZIP projects. A visual designer provides a toolbox, property and collection editing, control renaming, event source, undo/redo and debugging. Projects can be exported as VB6 source ZIP archives or full `.vb6web` browser projects. Supported VB6 source UserControls can also be imported, including public members and events.
+
+- **Native VBA example:** [Leverage Loss Calculator](examples/vb/leverage_loss/). In Ecrivaine, use Import Form Project, select the `.frm` and both `.bas` files together, Apply Changes and save as `.docm`. Run `ShowLeverageLoss` from the document macro list to calculate a result and insert a table into the document.
+- **Standalone VB6 example:** [Food Energy Calculator](examples/vb/food-energy/). In Ecrivaine, use View ▸ Run Form and select the project files to calculate food energy and insert the result into the document.
+
+### Security and compatibility
+
+Native VBA does not run automatically when a file is opened. Macro and control-event execution requires authorization, and native document projects cannot invoke external host capabilities. Standalone Visual Basic scripts have a separate permission model for supported host file APIs and file dialogs in the desktop and VS Code/code-server hosts; access can be allowed, require approval or be denied. Arbitrary native ActiveX/OCX binaries are not executed.
+
+VBA and Forms support is still a partial implementation: not every Office API, reference, event, control or property is supported. Protected, signed or unreadable VBA projects are preserved rather than unsafely modified. Native project and control round trips have automated coverage, and selected interactions have been tested in Chromium; full Microsoft Office acceptance and runtime compatibility remain pending.
+
+See [Native VBA Support](docs/native_vba_support_spec.md) for the current implementation scope, verification and remaining limitations, and [VB6 Forms](docs/ecrivaine_vbs_form.md) for the standalone form workflow.
 
 ## Build
 
@@ -138,7 +152,7 @@ make
 
 ```bash
 tools/package_vsix.sh
-# Output path is is `tmp/melinaoffice-v<version>-<commit>.vsix`.
+# Output path is `tmp/melinaoffice-v<version>-<commit>.vsix`.
 ```
 
 Install that file in VS Code or code-server.

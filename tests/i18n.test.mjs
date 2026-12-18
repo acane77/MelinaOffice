@@ -89,6 +89,31 @@ test('English fetches nothing and changes nothing', async () => {
   assert.equal(VO.t('Line|chart'), 'Line', 'a context is not shown');
 });
 
+test('Developer and native VBA window labels are available in every supported locale', async () => {
+  const dir=path.join(root,'public/common/i18n');
+  const english=JSON.parse(fs.readFileSync(path.join(dir,'en.json'),'utf8'));
+  const labels=['Developer','Code','Controls','Content Controls','Legacy Tools','Design Mode',
+    'Insert ActiveX Control...','Control Properties...','Control Events...','Control Editor...',
+    'New UserForm...','UserForm Project...','Import Form Project...',
+    'Project','Forms','Run & Debug','Modules','Class Modules','Host Objects','Import / Export',
+    'Add Module','Add Class Module','Add UserForm','Remove Module','Import Module...','Export Module...',
+    'Apply Changes','Reload','Standalone Visual Basic...','Macro name','Preview Form','View Code',
+    'Compile Project','Run Draft','Start Debug','Continue','Step Into','Step Over','Stop Debugging',
+    'Add Page','Remove Tab',
+    'Document VBA Project: {0}','Code page: {0}','Controls unavailable in the preview: {0}'];
+  for(const lang of ['ja','ko','de','fr','zh-CN','zh-Hant']){
+    const dict=JSON.parse(fs.readFileSync(path.join(dir,lang+'.json'),'utf8'));
+    const VO=await page(lang,dict);
+    for(const label of labels){
+      assert.ok(Object.hasOwn(english,label),label);
+      assert.ok(dict[label],lang+': '+label);
+      assert.equal(VO.t(label,'TEST'),dict[label].replaceAll('{0}','TEST'),lang+': '+label);
+    }
+  }
+  const pseudo=await page('qps',english);
+  for(const label of labels)assert.notEqual(pseudo.t(label),label,label);
+});
+
 test('the pseudo-locale changes the catalog\'s strings only, keeping placeholders and access keys', async () => {
   const VO = await page('qps', { '&File': {}, 'Slide {0} of {1}': {} });
   assert.equal(VO.t('&File'), '[&Fílé ··]');

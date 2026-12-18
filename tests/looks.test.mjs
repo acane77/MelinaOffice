@@ -16,8 +16,8 @@ const SHEETS = {
   'oratrice/index.html': styleOf(read('oratrice/index.html')),
   'index.html': styleOf(read('index.html')),
 };
-/* set per element by the apps for document content (and by the assistant for size and balloon tip), not by a look */
-const DOCUMENT_VARS = new Set(['--tabc', '--olvl', '--bu-c', '--bu-f', '--bu-s', '--bu-w', '--bu-img', '--icon-swatch', '--scout-w', '--scout-tip', '--mt', '--mb', '--ws-pad']);
+/* set per element for document content, assistant geometry and VB form geometry/portable control palettes, not by a look */
+const DOCUMENT_VARS = new Set(['--tabc', '--olvl', '--bu-c', '--bu-f', '--bu-s', '--bu-w', '--bu-img', '--icon-swatch', '--scout-w', '--scout-tip', '--mt', '--mb', '--ws-pad', '--vb-grid-step', '--vb-client-width', '--vb-dark', '--vb-light', '--vb-shadow']);
 
 const names = (css) => new Set([...css.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
 /** look id → the settings its blocks set (a block's selector may list several looks) */
