@@ -531,14 +531,14 @@ events remain M7/M8; do not treat stabilization as milestone acceptance.
 
 ## M7 implementation progress
 
-This is an implementation tranche, **not M7 acceptance**. The acceptance scope
-in §7 and the milestone table remains unchanged.
+The M7 implementation and verification record follows. The acceptance criteria
+in §7 and the milestone table remain in effect.
 
 | Track | Integrated path | Still required before acceptance |
 |---|---|---|
-| M7a | Pinned VB6 project importer/exporter, source ZIP/directory selection, shared BrowserForm and control runtime, MDI controller, shared FormDesigner workspace with basic arrangement, tab order, properties, source, clipboard and history | Audit all portable controls, properties/events, actual FRX visual resources, custom/source controls, data and permitted file providers, complete designer property pages, event signatures and debugging; run example projects in all three browser hosts |
-| M7b | MS-OFORMS reader and writer for supported flat controls, surgical native record updates with history, native ID allocation for new flat sites, modal/modeless execution, preview, native raster pictures, Frame and MultiPage storage reading and creation, TabStrip creation and page editing in new designs | Structural and property edits of imported nested designs, full native resources and property coverage, lifecycle/default member/event conformance and Office execution acceptance |
-| M7c | Word legacy fields and typed content-control values, imported Word/Excel/PowerPoint Forms ActiveX controls, native worksheet Form Controls with linked cells and list ranges, worksheet button macro assignment in XML/VML, native Oratrice shape actions and interactive Forms controls during a slide show | Embedded control insertion and design workflows, remaining worksheet control families and bindings, full host object-model/event coverage, preview regeneration, copy/conflict behavior and Office acceptance |
+| M7a | Pinned VB6 project importer/exporter, source ZIP and full browser project export, source ZIP/directory selection, shared BrowserForm and control runtime, MDI controller, shared FormDesigner workspace with arrangement, tab order, properties and collections, control name and event source edits with history, event selection, source, clipboard, history and project debugging, source UserControls with internal child events, public members and explicitly authorized source property pages. Startup audit of the pinned example projects in all three browser hosts | Full per-control property/event and debugging conformance, the HTML5 browser and Win32 process-dependent examples, and remaining provider/resource coverage |
+| M7b | MS-OFORMS reader and writer for supported flat controls, surgical native record updates with history, including stored text, StdFont, site strings, styles and range properties, native ID allocation for new flat sites, modal/modeless execution, native event selection and signatures, runtime Controls.Add/Remove/Clear, native Pages and Tabs collections, preview, native raster pictures, Frame and MultiPage storage reading and creation, TabStrip creation and editing of stored tabs, surgical edits of supported properties, leaf and container controls in imported nested designs, scoped control rename with unchanged storage IDs, page creation, removal, caption and order, native substorage and ID allocation | Full native resources and property coverage, lifecycle/default member/event conformance and Office execution acceptance |
+| M7c | Word legacy fields with entry/exit macros, typed content-control values, editable title/tag/locks/list items, shared scalar XML bindings and native content-control events (OnEnter/OnExit with cancellation, AfterAdd, explicit BeforeDelete, BeforeStoreUpdate and BeforeContentUpdate), imported Word/Excel/PowerPoint Forms ActiveX controls, native worksheet Form Controls with linked cells and list ranges, worksheet button macro assignment in XML/VML, native Oratrice shape actions and interactive Forms controls during a slide show, embedded control insertion from the Classic menus and Developer ribbon in all three apps, design mode in Word and Excel, slide editing/show states in Oratrice, Word, worksheet and PowerPoint slide document-module event assignments and source editing, plus PowerPoint macro actions on supported control previews | Full host object-model/event conformance, generic deletion and undo/redo BeforeDelete dispatch, XML store mutation from external APIs, ambiguous cross-module rename references, verified floating Word ActiveX creation, preview coverage for unsupported formats and Office acceptance |
 
 Consent for saved explicit macro runs is per open project and source/binding
 signature; it is not a permanent document trust decision and does not permit
@@ -558,9 +558,10 @@ have a visual design to edit. **Add UserForm** creates a flat designer;
 **Import Form Project…** converts supported VB6 source files into a native VBA
 project draft. The flat toolbox supports Label, TextBox, CommandButton, CheckBox,
 OptionButton, ToggleButton, ComboBox, ListBox, Image, TabStrip, SpinButton and ScrollBar.
-New forms can contain Frame and MultiPage controls. MultiPage allows page
-insertion, deletion and reordering before the form is saved. Flat imported controls can be removed or reordered, and insertion uses the
-native site counter when it is present. Preview Form opens an interactive
+New and imported forms can contain Frame and MultiPage controls. MultiPage allows page
+insertion, deletion and reordering before the form is saved. Imported controls
+and nested containers can be renamed, removed or reordered, and insertion
+uses the native site counter when it is present. Preview Form opens an interactive
 preview without starting the project VM. Apply Changes commits one document history action. The writer creates
 or patches native designer f/o streams, VBFrame and module records, not a
 private XML representation. Signed/protected projects and opaque designs are
@@ -634,7 +635,7 @@ unnamed internal TabStrip, ordered page IDs and child controls on both pages.
 Its unsupported bound list remains in the original designer storage, and all
 17 designer streams were byte-identical after a source edit. The Chromium
 preview switched pages through an actual click and reported the unavailable
-list control. Editing imported nested designs and running the bound list are pending. New
+list control. The bound list remains preservation-only. The editor can change supported nested properties, insert or remove supported leaf controls and containers, and change page counts, captions and order. The writer preserves surviving native storage IDs and uses the highest previously allocated site ID when allocating new substorages. New
 nested forms created in each app survived a save/reopen through that app’s
 writer and passed the independent OOXML package checker.
 [Public nested UserForm fixture](https://github.com/WilliamSmithEdward/pyOpenVBA/blob/fe47c49/tests/live_excel_testing/nested_form.xlsm)
@@ -649,3 +650,183 @@ An existing Excel Form Control button was assigned a workbook macro, requested
 explicit consent and wrote 42 to the sheet. Its assignment survived XLSM
 save/reopen. Oratrice’s real-input regression exercises the inactive annotation
 canvas and verifies that the existing pen behavior still works.
+
+
+### Document controls and source controls
+
+The Developer ribbons insert inline Word controls, cell-anchored Excel
+controls and slide-embedded PowerPoint controls. Chromium inserted a Forms
+check box in each app, saved it and reopened the native control. The
+packages passed the independent OOXML checker and LibreOffice opened all
+three. Word, Excel and PowerPoint saved private control procedures in ThisDocument,
+the owning worksheet module and the owning slide module. Chromium verified
+that pointer input asked for permission and executed the scoped procedure,
+including reading the current control value from the PowerPoint slide
+module during Slide Show. Oratrice also retains native slide macro actions.
+Slide module identities use the persistent numeric slide IDs and survive
+slide reordering. Comparison with public PowerPoint projects confirmed
+the slide module naming convention.
+[PowerPoint quiz fixture](https://github.com/mailias/powerpoint_quiz) and
+[whiteboard fixture](https://github.com/sooseongcom/jeoljeong3).
+
+The nested form test patches a Frame child caption and reorders MultiPage
+tabs and page metadata without changing storage IDs or rewriting the
+unaffected page streams. Editing a Frame caption and a MultiPage caption
+in the public FrmNested fixture left 13 of 17 designer streams byte-identical
+and retained its unsupported bound list. The imported FrmNested fixture also survived creating and removing MultiPage
+pages and Frame subtrees, including a newly inserted nested Label. The
+writer creates native f/o/x storage streams and preserves surviving site IDs.
+Native font edits preserve unrelated record fields and adjacent object bytes;
+font-name and size changes and supported effects are stored in the original
+font encoding.
+The unsupported bound list remains available for preservation.
+
+The pinned VB6 ControlsLab example exercises a source UserControl
+with a Label, mouse input, a public property and method, and custom events.
+The embedded source runner keeps separate instance state and the designer
+renders the control without executing its source. Source property pages
+use the same designer history after separate consent. Chromium ran Gauge
+in all three hosts and changed its readout from 25% to 70% with pointer input.
+In the designer, the Gauge settings page wrote an edited value of 63 back
+to the selected control.
+
+Chromium also copied imported Word and PowerPoint check boxes, edited the
+copied value, saved and reopened them. Their names and native control
+binaries were independent of the originals. The Excel object writer uses
+private copied control data and VML identities. In each app, Control Properties
+renamed the imported check box and its private event procedure together,
+then saved and reopened the macro-enabled document. Undo restored both the
+original name and event association. A name already in use, or ambiguous
+references from another VBA module, are rejected before the transaction.
+
+### Portable example startup audit
+
+Chromium started all 28 pinned root and native `.vb6web` example projects
+in each of Ecrivaine, Matheuse and Oratrice. In each host 26 started
+successfully, covering the calculator, gallery, data forms, events, graphics,
+MDI, rich text, language and virtual Win32 samples. The HTML5 WebBrowser
+example requires a safe provider for sandboxed HTML and navigation. The
+AotArithmetic example calls `GetCurrentProcessId` and `ExitProcess`, which
+are absent from the pinned browser Win32 runtime. Both report their
+unsupported operation. The REST and GraphQL forms start without granting
+external data access; network operations remain unavailable in the shared
+host. All 28 examples also round-trip through the full browser project format
+with the normalized project unchanged. Of these, 25 export to native VB6
+source ZIP and reopen with the same module names. The calculator has characters
+outside Windows-1252, and the controls and data examples have structured tree
+and grid properties with no native source serialization in the pinned engine.
+Their browser projects preserve these values. The classic VBP and source UserControl/PropertyPage examples were
+also exercised in separate real-input tests.
+
+The Chromium inventory mounted all 38 of the pinned engine's supported
+control types in each host, with no external requests in the inventory
+check. The exact toolbox inventory and remaining provider boundaries are:
+
+| Group | Portable types exercised | Host coverage |
+|---|---|---|
+| Intrinsic | Label, TextBox, CommandButton, CheckBox, OptionButton, ComboBox, ListBox | Shared control model, typed values and events; native Forms has its corresponding codec |
+| Containers and graphics | Frame, PictureBox, Image, Shape, Line, TabStrip, SSTab | Shared rendering, parent ownership, graphics, native raster resources, MDI and design editing |
+| Utility | Timer, HScrollBar, VScrollBar, UpDown, FileListBox, DirListBox, DriveListBox, CommonDialog | Shared event and virtual filesystem implementations; external access requires a host provider |
+| Common and advanced | ProgressBar, Slider, TreeView, ListView, StatusBar, Toolbar, RichTextBox, MSFlexGrid, MSHFlexGrid, DataGrid, DTPicker, MonthView, ImageList, MSChart | Shared portable runtime and designer, exercised by the control inventory and existing example projects |
+| Data | Data, Adodc | Shared data/recordset APIs, local project resources; host network provider unavailable |
+| Custom source | UserControl and PropertyPage | Pinned source component adapters and explicitly authorized property pages; native binary OCX activation unavailable |
+| Unavailable | OLE, WebBrowser | OLE has no portable implementation. WebBrowser requires an HTML/navigation provider that enforces the document host's external access policy. |
+
+The form project designer has a debugger with source selection, breakpoints,
+break on entry, step into/over/out, continue and stop. Chromium stepped a
+form startup procedure and continued to its running control in all three
+hosts. The isolated source UserControl runtime exposes its public members
+and events, with separate instance state. Debugging into the isolated
+component VM is not exposed by the pinned adapter.
+
+A startup or mount audit establishes that the shared control implementation
+loads in each document host. Individual control behaviors also use the
+pinned engine's existing tests and representative real-input checks.
+
+### Native Word field and control interaction
+
+Word and Excel expose Design Mode to select controls without activating them.
+Oratrice's slide editor is the design state and Slide Show is the runtime
+state. Word Control Properties can change an inline ActiveX control's stored
+size and font. Chromium saved and reopened a 144 × 36 pt check box with an
+Arial 12 pt bold font and confirmed that toggling Design Mode preserved the
+control value. The package passed the OOXML checker.
+
+Word legacy form field entry and exit macro names are editable through Control
+Editor and `Document.FormFields`. For typed Word content controls, `Document.ContentControls`
+exposes the native ID, title, tag, type, range, lock state and supported check
+box value. Content Control Events creates the native `Document_ContentControlOnEnter`
+and `Document_ContentControlOnExit` procedures in ThisDocument. Actual user
+input ran both procedures and verified the ByRef Cancel behavior. The legacy
+field test ran assigned entry/exit macros and verified the saved native field
+records. [Word ContentControlOnEnter](https://learn.microsoft.com/en-us/office/vba/api/word.document.contentcontrolonenter)
+and [Word ContentControlOnExit](https://learn.microsoft.com/en-us/office/vba/api/word.document.contentcontrolonexit).
+
+The native form codec supports changing stored control properties, including
+Tag, ToolTipText, visibility and tab order, supported color and enabled flags,
+range limits and values, text limits, password character, and OptionButton
+GroupName. The native TabStrip editor can edit, insert, remove and reorder
+stored tabs with their keys, flags and captions. The regression tests exercise
+these properties and verify that adjacent native records remain readable. Native
+OptionButton grouping is isolated by container, page and GroupName and was
+exercised in all three browser hosts. The VB6 project designer exports either
+native source ZIP or the complete `.vb6web` project for designs with structured
+properties and resources. Chromium changed a TabStrip caption through its
+zero-based Tabs collection, added a tab and executed its Change event. The
+project export test reopened a `.vb6web` with a structured list edited in
+the designer. The TabStrip property editor also saved edited tab names,
+tooltips and enabled flags. The VB6 designer lists supported events and
+can generate their handler signatures, including the source Gauge custom
+events. A source Gauge instance was also renamed with its handler, and the
+portable designer undo/redo restored both the instance and source.
+
+The native UserForm event selector generates the selected Office event
+signature. All three native hosts executed Initialize, Activate, a QueryClose
+that cancelled the first unload, and Terminate on the subsequent unload.
+At runtime, the native Controls collection accepts the supported Forms/MSForms
+ProgIDs on the UserForm, Frame and MultiPage Page, and gives new controls an
+independent identity and name. Chromium exercised Add, Remove, the page-specific
+Controls collection, dynamic Name, Pages.Add/Remove, and the MultiPage AddControl
+event. A document-owned VBA VM also executed a native AddControl signature,
+cleared and added a MultiPage page and inserted a TextBox. Save/reopen retained
+only the design-time control in the native designer. Runtime changes are
+confined to the live form. See [MSForms Add](https://learn.microsoft.com/en-us/office/vba/language/reference/user-interface-help/add-method-microsoft-forms) and [MSForms Remove](https://learn.microsoft.com/en-us/office/vba/language/reference/user-interface-help/remove-method).
+
+A real Office-authored nested Excel form was edited to rename its MultiPage
+and a child button. The native site IDs and unknown bound list remained intact,
+and the corresponding VBA event procedure was renamed. A regression also
+checks nested Frame and MultiPage renames using the same native site records.
+The native codec rejects inconsistent names and ambiguous source references
+before applying the edit.
+
+The Classic Controls menus expose insertion, design properties and event
+commands in all three apps alongside the Developer ribbon. Word content
+controls have a native Properties dialog that edits title, tag, both lock
+settings and drop-down/combo-box list entries, and corresponding writable
+DOM properties for title, tag and locks. Chromium verified native AfterAdd
+including re-add on redo, and BeforeDelete on explicit Remove Content Control,
+with the event receiving the existing control object. For scalar XML bindings,
+controls sharing the same store and XPath update together. The BeforeStoreUpdate
+handler can change the stored value, and BeforeContentUpdate can format a peer
+control's display before it is refreshed; both ByRef string events were tested
+with actual input and a saved XML store. Macro-produced binding changes have
+their own undo step; stale updates are discarded. See [AfterAdd](https://learn.microsoft.com/en-us/office/vba/api/word.document.contentcontrolafteradd), [BeforeDelete](https://learn.microsoft.com/en-us/office/vba/api/word.document.contentcontrolbeforedelete), [BeforeStoreUpdate](https://learn.microsoft.com/en-us/office/vba/api/word.document.contentcontrolbeforestoreupdate) and [BeforeContentUpdate](https://learn.microsoft.com/en-us/office/vba/api/word.document.contentcontrolbeforecontentupdate).
+
+The final focused Node run passed 103 checks; 17 corpus-dependent checks were
+skipped because the pinned files were absent. The three-app UI smoke run passed
+all four tests. The OOXML checker accepted the edited nested workbook, Word
+content-control metadata, shared XML binding, list choices and document-owned
+dynamic UserForm files. LibreOffice opened and converted all five. These
+results verify package readability; Microsoft Office ActiveX behavior still
+requires the Office acceptance environment. The repository quick check also
+reports failures outside the Forms tests, including layout, license attribution,
+large-sheet formulas, existing ribbon menu omissions, and drag/selection
+behavior reproduced on the preceding revision.
+
+Remaining acceptance work includes ambiguous cross-module control references,
+BeforeDelete dispatch for general selection deletion and history removal,
+external custom XML store APIs, full individual control property/event
+conformance, independently verified floating Word ActiveX insertion, and
+repair-free saves and execution in Microsoft Office with its supported ActiveX
+settings. Microsoft Office execution was unavailable in the macOS verification
+environment.

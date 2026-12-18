@@ -11,7 +11,7 @@ export function formStreams(withCounter=false){
   const object=record(0x0200,(1<<3)|(1<<5),u32(0x80000002),str('OK'),u32(2540),u32(1270));
   const site=record(0,0x1f5,u32(0x80000007),u32(1),u32(3),u32(object.length),u16(0),u16(17),str('Button1'),u32(254),u32(508));
   const sites=concat(Buffer.from([0,1,0,0]),site);
-  const f=concat(record(0x0400,(withCounter?1<<3:0)|(1<<6)|(1<<10)|(1<<19),...(withCounter?[u32(2)]:[]),
+  const f=concat(record(0x0400,(withCounter?1<<3:0)|(1<<6)|(1<<10)|(1<<19),...(withCounter?[u32(1)]:[]),
     u32(0x8004),u32(0x80000004),u32(5080),u32(2540),str('Test')),u32(1),u32(sites.length),sites);
   return {f,object};
 }
@@ -46,12 +46,15 @@ export function nestedFormStorage(V) {
   return {stream:path=>streams.get(path)};
 }
 
-export function nativeFormProject(B,withCounter=false) {
+export function nativeFormProject(B,withCounter=false,lifecycle=false) {
   const V=B.vba, {f,object}=formStreams(withCounter);
   const scalar='Attribute VB_PredeclaredId = True\r\n';
   const bytes=V.createNative([
     {name:'Module1',kind:'standard',source:'Public Sub Hello()\r\nUserForm1.Show\r\nMsgBox "M7_AFTER"\r\nEnd Sub\r\n'},
-    {name:'UserForm1',kind:'class',source:scalar+'Private Sub UserForm_Initialize()\r\nButton1.Caption = "Ready"\r\nMsgBox "M7_INITIALIZE"\r\nEnd Sub\r\nPrivate Sub UserForm_Activate()\r\nMsgBox Button1.Caption\r\nMe.Hide\r\nEnd Sub\r\n'}
+    {name:'UserForm1',kind:'class',source:scalar+(lifecycle?'Private closeAttempts As Integer\r\n':'')+
+      'Private Sub UserForm_Initialize()\r\nButton1.Caption = "Ready"\r\nMsgBox "M7_INITIALIZE"\r\nEnd Sub\r\nPrivate Sub UserForm_Activate()\r\nMsgBox Button1.Caption\r\n'+
+      (lifecycle?'Unload Me\r\nUnload Me\r\n':'Me.Hide\r\n')+'End Sub\r\n'+
+      (lifecycle?'Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)\r\ncloseAttempts = closeAttempts + 1\r\nMsgBox "M7_QUERYCLOSE"\r\nIf closeAttempts = 1 Then Cancel = 1\r\nEnd Sub\r\nPrivate Sub UserForm_Terminate()\r\nMsgBox "M7_TERMINATE"\r\nEnd Sub\r\n':'')}
   ],'{12345678-1234-4234-8234-123456789ABC}');
   const cfb=B.cfb(bytes), replacements=new Map([
     ['PROJECT',V.encode(B.decode(cfb.stream('PROJECT'),1252).replace(/^Class=UserForm1$/m,'BaseClass=UserForm1'),1252)],

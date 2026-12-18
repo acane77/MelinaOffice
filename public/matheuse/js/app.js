@@ -535,7 +535,8 @@
       {
         label: '&Insert', items: () => ['insertCells', 'insertRows', 'insertCols', 'insertSheet', 'insertChart', 'insertSymbol', 'insertPageBreak', '-', 'insertFunction',
           { label: '&Name', sub: ['nameDefine', 'pasteName', 'nameCreate', 'nameApply'] }, 'insertComment', '-',
-          { label: '&Picture', icon: 'picture', sub: ['insertClipArt', 'insertPicture', '-', { label: '&AutoShapes', icon: 'autoshapes', run: () => L.drawing.autoShapesMenu() }, 'insertTextBox'] }, 'hyperlink'],
+          { label: '&Picture', icon: 'picture', sub: ['insertClipArt', 'insertPicture', '-', { label: '&AutoShapes', icon: 'autoshapes', run: () => L.drawing.autoShapesMenu() }, 'insertTextBox'] },
+          { label: '&Controls', icon: 'field', sub: [...L.worksheetFormCommands,'insertSheetActiveX','-','sheetControlDesignMode','sheetControlProperties','sheetActiveXEvents','assignControlMacro'] }, 'hyperlink'],
       },
       {
         label: 'F&ormat', items: () => ['formatCells', { label: '&Row', sub: ['rowHeight', 'rowAutofit', 'rowHide', 'rowUnhide'] }, { label: '&Column', sub: ['colWidth', 'colAutofit', 'colHide', 'colUnhide', 'colStandard'] },

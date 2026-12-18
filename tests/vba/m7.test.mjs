@@ -31,6 +31,29 @@ test('Never ask again is explicit, owner and source scoped, not inherited by act
   assert.equal(prompts,7);
 });
 
+test('renaming a native control rewrites its own event source and rejects ambiguous project references',()=>{
+  const prior=L.dom,placement={},control={name:'CheckBox1'},source='Attribute VB_Name = "Sheet1"\r\nPrivate Sub CheckBox1_Click()\r\n  MsgBox CheckBox1.Value & "CheckBox1"\r\nEnd Sub';
+  const d={macros:[{kind:'document',moduleName:'Sheet1',source}]};
+  L.dom={projectObjects:()=>[{name:'Sheet1',placement}],projectControls:()=>[{name:'CheckBox1'},{name:'CheckBox2'}]};
+  try{
+    const records=M.renameEmbeddedControl(d,placement,control,'AcceptTerms');
+    assert.match(records[0].source,/Sub AcceptTerms_Click\(\)/);
+    assert.match(records[0].source,/AcceptTerms\.Value & "CheckBox1"/);
+    assert.equal(d.macros[0].source,source);
+    assert.throws(()=>M.renameEmbeddedControl(d,placement,control,'CheckBox2'),/already exists/);
+    d.macros.push({kind:'standard',moduleName:'Module1',source:'Sub Other()\r\n  MsgBox CheckBox1.Value\r\nEnd Sub'});
+    assert.throws(()=>M.renameEmbeddedControl(d,placement,control,'AcceptTerms'),/cannot be safely renamed/);
+  }finally{L.dom=prior;}
+});
+
+test('renaming UserForm controls rewrites scoped event source and refuses ambiguous external references',()=>{
+  const control={id:'site-1',name:'Button1'},module={kind:'form',moduleName:'UserForm1',formDesign:{controls:[control]},source:'Private Sub Button1_Click()\r\nButton1.Caption = "Button1"\r\nEnd Sub'};
+  const design={controls:[{...control,name:'ConfirmButton'}]};
+  assert.equal(M.renameUserFormSource([module],module,design),'Private Sub ConfirmButton_Click()\r\nConfirmButton.Caption = "Button1"\r\nEnd Sub');
+  assert.throws(()=>M.renameUserFormSource([module,{kind:'standard',source:'Sub Main()\r\nUserForm1.Button1.Caption = "New"\r\nEnd Sub'}],module,design),/cannot be safely renamed/);
+  assert.match(module.source,/Button1_Click/);
+});
+
 test('pinned VB6 classic project imports, compiles and round trips through Melina project I/O',async()=>{
   const dir=new URL('../../third_party/VB6/examples/classic/',import.meta.url);
   const files=fs.readdirSync(dir).map(name=>({name,bytes:fs.readFileSync(new URL(name,dir))}));
@@ -103,7 +126,39 @@ test('native control editor writes geometry and variable-length Unicode captions
   assert.notDeepEqual(next.cfb.stream('UserForm1/o'),p.cfb.stream('UserForm1/o'));
   assert.equal(next.modules[0].source,p.modules[0].source);
   const invalid=structuredClone(form);invalid.controls[0].name='Renamed';
-  assert.throws(()=>V.writeNative(p,{},[],{UserForm1:invalid}),/identity/);
+  assert.throws(()=>V.writeNative(p,{},[],{UserForm1:invalid}),/Invalid control name/);
+});
+
+test('native UserForm font edits resize only the stored text properties record',()=>{
+  const V=B.vba,name='FontForm',key='{12345678-1234-4234-8234-123456789ABC}';
+  const original=V.openNative(V.createNative([{name,kind:'form',source:'',form:{name,type:'Form',properties:{FontName:'Tahoma',FontSize:10},controls:[
+    {name:'FirstLabel',type:'Label',properties:{Caption:'First',FontName:'Arial',FontSize:9}},
+    {name:'SecondLabel',type:'Label',properties:{Caption:'Second',FontName:'Tahoma',FontSize:8.25}},
+  ]}}],key));
+  const design=structuredClone(original.modules[0].form),first=design.controls[0];
+  Object.assign(design.properties,{FontName:'Times New Roman',FontSize:12,FontItalic:-1});
+  Object.assign(first.properties,{FontName:'Arial Unicode MS',FontSize:14,FontBold:-1,FontUnderline:-1});
+  const reopened=V.openNative(V.writeNative(original,{},[],{[name]:design}));
+  assert.deepEqual(reopened.modules[0].form,design);
+  assert.deepEqual(reopened.modules[0].form.controls[1],original.modules[0].form.controls[1]);
+});
+
+test('native stored styles, option groups, ranges and site strings survive creation and imported edits',()=>{
+  const V=B.vba,name='PropertiesForm',original=V.writeForm({name,type:'Form',properties:{BackColor:0x445566},controls:[
+    {name:'Choice',type:'OptionButton',properties:{Caption:'One',GroupName:'FirstGroup',Tag:'Initial tag',ToolTipText:'Initial tip',Enabled:0,BackColor:0x112233,Visible:-1}},
+    {name:'Entry',type:'TextBox',properties:{Text:'Hello',MaxLength:30,PasswordChar:'*',Locked:-1,ForeColor:0x102030}},
+    {name:'Scroll',type:'ScrollBar',properties:{Min:1,Max:100,Value:10,SmallChange:2,LargeChange:5}},
+  ]});
+  const design=structuredClone(original.design),[choice,entry,scroll]=design.controls;
+  assert.equal(design.properties.BackColor,0x445566);
+  assert.equal(choice.properties.GroupName,'FirstGroup');assert.equal(choice.properties.Enabled,0);assert.equal(choice.properties.BackColor,0x112233);
+  assert.equal(entry.properties.MaxLength,30);assert.equal(entry.properties.Locked,-1);assert.equal(entry.properties.PasswordChar,'*');
+  Object.assign(choice.properties,{GroupName:'SecondGroup',Tag:'Longer native tag',ToolTipText:'Revised tip',Enabled:-1,Visible:0,BackColor:0x334455});
+  Object.assign(entry.properties,{MaxLength:40,PasswordChar:'#',Locked:0,ForeColor:0x203040});
+  Object.assign(scroll.properties,{Min:20,Max:120,Value:40,SmallChange:4,LargeChange:10});
+  design.properties.BackColor=0x556677;
+  const edited=V.patchForm(original.f,original.o,name,design);
+  assert.deepEqual(edited.design,design);
 });
 
 test('native draft UserForms write choice, list, toggle and range control classes',()=>{
@@ -192,6 +247,102 @@ test('new native TabStrip stores ordered Unicode captions, names and tab flags',
   const roundtrip=V.readForm(f,o,'TabForm');
   assert.equal(roundtrip.controls[0].properties.Tab,1);
   assert.deepEqual(roundtrip.controls[0].properties.Tabs,tabs);
+});
+
+test('imported TabStrip can add, remove and reorder tabs without changing surrounding control data',()=>{
+  const V=B.vba,name='TabForm',original=V.writeForm({name,type:'Form',controls:[
+    {type:'TabStrip',name:'Tabs1',properties:{Tabs:[{Caption:'First',Key:'First'},{Caption:'Second',Key:'Second',Tag:'retained'}],Tab:1}},
+    {type:'Label',name:'Label1',properties:{Caption:'Unchanged'}},
+  ]});
+  const design=structuredClone(original.design),tabs=design.controls[0].properties.Tabs;
+  tabs.reverse();tabs[0].Caption='Revised';tabs.splice(1,1,{Caption:'New',Key:'Third',ToolTipText:'',Tag:'',Accelerator:'',Enabled:-1,Visible:-1});
+  design.controls[0].properties.Tab=0;
+  const edited=V.patchForm(original.f,original.o,name,design);
+  assert.deepEqual(edited.design,design);
+  design.controls[0].properties.Tabs.push({Caption:'Additional',Key:'Fourth',ToolTipText:'Tip',Tag:'',Accelerator:'',Enabled:-1,Visible:0});
+  const expanded=V.patchForm(edited.f,edited.o,name,design);
+  assert.deepEqual(expanded.design,design);
+  assert.deepEqual(expanded.design.controls[1],original.design.controls[1]);
+});
+
+test('imported MultiPage edits retain storage IDs and untouched object streams',()=>{
+  const V=B.vba,cfb=nestedFormStorage(V),design=V.readFormStorage(cfb,'Nested','Nested');
+  const [frame,child,pages,first,second]=design.controls;
+  child.properties.Caption='Longer caption';
+  pages.properties.Tabs.reverse();
+  pages.properties.Tabs[0].Caption='Revised page';
+  first.properties.TabPage=1;second.properties.TabPage=0;
+  const saved=V.patchFormStorage(cfb,'Nested',design);
+  assert.equal(saved.design.controls.find(c=>c.id===child.id).properties.Caption,'Longer caption');
+  assert.equal(saved.design.controls.find(c=>c.id===pages.id).properties.Tabs[0].Caption,'Revised page');
+  assert.deepEqual(saved.design.controls.filter(c=>c.parent===pages.name).map(c=>c.id),[second.id,first.id]);
+  assert.ok(![...saved.streams.keys()].some(path=>path.split('/').length>3));
+  assert.equal(saved.design.controls[0].id,frame.id);
+});
+
+test('renaming imported nested controls changes site names without reallocating storage or object records',()=>{
+  const V=B.vba,cfb=nestedFormStorage(V),design=V.readFormStorage(cfb,'Nested','Nested');
+  const [frame,child,pages,first,second]=design.controls;
+  const rename=(control,name)=>{
+    for(const c of design.controls)if(c.parent===control.name)c.parent=name;
+    if(control===pages)control.properties.Caption=name;
+    control.name=control.properties.Name=name;
+  };
+  rename(frame,'LongerPanelName');rename(child,'EditedChild');rename(pages,'OptionsPages');
+  const saved=V.patchFormStorage(cfb,'Nested',design);
+  assert.deepEqual(saved.design,design);
+  assert.equal(saved.design.controls.find(c=>c.id===first.id).parent,'OptionsPages');
+  assert.equal(saved.design.controls.find(c=>c.id===second.id).parent,'OptionsPages');
+  for(const [path,bytes] of saved.streams)if(!path.endsWith('/f'))assert.deepEqual(bytes,cfb.stream(path),path);
+  const flat=V.writeForm({name:'Flat',type:'Form',properties:{},controls:[{name:'Button1',type:'CommandButton',properties:{Caption:'OK'}}]});
+  flat.design.controls[0].name=flat.design.controls[0].properties.Name='LongerButtonName';
+  const patched=V.patchForm(flat.f,flat.o,'Flat',flat.design);
+  assert.deepEqual(patched.design,flat.design);assert.deepEqual(patched.o,flat.o);
+});
+
+test('imported MultiPage creates and removes page substorages without reusing IDs',()=>{
+  const V=B.vba,name='WithPages';
+  const bytes=V.createNative([{name,kind:'form',source:'',form:{name,type:'Form',controls:[
+    {name:'Pages',type:'MultiPage',properties:{Tabs:[{Key:'Old1',Caption:'One'},{Key:'Old2',Caption:'Two'}]}},
+    {name:'Label1',type:'Label',parent:'Pages',properties:{TabPage:0,Caption:'Retained'}},
+    {name:'Label2',type:'Label',parent:'Pages',properties:{TabPage:1}},
+  ]}}],'{12345678-1234-4234-8234-123456789ABC}');
+  const project=V.openNative(bytes),design=structuredClone(project.modules[0].form);
+  const [pages,first,second]=design.controls;
+  const oldPath=name+'/'+second.id.split('/').slice(0,-1).map(id=>'i'+id.slice(5).padStart(2,'0')).join('/');
+  pages.properties.Tabs.splice(1,1,{Key:'NewPage',Caption:'Three'});
+  design.controls=design.controls.filter(c=>c!==second);
+  design.controls.push({id:'draft-new',name:'NewLabel',type:'Label',parent:pages.name,nativeParentId:pages.id,properties:{Caption:'New',TabPage:1}});
+  const written=V.writeNative(project,{},[],{[name]:design}),next=V.openNative(written);
+  const result=next.modules[0].form;
+  assert.deepEqual(result.controls[0].properties.Tabs.map(tab=>tab.Key),['Old1','NewPage']);
+  assert.equal(result.controls[1].id,first.id);
+  assert.equal(result.controls[2].name,'NewLabel');
+  assert.notEqual(result.controls[2].id,second.id);
+  assert.ok(!next.cfb.entries.some(e=>e.path===oldPath||e.path.startsWith(oldPath+'/')));
+  assert.ok(next.cfb.entries.some(e=>e.path.endsWith('/\x01CompObj')&&e.path.includes('i')));
+});
+
+test('imported UserForm adds and removes complete nested control storage trees',()=>{
+  const V=B.vba,name='ImportedForm';
+  const bytes=V.createNative([{name,kind:'form',source:'',form:{name,type:'Form',controls:[
+    {name:'OldFrame',type:'Frame',properties:{}},
+    {name:'OldLabel',type:'Label',parent:'OldFrame',properties:{}},
+    {name:'KeepButton',type:'CommandButton',properties:{Caption:'Keep me'}},
+  ]}}],'{12345678-1234-4234-8234-123456789ABC}');
+  const project=V.openNative(bytes),design=structuredClone(project.modules[0].form);
+  const old=design.controls[0],kept=design.controls[2];
+  design.controls=[kept,
+    {id:'draft-pages',name:'NewPages',type:'MultiPage',parent:null,properties:{Tabs:[{Key:'PageOne',Caption:'One'}]}},
+    {id:'draft-frame',name:'NewFrame',type:'Frame',parent:'NewPages',properties:{TabPage:0,Caption:'Nested'}},
+    {id:'draft-check',name:'NewCheck',type:'CheckBox',parent:'NewFrame',properties:{Caption:'Check'}},
+  ];
+  const validated=V.patchFormStorage(project.cfb,name,design).design;
+  const edited=V.openNative(V.writeNative(project,{},[],{[name]:validated}));
+  assert.deepEqual(edited.modules[0].form,validated);
+  assert.equal(validated.controls[0].id,kept.id);
+  assert.deepEqual(validated.controls.map(c=>c.name),['KeepButton','NewPages','NewFrame','NewCheck']);
+  assert.ok(!edited.cfb.entries.some(e=>e.path.startsWith(name+'/i'+old.id.slice(5).padStart(2,'0')+'/')));
 });
 
 test('a new native UserForm writes Frame storage and retains children on project reopen',()=>{

@@ -1121,6 +1121,7 @@
     Object.defineProperty(o, 'ListObjects', { enumerable: true, get() { return listObjects(sh); } });
     Object.defineProperty(o, 'ChartObjects', { enumerable: true, get() { return chartObjects(sh); } });
     Object.defineProperty(o, 'Shapes', { enumerable: true, get() { return shapesOf(sh); } });
+    Object.defineProperty(o, 'OLEObjects', { enumerable: true, get() { return oleObjectsOf(sh); } });
     Object.defineProperty(o, 'PivotTables', { enumerable: true, get() { return pivotTables(sh); } });
     Object.defineProperty(o, 'PageSetup', { enumerable: true, get() { return pageSetup(sh); } });
     Object.defineProperty(o, 'HPageBreaks', { enumerable: true, get() { return pageBreaks(sh, 'rowBreaks'); } });
@@ -1137,7 +1138,7 @@
     o.Calculate = function () { if (L.calc && L.calc.recalcAll) L.calc.recalcAll(sh.wb); paint(); };
     o.Protect = function (password) { protectSheet(sh, password); };
     o.Unprotect = function (password) { unprotectSheet(sh, password); };
-    denyGet(o, ['QueryTables', 'XmlMaps', 'OLEObjects', 'CommentsThreaded'], 'G-ENGINE');
+    denyGet(o, ['QueryTables', 'XmlMaps', 'CommentsThreaded'], 'G-ENGINE');
     function sheetBytes(fileFormat) {
       if (fileFormat === 6 || fileFormat === 'csv') return L.csv.write(sh.wb, sh, ',');
       if (fileFormat === -4158 || fileFormat === 'txt') return L.csv.write(sh.wb, sh, '\t');
@@ -1438,6 +1439,32 @@
     denyFn(col, ['AddChart', 'AddOLEObject'], 'G-HOST');
     return col;
   }
+  function oleObjectOf(sh,d) {
+    const wrapper=stamp({},()=>sheetObj(sh)),shape=shapeOf(sh,d);
+    Object.defineProperty(wrapper,'Name',{enumerable:true,get:()=>d.activeX.name});
+    for(const key of ['Left','Top','Width','Height'])Object.defineProperty(wrapper,key,{
+      enumerable:true,get:()=>shape[key],set:value=>{shape[key]=value;},
+    });
+    Object.defineProperty(wrapper,'Object',{enumerable:true,get(){
+      if(!sh.drawings.includes(d)||!d.activeX)gap('G-ENGINE','OLEObject.Object');
+      const control=stamp({},()=>wrapper);
+      for(const key of d.activeX.fields)Object.defineProperty(control,key,{
+        enumerable:true,get:()=>d.activeX.edits?.[key]??d.activeX.properties[key],
+        set(next){
+          const old=d.activeX.properties[key],flag=key==='Value'&&['CheckBox','OptionButton','ToggleButton'].includes(d.activeX.type);
+          const value=typeof old==='number'?(flag&&Number(next)===-1?1:Number(next)):String(next??'');
+          if(!L.sheetObjects.editActiveX(sh,d,{...d.activeX.edits,[key]:value}))gap('G-ENGINE','OLEObject.Object.'+key);
+          paint();
+        },
+      });
+      return control;
+    }});
+    wrapper.Delete=shape.Delete;
+    return wrapper;
+  }
+  function oleObjectsOf(sh){
+    return collection(()=>sheetObj(sh),()=>sh.drawings.filter(d=>d.activeX&&L.sheetObjects.showControl(d)),d=>oleObjectOf(sh,d),d=>d.activeX.name);
+  }
   function shapeOf(sh, d) {
     const o = stamp({}, () => sheetObj(sh));
     Object.defineProperty(o, 'Name', { enumerable: true, get() { return d.name || ''; }, set(v) { d.name = String(v); mark(sh.wb); } });
@@ -1461,14 +1488,22 @@
           const value = data.type === 'checkbox' && Number(next) === -4146 ? 0 : Number(next);
           if (!api.changeControl(sh, d, value) && value !== api.controlValue(sh, data)) gap('G-ENGINE', 'ControlFormat.Value');
         } },
-        LinkedCell: { enumerable: true, get() { return data.link || ''; } },
-        ListFillRange: { enumerable: true, get() { return data.range || ''; } },
+        LinkedCell: { enumerable: true, get() { return api.controlLink(sh,data) || ''; },set(value) {
+          if(!api.bindControl(sh,d,String(value??''),data.range||''))gap('G-ENGINE','ControlFormat.LinkedCell');
+          paint();
+        } },
+        ListFillRange: { enumerable: true, get() { return data.range || ''; },set(value) {
+          if(!['list','dropdown'].includes(data.type)||!api.bindControl(sh,d,data.link||'',String(value??'')))gap('G-ENGINE','ControlFormat.ListFillRange');
+          paint();
+        } },
         ListCount: { enumerable: true, get() { return api.controlItems(sh, data).length; } },
       });
       return format;
     } });
     o.Delete = function () { edit(sh.wb, 'Shape', () => { O.setDrawings(sh, (sh.drawings || []).filter((x) => x !== d)); }); };
-    denyGet(o, ['OLEFormat', 'Chart', 'ActionSettings'], 'G-ENGINE');
+    if(d.activeX)Object.defineProperty(o,'OLEFormat',{enumerable:true,get:()=>oleObjectOf(sh,d)});
+    else denyGet(o,['OLEFormat'],'G-ENGINE');
+    denyGet(o, ['Chart', 'ActionSettings'], 'G-ENGINE');
     return o;
   }
   function textFrame(sh, d) {
@@ -1854,14 +1889,26 @@
   dom.projectObjects = function (wb) {
     const result=[{name:'ThisWorkbook',object:bookObj(wb),type:'Workbook'}];
     const seen=new Set(['thisworkbook']);
-    function add(name,object,type) {
+    function add(name,object,type,placement) {
       if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name||'')||seen.has(name.toLowerCase()))return;
-      seen.add(name.toLowerCase());result.push({name,object,type});
+      seen.add(name.toLowerCase());result.push({name,object,type,placement});
     }
     const defaults=!L.nativeMacros?.imported(wb)&&L.nativeMacros?.excelCodeNames(wb);
     add(wb.codeName||defaults?.book,bookObj(wb),'Workbook');
-    wb.sheets.forEach((sh,i)=>{if(sh.kind!=='chart')add(sh.codeName||defaults?.sheets?.[i],sheetObj(sh),'Worksheet');});
+    wb.sheets.forEach((sh,i)=>{if(sh.kind!=='chart')add(sh.codeName||defaults?.sheets?.[i],sheetObj(sh),'Worksheet',sh);});
     return result;
+  };
+  dom.projectControls=function(sh){
+    if(!sh||!sh.drawings)return [];
+    return sh.drawings.filter(d=>d.activeX&&L.sheetObjects.showControl(d)).map(d=>({
+      name:d.activeX.name,identity:d.id,
+      read:()=>sh.drawings.includes(d)?d.activeX:null,
+      write(key,value){
+        const ok=L.sheetObjects.editActiveX(sh,d,{...d.activeX.edits,[key]:value});
+        if(ok)paint();
+        return ok;
+      },
+    }));
   };
   dom.reset = function () {
     hold.books = [];

@@ -246,10 +246,13 @@
       if(D.doc!==owner||!L.layout.root?.contains(box)||!L.fields.formInteraction())return;
       const values={...control.properties,...control.edits};
       const target=el('span','native-control-slot',`position:absolute;inset:0;width:${px(it.w||values.Width/20)}px;height:${px(it.h||values.Height/20)}px`);
+      const design=VO.vbForms.designMode(owner)&&!L.fields.formFillOnly();
+      if(design){target.inert=true;target.style.pointerEvents='none';}
       box.appendChild(target);
       try{
         const widget=await VO.vbForms.mountEmbedded({...control,properties:values},target,(event,_args,current)=>{
-          if(D.doc!==owner||!L.fields.formInteraction()||it.keep.activeX!==control)return;
+          if(D.doc!==owner||!L.fields.formInteraction()||it.keep.activeX!==control||design)return;
+          const update=()=>{
           const key=control.type==='TextBox'||control.type==='ComboBox'?'Text':'Value';
           if(!control.fields.includes(key)||key==='Text'&&!event.endsWith('_LostFocus'))return;
           const next=current.props[key];
@@ -261,15 +264,26 @@
           }
           if(!para)return;
           const fragment=it.keep.opaque?.fragment;
-          if(!fragment||fragment.copy)return;
+          if(!control.created&&!fragment)return;
           const edits={...control.edits,[key]:next};
-          const pkg=L.opc.package(fragment.source);
-          L.legacy.vba.patchEmbeddedControl(pkg,fragment.part,control.relId,control.name,edits);
+          if(fragment){
+            const pkg=L.opc.package(fragment.source);
+            L.legacy.vba.patchEmbeddedControl(pkg,fragment.part,control.relId,control.name,edits);
+          }else L.legacy.vba.validateEmbeddedControl(control,edits);
+          const peers=L.preserve.embeddedOptionPeers(owner,para,it,edits);
           L.ed.edit('Edit Form Value',()=>{
             D.touch(para);
             it.keep={...it.keep,activeX:{...control,edits}};
+            L.preserve.applyEmbeddedOptionPeers(peers);
             return L.ed.sel;
           },{formValue:true});
+          };
+          update();
+          return L.nativeMacros.runControlEvent(owner,()=>D.doc===owner&&D.stories(owner).some(story=>{
+            let found=false;
+            D.walk(story,p=>{if(p.runs?.some(r=>r===it&&r.keep?.activeX?.name===control.name))found=true;});
+            return found;
+          })?owner:null,owner,control,event.slice(control.name.length+1),_args,current);
         });
         if(widget&&target.isConnected)box.classList.add('native-control-live');
       }catch(_){target.remove();}

@@ -371,6 +371,7 @@
     const sh = pres.show || {};
     st = {
       controlValues: new Map(),
+      controlWidgets: new Map(),
       order: opts.preview != null ? [opts.preview] : slideOrder(),
       pos: 0, step: 0, steps: [], running: null, timer: 0, ink: {}, pen: null, penColor: sh.penColor || '#FF0000', history: [],
       noAnim: !!sh.noAnim, loop: !!sh.loop || !!sh.kiosk, kiosk: !!sh.kiosk, useTimings: sh.useTimings !== false, rehearse: !!opts.rehearse, preview: opts.preview != null,
@@ -857,7 +858,7 @@
   }
   function onWheel(e) { if (!st || st.pen || e.target.closest('.embedded-form-control')) return; if (e.deltaY > 0) S.next(); else if (e.deltaY < 0) S.prev(); }
   let actionRunning = false;
-  async function macroAction(name) {
+  async function macroAction(name,valid=()=>true,invoke=null) {
     if (actionRunning) return;
     actionRunning = true;
     const owner = L.pres, show = root;
@@ -867,7 +868,9 @@
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       show.style.zIndex = '1900';
-      await L.nativeMacros.runAction(owner, () => S.active && root === show ? L.pres : null, name);
+      const current=()=>S.active&&root===show&&valid()?L.pres:null;
+      if(invoke)await invoke(owner,current);
+      else await L.nativeMacros.runAction(owner,current,name);
     } catch (error) {
       await L.ui.msg(error.message, { title: 'Macros', icon: 'warn' });
     } finally {
@@ -875,6 +878,39 @@
       actionRunning = false;
     }
   }
+  const controlKey=(slide,shape)=>slide.id+':'+shape.id;
+  S.controlState=(slide,shape)=>st?.controlValues.get(controlKey(slide,shape));
+  S.mountControl=(slide,shape,widget)=>{
+    if(st&&widget?.node.isConnected)st.controlWidgets.set(controlKey(slide,shape),widget);
+  };
+  S.setControlProperty=(slide,shape,key,value)=>{
+    if(!st||!L.pres?.slides.includes(slide)||!shape.activeX?.fields.includes(key))return false;
+    const properties={...shape.activeX.properties,...shape.activeX.edits,...S.controlState(slide,shape),[key]:value};
+    const state=controlKey(slide,shape),widget=st.controlWidgets.get(state);
+    // A slide show owns these values. The document and the original native
+    // persistence record are untouched until a design-time property edit.
+    const before={...shape.activeX,edits:{...shape.activeX.edits,...S.controlState(slide,shape)}};
+    if((key==='Value'&&value||key==='GroupName')&&shape.activeX.type==='OptionButton'){
+      const after={...before.edits,[key]:value},others=[];
+      L.model.walk(slide.shapes,s=>{if(s!==shape&&s.activeX?.type==='OptionButton')others.push({shape:s,model:{...s.activeX,edits:{...s.activeX.edits,...S.controlState(slide,s)}}});return true;});
+      const peers=new Set(L.legacy.vba.optionPeers(before,after,others.map(x=>x.model)));
+      for(const peer of others)if(peers.has(peer.model))S.setControlProperty(slide,peer.shape,'Value',0);
+    }
+    st.controlValues.set(state,{...S.controlState(slide,shape),[key]:value});
+    if(widget?.node.isConnected){
+      widget.props[key]=properties[key];widget.refresh();
+    }
+    return true;
+  };
+  S.controlEvent=(owner,slide,shape,event,args,widget)=>{
+    const valid=()=>L.pres===owner&&L.pres.slides[st?.order[st.pos]]===slide&&L.model.shapeById(slide,shape.id)===shape;
+    if(!valid())return;
+    if(L.nativeMacros.hasControlEvent(owner,slide,shape.activeX,event))
+      return macroAction(null,valid,(d,current)=>L.nativeMacros.runControlEvent(d,current,slide,shape.activeX,event,args,widget));
+    const action=shape.activeX.action??shape.link?.macro;
+    if(action&&event==='Click')return macroAction(action,valid);
+  };
+  S.controlAction=(owner,slide,shape,macro)=>macroAction(macro,()=>L.pres===owner&&L.pres.slides[st?.order[st.pos]]===slide&&L.model.shapeById(slide,shape.id)===shape);
   function follow(link) {
     if (link.macro) { void macroAction(link.macro); return; }
     if (link.url) { const a = h('a', { href: link.url, target: '_blank', rel: 'noopener noreferrer' }); document.body.appendChild(a); a.click(); a.remove(); return; }

@@ -426,6 +426,16 @@
   }
   function itemContentXML(it, p, ctx, del, afterCR) {
     const r = it.rPr || {};
+    if(it.keep?.activeX?.created){
+      const model=it.keep.activeX,v=L.legacy.vba,props={...model.properties,...model.edits};
+      const rid=v.writeEmbeddedControl(ctx.writer,ctx.part,'word/activeX',model);
+      const preview=v.writeControlPreview(ctx.writer,ctx.part,'word/media',model);
+      const ids=ctx.writer.ids,kind='vml:_x0000_i';
+      ids.reserve(ctx.part,kind,1024);
+      const shape='_x0000_i'+ids.fresh(ctx.part,kind);
+      return runWrap(r,'<w:object w:dxaOrig="'+props.Width+'" w:dyaOrig="'+props.Height+'"><v:rect id="'+shape+'" style="width:'+props.Width/20+
+        'pt;height:'+props.Height/20+'pt" stroked="f"><v:imagedata r:id="'+preview+'" o:title=""/></v:rect><w:control r:id="'+rid+'" w:name="'+X(model.name)+'" w:shapeid="'+shape+'"/></w:object>',ctx);
+    }
     const original = L.preserve.objectXML(it, 'opaque', ctx);
     if (original != null) return original ? runWrap(r, original, ctx) : '';
     switch (it.t) {
@@ -1172,6 +1182,7 @@
   /* ================= package ================= */
   W.write = async function (doc, opts) {
     opts = opts || {};
+    await L.fields?.flushContentControlStoreUpdates?.(doc);
     const K = L.opc, format = K.format(doc, opts.format || (opts.template ? 'dotx' : null), 'docx');
     L.nativeMacros?.prepare(doc, "word/document.xml", format);
     const pack = L.preserve.begin(doc, format);

@@ -190,7 +190,7 @@
   }
   // Insert standard modules into the existing source project, retaining all
   // original reference and host records and opaque CFB streams.
-  V.writeNative = (project, edits={}, additions=[], formEdits={}) => {
+  V.writeNative = (project, edits={}, additions=[], formEdits={}, hostForms=false) => {
     const keys=Object.keys(edits);
     if(!keys.length && !additions.length && !Object.keys(formEdits).length) return project.bytes;
     if(project.protected) bad('Protected VBA project');
@@ -204,13 +204,17 @@
       for(const record of m.records) if(record.id===0x2c && record.data.length===2) view.setUint16(record.at+6,0xffff,true);
     }
     for(const record of project.records) if(record.id===0x13 && record.data.length===2) view.setUint16(record.at+6,0xffff,true);
-    const cfb=project.cfb, newEntries=[];
+    const cfb=project.cfb, newEntries=[],removedStorages=new Set();
     for(const [name,design] of Object.entries(formEdits)){
       const m=project.modules.find(m=>m.name===name&&m.kind==='form'&&!m.readOnly&&m.form);
       if(!m)bad('Form is not editable: '+name);
-      const changed=V.patchForm(required(cfb,name+'/f'),required(cfb,name+'/o'),name,design);
-      replacements.set((name+'/f').toUpperCase(),changed.f);
-      replacements.set((name+'/o').toUpperCase(),changed.o);
+      const changed=V.patchFormStorage(cfb,name,design);
+      for(const [path,data] of changed.streams)replacements.set(path.toUpperCase(),data);
+      for(const path of changed.removed||[])removedStorages.add(path.toUpperCase());
+      for(const [path,storage] of changed.storages||[]){
+        newEntries.push(...designerStorageEntries(path,storage.type,leaf=>changed.streams.get(path+'/'+leaf),project.codepage,
+          (part,data)=>replacements.set(part.toUpperCase(),data)));
+      }
       const framePath=name+'/\x03VBFrame',frame=cfb.stream(framePath);
       if(frame){
         let content=B.decode(frame,project.codepage);
@@ -223,6 +227,7 @@
       }
     }
     let nextDir=dir;
+    const needsHostForms=hostForms&&!project.references.some(r=>r.text==='MSForms');
     if(additions.length) {
       const count=project.records.find(r=>r.id===0xf), end=project.records.at(-1);
       if(!count || end?.id!==0x10 || project.modules.length+additions.length>65535) bad('Invalid module count');
@@ -230,18 +235,18 @@
       const paths=new Set(cfb.entries.map(e=>e.path.toUpperCase()));
       const records=[], nameMap=[], declarations=[];
       const addsForms=additions.some(m=>m.kind==='form');
-      const needsForms=addsForms&&!project.references.some(r=>r.text==='MSForms');
+      const needsForms=needsHostForms||addsForms&&!project.references.some(r=>r.text==='MSForms');
       if(addsForms&&!project.projectText.toUpperCase().includes(formsPackage.toUpperCase()))declarations.push(formsPackage);
       for(const m of additions) {
         const name=m.name, key=name.toUpperCase(), path='VBA/'+name;
-        if(!/^[A-Za-z][A-Za-z0-9_]{0,30}$/.test(name) || !['standard','class','form'].includes(m.kind) || names.has(key) || paths.has(path.toUpperCase())) bad('Invalid or duplicate new module name');
+        if(!/^[A-Za-z][A-Za-z0-9_]{0,30}$/.test(name) || !['standard','class','form','document'].includes(m.kind) || names.has(key) || paths.has(path.toUpperCase())) bad('Invalid or duplicate new module name');
         if(!m.source.startsWith('Attribute VB_Name = "'+name+'"\r\n')) bad('New module is missing its identity');
         names.add(key);paths.add(path.toUpperCase());
         records.push(moduleRecords(name,project.codepage,m.kind!=='standard'));
         if(m.kind==='form')newEntries.push(...designerEntries(m,project.codepage,(path,data)=>replacements.set(path.toUpperCase(),data)));
         const n=V.encode(name,project.codepage);
         nameMap.push(n,Uint8Array.of(0),wide(name),u16(0));
-        declarations.push((m.kind==='form'?'BaseClass=':m.kind==='class'?'Class=':'Module=')+name);
+        declarations.push(m.kind==='document'?'Document='+name+'/&H00000000':(m.kind==='form'?'BaseClass=':m.kind==='class'?'Class=':'Module=')+name);
         const data=V.compress(V.encode(m.source,project.codepage));
         replacements.set(path.toUpperCase(),data);
         newEntries.push({path,name,type:2,size:data.length});
@@ -264,9 +269,15 @@
       const eol=original[at-1]===10 && original[at-2]===13?'\r\n':original[at-1]===13?'\r':'\n';
       replacements.set('PROJECT',join(original.subarray(0,at),V.encode(declarations.join(eol)+eol,project.codepage),original.subarray(at)));
     }
+    else if(needsHostForms){
+      const count=project.records.find(r=>r.id===0xf);
+      if(!count)bad('Missing module count');
+      nextDir=join(dir.subarray(0,count.at),formsReference(project.codepage),dir.subarray(count.at));
+    }
     replacements.set('VBA/DIR',V.compress(nextDir));
     replacements.set('VBA/_VBA_PROJECT',Uint8Array.of(0xcc,0x61,0xff,0xff,0,1,0));
-    const entries=cfb.entries.filter(e=>!/^VBA\/__SRP_/i.test(e.path)).map(e=>({...e,size:replacements.get(e.path.toUpperCase())?.length??e.size})).concat(newEntries);
+    const entries=cfb.entries.filter(e=>!/^VBA\/__SRP_/i.test(e.path)&&![...removedStorages].some(path=>e.path.toUpperCase()===path||e.path.toUpperCase().startsWith(path+'/')))
+      .map(e=>({...e,size:replacements.get(e.path.toUpperCase())?.length??e.size})).concat(newEntries);
     return V.pack({root:cfb.root,entries,stream:path=>replacements.get(path.toUpperCase())??required(cfb,path)});
   };
   // MS-OVBA 2.2.10, 2.3.5, 2.3.4.2.2.3: Office Forms designer
@@ -282,6 +293,20 @@
     const ext=enc('*\\G{896C2D83-5466-46ED-8FAE-4C3E4F85E710}#2.0#0#MSForms.exd#Microsoft Forms 2.0 Object Library');
     return join(nm,rec(0x33,orig),rec(0x2f,join(u32(tw.length),tw,u32(0),u16(0))),nm,rec(0x30,join(u32(ext.length),ext,u32(0),u16(0),Uint8Array.of(0xe1,0x2e,0x45,0x0d,0x8f,0xe0,0x1a,0x10,0x85,0x2e,0x02,0x60,0x8c,0x4d,0x0b,0xb4),u32(1))));
   }
+  function designerCompObj(clsid,type,cp,clipboard,describe=type){
+    const ansi=s=>{const b=V.encode(s+'\0',cp);return join(u32(b.length),b);};
+    return join(u32(0xfffe0001),u32(0x00000a03),u32(0xffffffff),clsid,
+      ansi('Microsoft Forms 2.0 '+describe),clipboard?ansi(clipboard):u32(0),ansi('Forms.'+type+'.1'),u32(0x71b239f4),u32(0),u32(0),u32(0));
+  }
+  function designerStorageEntries(path,kind,get,cp,put){
+    const clsid=kind==='Frame'?frameClsid:kind==='MultiPage'?multipageClsid:formsClsid,type=kind==='Page'?'Form':kind;
+    const entries=[{path,name:path.split('/').pop(),type:1,size:0,clsid}];
+    for(const [leaf,data] of [['f',get('f')],['o',get('o')],['x',get('x')],['\x01CompObj',designerCompObj(clsid,type,cp,'Embedded Object',kind==='MultiPage'?'Form':type)]]){
+      if(!data)continue;
+      const part=path+'/'+leaf;put(part,data);entries.push({path:part,name:leaf,type:2,size:data.length});
+    }
+    return entries;
+  }
   function designerEntries(m,cp,put){
     const name=m.name, d=m.form;
     if(!d||d.name!==name)bad('Missing native form design');
@@ -290,25 +315,17 @@
       '   Caption = '+quote(p.Caption),'   ClientHeight = '+p.ClientHeight,'   ClientLeft = 45','   ClientTop = 345','   ClientWidth = '+p.ClientWidth,'   StartUpPosition = 1','   TypeInfoVer = 1','End',''].join('\r\n');
     const entries=[{path:name,name,type:1,size:0,clsid:formsClsid}];
     // MS-OLEDS CompObj stream: native Forms class display and ProgID.
-    const ansi=s=>{const b=V.encode(s+'\0',cp);return join(u32(b.length),b);};
-    const comp=(clsid,type,clipboard,describe=type)=>join(u32(0xfffe0001),u32(0x00000a03),u32(0xffffffff),clsid,
-      ansi('Microsoft Forms 2.0 '+describe),clipboard?ansi(clipboard):u32(0),ansi('Forms.'+type+'.1'),u32(0x71b239f4),u32(0),u32(0),u32(0));
     const stream=(owner,leaf,data)=>{
       const path=owner+'/'+leaf;put(path,data);entries.push({path,name:leaf,type:2,size:data.length});
     };
     stream(name,'f',bytes.f);stream(name,'o',bytes.o);
-    stream(name,'\x03VBFrame',V.encode(frame,cp));stream(name,'\x01CompObj',comp(formsClsid,'Form'));
+    stream(name,'\x03VBFrame',V.encode(frame,cp));stream(name,'\x01CompObj',designerCompObj(formsClsid,'Form',cp));
     for(const [path,storage] of bytes.storages){
-      const clsid=storage.type==='Frame'?frameClsid:storage.type==='MultiPage'?multipageClsid:formsClsid;
-      const type=storage.type==='Page'?'Form':storage.type;
-      entries.push({path,name:path.split('/').pop(),type:1,size:0,clsid});
-      stream(path,'f',storage.f);stream(path,'o',storage.o);
-      if(storage.x)stream(path,'x',storage.x);
-      stream(path,'\x01CompObj',comp(clsid,type,'Embedded Object',type==='MultiPage'?'Form':type));
+      entries.push(...designerStorageEntries(path,storage.type,leaf=>storage[leaf],cp,put));
     }
     return entries;
   }
-  V.createNative = (modules, id, cp=1252) => {
+  V.createNative = (modules, id, cp=1252, hostForms=false) => {
     if(!modules.length || modules.length>65535) bad('Invalid module count');
     if(![1252,932,936,949,950,10000].includes(cp))bad('Unsupported project code page');
     const enc=s=>V.encode(s,cp), streams=new Map(), names=new Set();
@@ -318,7 +335,9 @@
       rec(5),rec(0x40),rec(6),rec(0x3d),rec(7,u32(0)),rec(8,u32(0)),
       join(u16(9),u32(4),u32(1),u16(0)),rec(0xc),rec(0x3c),rec(0xf,u16(modules.length)),rec(0x13,u16(0xffff))];
     const lines=['ID="'+id+'"'], wm=[], designers=[];
-    if(modules.some(m=>m.kind==='form')){lines.push(formsPackage);records.splice(records.length-2,0,formsReference(cp));}
+    const hasForms=modules.some(m=>m.kind==='form');
+    if(hasForms)lines.push(formsPackage);
+    if(hasForms||hostForms)records.splice(records.length-2,0,formsReference(cp));
     for(const m of modules) {
       if(!/^[A-Za-z][A-Za-z0-9_]{0,30}$/.test(m.name)||names.has(m.name.toLowerCase())) bad('Invalid module name');
       names.add(m.name.toLowerCase());

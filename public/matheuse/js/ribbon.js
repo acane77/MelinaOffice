@@ -85,7 +85,7 @@
       ] },
       { id: 'developer', label: 'Developer', groups: [
         { label: 'Code', items: ['vbIde', 'macros', 'newUserForm', 'importFormProject', 'openFormProject'] },
-        { label: 'Controls', items: ['sheetControlProperties', 'assignControlMacro'] },
+        { label: 'Controls', items: [{drop:'Insert',icon:'field',menu:open([...L.worksheetFormCommands,'insertSheetActiveX'])},'sheetControlDesignMode','sheetControlProperties','sheetActiveXEvents','assignControlMacro'] },
       ] },
     ],
     contextual: [

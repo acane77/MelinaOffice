@@ -899,7 +899,12 @@
     try{await L.vb.engine();if(!L.legacy?.vba?.writeForm)await L.legacyImport.load();}catch(e){L.ui.msg(e.message,{icon:'error'});return;}
     if(current()!==doc)return;
     if(nativeWindow?.isConnected){
-      if(nativeWindowOwner===doc){nativeWindow.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));if(action==='addForm'||action==='importForm')nativeWindow.querySelector('[data-form-action='+action+']')?.click();return;}
+      if(nativeWindowOwner===doc){
+        nativeWindow.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+        if(action==='addForm'||action==='importForm')nativeWindow.querySelector('[data-form-action='+action+']')?.click();
+        else if(action?.module)nativeWindow.selectProcedure?.(action);
+        return;
+      }
       nativeWindow.querySelector('.dlg-x')?.click();
       if(nativeWindow)return;
     }
@@ -988,6 +993,14 @@
       currentLine=null;paintBreakpoints();paintPause();
       refreshTree();refreshEntries();refreshButtons();
       if(cm)cm.refresh();
+    }
+    function selectProcedure(action){
+      const index=draft.records.findIndex(m=>m.moduleName.toLowerCase()===action.module.toLowerCase());
+      if(index<0)return;
+      select(index);
+      const lines=selected().source.split(/\r\n|\r|\n/);
+      const line=lines.findIndex(text=>new RegExp('\\bSub\\s+'+action.procedure+'\\s*\\(','i').test(text));
+      if(line>=0&&cm){cm.setCursor({line,ch:0});cm.focus();}
     }
     function addKind(kind){
       if(!guard()||!info.editable)return;
@@ -1105,16 +1118,18 @@
       if(!guard())return;
       const m=selected(),adapter=api.formEditor(doc,m);
       if(!adapter)return;
+      adapter.renameSource=design=>api.renameUserFormSource(draft.records,m,design);
       const result=await window.VO.vbForms.editNativeDesign(m,adapter);
       if(!result||!guard()||closed)return;
       m.formDesign=result.form;
+      if(result.source!==undefined)m.source=result.source;
       if(result.event){
         const pattern=new RegExp('\\bSub\\s+'+result.event+'\\s*\\(','i');
-        if(!pattern.test(m.source))m.source+='\r\nPrivate Sub '+result.event+'()\r\n\r\nEnd Sub\r\n';
+        if(!pattern.test(m.source))m.source+='\r\nPrivate Sub '+result.event+'('+(result.eventSignature||'')+')\r\n\r\nEnd Sub\r\n';
         select(draft.selected);
         const index=m.source.search(pattern),line=m.source.slice(0,index).split(/\r\n|\r|\n/).length-1;
         cm?.setCursor(line,0);cm?.focus();
-      }
+      }else select(draft.selected);
       refreshButtons();
     }));
     const previewBtn=button('Preview Form',()=>work(async()=>{
@@ -1183,6 +1198,8 @@
           if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();e.stopPropagation();if(!apply.disabled)apply.click();}
         },true);
         select(Math.min(draft.selected,Math.max(0,draft.records.length-1)));
+        nativeWindow.selectProcedure=selectProcedure;
+        if(action?.module)selectProcedure(action);
         if(action==='addForm')addForm.click();else if(action==='importForm')importProjectBtn.click();
         setStatus(info.status||(!fresh()?L.t('The document or VBA project has changed. Reload the project before applying changes.'):!info.editable?L.t('This VBA project is read-only.'):''));
       },

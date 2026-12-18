@@ -14,9 +14,17 @@ import { BrowserForm, createBrowserControl } from '../../third_party/VB6/src/con
 import { RuntimeMDI } from '../../third_party/VB6/src/runtime/mdi.js';
 import { CONTROL_DEFAULTS } from '../../third_party/VB6/src/project/model.js';
 export { importFiles, sourceFiles, listProjectEntries, readZip, writeZip, BrowserForm, createBrowserControl, RuntimeMDI, CONTROL_DEFAULTS };
+import { SourceUserControl } from '../../third_party/VB6/src/controls/ocx-source.js';
+import { SourcePropertyPage } from '../../third_party/VB6/src/controls/ocx-source-page.js';
+import { ControlAdapterRegistry } from '../../third_party/VB6/src/controls/adapters.js';
+export { SourceUserControl, SourcePropertyPage, ControlAdapterRegistry };
+import { Cell } from '../../third_party/VB6/src/runtime/values.js';
+export { Cell };
+import { virtualKey, characterKey, shiftMask, mouseButton } from '../../third_party/VB6/src/controls/input.js';
+export { virtualKey, characterKey, shiftMask, mouseButton };
 
 import { FormDesigner } from '../../third_party/VB6/src/designer/designer.js';
 import { designerPropertyValues } from '../../third_party/VB6/src/designer/property-model.js';
-import { DEFAULT_EVENTS } from '../../third_party/VB6/src/controls/controls.js';
-import { defaultEventSignature } from '../../third_party/VB6/src/editor/language-service.js';
-export { FormDesigner, designerPropertyValues, DEFAULT_EVENTS, defaultEventSignature };
+import { CONTROL_EVENTS, DEFAULT_EVENTS, NONVISUAL_TYPES } from '../../third_party/VB6/src/controls/controls.js';
+import { defaultEventSignature, renameSymbol } from '../../third_party/VB6/src/editor/language-service.js';
+export { FormDesigner, designerPropertyValues, CONTROL_EVENTS, DEFAULT_EVENTS, NONVISUAL_TYPES, defaultEventSignature, renameSymbol };

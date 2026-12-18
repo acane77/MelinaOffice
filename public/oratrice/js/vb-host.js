@@ -241,7 +241,8 @@
   /* The engine treats a standard module's name as an object, and that object hides a procedure of the
      same name. The module is therefore not named after the macro, so another macro can call the public Sub. */
   function macroModules(macros) {
-    const modules = [domModule()];
+    const dom=domModule();
+    const modules = [L.nativeMacros?.bindingModule(dom,macros)||dom];
     const used = new Set(['oratricedom']);
     for (const macro of macros) {
       const called = String((macro && macro.name) || '').toLowerCase();
@@ -470,9 +471,9 @@
     this.script = this.macroMachine;
     try {
       if (this.macroMachine.state !== 'running') this.macroMachine.setState('running');
-      const found = procedure(this.macroMachine, name);
+      const found = typeof name==='object'?L.nativeMacros.resolveControlEvent(this.macroMachine,name):procedure(this.macroMachine, name);
       if (!found) throw procedureMissing(this.engine, name);
-      await this.macroMachine.callProcedure(found.instance, found.proc, []);
+      await this.macroMachine.callProcedure(found.instance, found.proc, found.args||[]);
       await L.nativeMacros?.waitForms(this.macroMachine);
     } finally {
       this.macroMaps = { ir: this.ir, byHandle: this.byHandle, byObject: this.byObject, auto: this.auto };
@@ -636,7 +637,7 @@
     return this.vm.immediate(String(text));
   };
 
-  OratriceVbHost.prototype.loadProject = async function (project) {
+  OratriceVbHost.prototype.loadProject = async function (project, debug) {
     if (!this.vm || this.vm.state === 'stopped' || !this.engine) await this.start();
     if (this.script) throw new Error('A VB script is running');
     if (this.vm && this.vm.debugEvaluation) throw new Error('A VB statement is running');
@@ -648,7 +649,7 @@
       name: 'Oratrice',
       domModule: function () { return { id: 'oratrice-dom', name: 'OratriceDOM', kind: 'module', code: moduleCode() }; },
       bind: function (machine) { return host.bindOratrice(machine); },
-    });
+    },debug);
   };
 
   OratriceVbHost.prototype.close = function () {

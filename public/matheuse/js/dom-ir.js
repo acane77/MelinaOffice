@@ -133,7 +133,7 @@ Protect call ([Password])
 Unprotect call ([Password])
 QueryTables gap G-ENGINE get
 XmlMaps gap G-ENGINE get
-OLEObjects gap G-ENGINE get
+OLEObjects get OLEObjects
 CommentsThreaded gap G-ENGINE get
 PrintOut call AlwaysAllow Print ([From], [To], [Copies], [Preview], [ActivePrinter], [PrintToFile], [Collate], [PrToFileName], [IgnorePrintAreas])
 ExportAsFixedFormat call RequestApproval FixedFormat ([Type], [Filename])
@@ -292,11 +292,11 @@ TextFrame get TextFrame
 ControlFormat get ControlFormat
 OnAction rw
 Delete call
-OLEFormat gap G-ENGINE get
+OLEFormat get OLEObject
 # ControlFormat
 Value rw
-LinkedCell get
-ListFillRange get
+LinkedCell rw
+ListFillRange rw
 ListCount get
 # TextFrame
 TextRange get TextRange
@@ -354,8 +354,20 @@ ChangeScenario gap G-ENGINE call ([ChangingCells], [Values])
 # Slicer gap G-ENGINE
 # SparklineGroups gap G-ENGINE
 # SparklineGroup gap G-ENGINE
-# OLEObjects gap G-ENGINE
-# OLEObject gap G-ENGINE
+# OLEObjects collection
+Item call OLEObject
+# OLEObject
+Name get
+Left rw
+Top rw
+Width rw
+Height rw
+Object get ActiveXControl
+Delete call
+# ActiveXControl
+Caption rw
+Text rw
+Value rw
 # CommentsThreaded gap G-ENGINE
 # CommentThreaded gap G-ENGINE
 # Phonetics gap G-ENGINE

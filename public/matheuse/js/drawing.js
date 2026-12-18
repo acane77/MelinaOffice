@@ -118,11 +118,13 @@
     el._d = d;
     el.classList.toggle('txbox', d.kind === 'shape' && !!d.txBox);   /* a press inside a text box edits its text */
     const content = el.firstChild;
+    const design=!!(window.VO?.vbForms?.designMode(s)&&!s.protection&&(d.activeX||d.formControl));
+    content.inert=design;
     const z = (s.view.zoom || 100) / 100;
     const w = Math.max(1, Math.round(rc.w)), hh = Math.max(1, Math.round(rc.h));
     if (L.sheetObjects.showControl(d) && d.activeX && window.VO?.vbForms && !s.protection) {
       const native = d.activeX;
-      const key = 'activex:' + JSON.stringify([d.id, w, hh, z]);
+      const key = 'activex:' + JSON.stringify([d.id, w, hh, z, design]);
       if (el._key !== key || el._activeXModel !== native) {
         el._key = key;
         el._activeXModel = native;
@@ -130,10 +132,10 @@
         const target = h('div', { style: `position:absolute;inset:0;width:${w}px;height:${hh}px` });
         content.replaceChildren(target);
         const model = { ...native, properties: { ...native.properties, ...native.edits } };
-        void VO.vbForms.mountEmbedded(model, target, (_event, _args, widget) => {
-          if (G().sheet() !== s) return;
-          try { L.sheetObjects.updateActiveX(s, d, widget); }
-          catch (error) { L.ui.msg(error.message, { icon: 'warn' }); }
+        void VO.vbForms.mountEmbedded(model, target, (event, _args, widget) => {
+          if (G().sheet() !== s || design || VO.vbForms.designMode(s)) return;
+          L.sheetObjects.updateActiveX(s, d, widget);
+          return L.nativeMacros.runControlEvent(s.wb,()=>G().sheet()===s&&s.drawings.includes(d)?s.wb:null,s,native,event.slice(native.name.length+1),_args,widget);
         }).then(widget => {
           if (target.isConnected) el._activeXWidget = widget;
         }).catch(() => {});
@@ -225,23 +227,24 @@
       if (c.type === 'button') {
         control = h('button', { ...props, type: 'button', text: label });
         control.addEventListener('click', async () => {
-          if (G().sheet() !== sh || !api.controlEnabled(sh, d) || !d.formControl.macro) return;
+          if (G().sheet() !== sh || VO.vbForms.designMode(sh) || !api.controlEnabled(sh, d) || !d.formControl.macro) return;
           const macro = d.formControl.macro.replace(/^(?:=)?(?:\[0\]!|!)?/, '');
           try { await L.nativeMacros.runAction(sh.wb, () => G().sheet() === sh ? L.macros.projectDocument() : null, macro); }
           catch (e) { L.ui.msg(e.message, { icon: 'warn' }); }
         });
       } else if (c.type === 'label') control = h('span', { ...props, text: label });
+      else if(c.type==='group')control=h('fieldset',{...props,style:'pointer-events:none'},h('legend',{text:label,translate:'no'}));
       else if (list) {
         control = h('select', { ...props, size: c.type === 'list' ? Math.max(2, Math.min(8, items.length)) : 1 });
         control.append(h('option', { value: 0 }), ...items.map((text, i) => h('option', { value: i + 1, text, translate: 'no' })));
       } else {
-        const input = h('input', { ...props, type: c.type === 'checkbox' ? 'checkbox' : c.type === 'scroll' ? 'range' : 'number',
+        const input = h('input', { ...props, type: c.type==='option'?'radio':c.type === 'checkbox' ? 'checkbox' : c.type === 'scroll' ? 'range' : 'number',
           min: c.min, max: c.max, step: c.step });
-        control = c.type === 'checkbox' ? h('label', { class: 'worksheet-control', translate: 'no' }, input, label) : input;
+        control = ['checkbox','option'].includes(c.type) ? h('label', { class: 'worksheet-control', translate: 'no' }, input, label) : input;
       }
       control.addEventListener('change', e => {
-        if (G().sheet() !== sh) return;
-        api.changeControl(sh, d, c.type === 'checkbox' ? +e.target.checked : Number(e.target.value));
+        if (G().sheet() !== sh || VO.vbForms.designMode(sh)) return;
+        api.changeControl(sh, d, ['checkbox','option'].includes(c.type) ? +e.target.checked : Number(e.target.value));
         G().syncObjects();
       });
       control.addEventListener('keydown', e => {
@@ -252,7 +255,7 @@
     const control = content.querySelector('button,input,select');
     if (!control) return;
     control.disabled = !api.controlEnabled(sh, d) || c.type === 'button' && !c.macro;
-    if (c.type === 'checkbox') {
+    if (['checkbox','option'].includes(c.type)) {
       control.indeterminate = value === 2;
       control.checked = value === 1;
     } else if (c.type !== 'button') control.value = String(value);
@@ -529,6 +532,11 @@
     if (!c) return;
     const s = sh();
     const d = L.sheetObjects.copy(c.d);
+    if(d.activeX){
+      const identity=L.legacy.vba.newEmbeddedControl(d.activeX.type,[d.activeX.name,...s.drawings.map(x=>x.activeX?.name||x.name),...L.nativeMacros.controlProcedureNames(s.wb,s)]);
+      d.name=identity.name;
+      d.activeX={...d.activeX,id:identity.id,name:identity.name,properties:{...d.activeX.properties,Name:identity.name}};
+    }
     const removedMacro = c.sheet.wb !== s.wb && d.formControl?.type === 'button' && d.formControl.macro;
     if (removedMacro) d.formControl.macro = null;
     if (c.media && d.media) {
@@ -568,7 +576,7 @@
     const items = ['cut', 'copy', 'paste', ui.pasteSpecialSubmenu(), '-'];
     if (d.kind === 'chart') items.push({ label: 'Chart &Type...', run: () => L.chartWizard.typeMenu({ x: e.clientX, y: e.clientY }) }, { label: '&Chart Options...', run: () => L.chartWizard.open({ edit: d }) }, '-');
     if (d.kind === 'shape') items.push({ label: 'Edit Te&xt', run: () => DR.editText(d) }, '-');
-    if (d.activeX) items.push('sheetControlProperties', '-');
+    if (d.activeX||L.sheetObjects.canBindControl(sh(),d)) items.push('sheetControlProperties', '-');
     items.push({ label: 'O&rder', sub: [{ label: 'Bring to Fr&ont', run: () => DR.order('front') }, { label: 'Send to Bac&k', run: () => DR.order('back') }, { label: 'Bring &Forward', run: () => DR.order('forward') }, { label: 'Send &Backward', run: () => DR.order('backward') }] }, 'assignControlMacro', '-',
       ...(d.kind === 'frame' ? [] : [{ label: d.kind === 'image' ? 'F&ormat Picture...' : d.kind === 'chart' ? 'F&ormat Chart Area...' : d.kind === 'shape' && shapeProps(d).geom === 'rect' && d.txBox ? 'F&ormat Text Box...' : 'F&ormat AutoShape...', run: () => DR.format(d) }]),
       { label: '&Delete', run: () => L.app.deleteObject(d) });
@@ -600,10 +608,24 @@
 
   DR.controlProperties = function (d) {
     const sheet = sh(), control = d?.activeX, prior = control?.edits;
+    if(L.sheetObjects.canBindControl(sheet,d)){
+      const c=d.formControl,link=h('input',{type:'text',value:L.sheetObjects.controlLink(sheet,c)||'',translate:'no'});
+      const range=h('input',{type:'text',value:c.range||'',translate:'no'});
+      const body=h('div',{class:'col'},h('label',{class:'row'},L.t('Cell link'),link));
+      if(['dropdown','list'].includes(c.type))body.append(h('label',{class:'row'},L.t('Input range'),range));
+      return L.ui.dialog({title:L.t('Control Properties'),body,buttons:[{label:'OK',primary:true,onClick(){
+        if(sh()!==sheet||G().selectedObject()!==d||d.formControl!==c)return false;
+        if(!L.sheetObjects.bindControl(sheet,d,link.value,range.value)){
+          L.ui.msg(L.t('Enter a single cell link and a one-row or one-column input range.'),{icon:'warn'});
+          return false;
+        }
+        G().syncObjects();
+      }},{label:'Cancel',cancel:true}]}).done;
+    }
     if (!L.sheetObjects.canEditActiveX(sheet, d) || !window.VO?.vbForms) return;
-    return VO.vbForms.editEmbedded(control, edits => {
+    return VO.vbForms.editEmbedded(control, (edits,name) => {
       if (sh() !== sheet || G().selectedObject() !== d || d.activeX !== control || control.edits !== prior) return false;
-      if (!L.sheetObjects.editActiveX(sheet, d, edits)) return false;
+      if (!L.sheetObjects.editActiveX(sheet, d, edits,name)) return false;
       G().syncObjects();
     });
   };
@@ -661,14 +683,14 @@
 
   /* ------------------------------------------------------------ drawing tools */
   let tool = null;
-  DR.startTool = function (kind) {
+  DR.startTool = function (kind, control=null) {
     if (guard()) return;
     DR.cancelTool();
     const wrap = L.$('#gridwrap');
     const ov = h('div', { class: 'draw-overlay', 'aria-label': 'Drag to draw' });
     wrap.appendChild(ov);
     tool = { kind, ov };
-    L.app.status(kind === 'textbox' ? L.t('Drag in the worksheet to insert the text box. Press Esc to cancel.') : L.t('Drag in the worksheet to insert the AutoShape. Press Esc to cancel.'));
+    L.app.status(control?L.t('Drag in the worksheet to insert the form control. Press Esc to cancel.'):kind === 'textbox' ? L.t('Drag in the worksheet to insert the text box. Press Esc to cancel.') : L.t('Drag in the worksheet to insert the AutoShape. Press Esc to cancel.'));
     const esc = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); DR.cancelTool(); } };
     document.addEventListener('keydown', esc, true);
     tool.esc = esc;
@@ -714,6 +736,16 @@
           const k = tool.kind;
           DR.cancelTool();
           const z = (sh().view.zoom || 100) / 100;
+          if(control){
+            if(cur.w<6&&cur.h<6){cur.w=110*z;cur.h=(['button','checkbox','option','label','dropdown'].includes(control.type)?24:60)*z;}
+            const s=sh(), frame=G().frame();
+            const anchor=G().rectToAnchor(s,Math.max(frame.hdrW,cur.x),Math.max(frame.hdrH,cur.y),Math.max(1,cur.w),Math.max(1,cur.h),{editAs:'twoCell'});
+            const d=control.activeX?L.sheetObjects.createActiveX(s,control.type,anchor):L.sheetObjects.createControl(s,control.type,anchor,control.label);
+            if(!d)return;
+            O.tx(s.wb,L.N('Insert Form Control'),()=>O.setDrawings(s,s.drawings.concat(d)));
+            G().selectObject(d);G().syncObjects(true);
+            return;
+          }
           if (cur.w < 6 && cur.h < 6) { cur.w = (k === 'textbox' ? 96 : 72) * z * (96 / 72); cur.h = (k === 'textbox' ? 48 : 72) * z * (96 / 72); }
           DR.insertShape(k, cur, dir);
         },

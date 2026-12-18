@@ -98,6 +98,31 @@ test('worksheet button assignment updates both Office records and supports undo 
   }
 });
 
+test('new worksheet controls preserve option groups, links and independent native parts', async () => {
+  const wb=new L.model.Workbook(),sh=wb.addSheet('Controls'),data=wb.addSheet('Data'),api=L.sheetObjects;
+  const make=(type,r,c,height,width)=>api.createControl(sh,type,{
+    type:'two',from:{r,c},to:{r:r+height,c:c+width},editAs:'twoCell',
+  },type);
+  const box=make('group',1,1,8,6);sh.drawings.push(box);
+  const first=make('option',2,2,1,2);sh.drawings.push(first);
+  const second=make('option',4,2,1,2);sh.drawings.push(second);
+  const list=make('list',2,8,3,2);sh.drawings.push(list);
+  O.setValue(data,0,0,'North');O.setValue(data,1,0,'South');
+  assert.equal(api.bindControl(sh,box,'Data!$C$1',''),true);
+  assert.equal(api.bindControl(sh,list,'Data!$C$2','Data!$A$1:$A$2'),true);
+  assert.equal(api.changeControl(sh,second,1),true);
+  assert.equal(api.changeControl(sh,list,2),true);
+  assert.equal(data.get(0,2).v,2);
+  assert.deepEqual([first,second].map(d=>api.controlValue(sh,d.formControl)),[0,1]);
+  const {pkg,bytes}=await save(wb,'new-form-controls');
+  assert.deepEqual(caption(pkg),['GBox','Radio','Radio','List']);
+  assert.equal(pkg.names.filter(n=>n.startsWith('xl/ctrlProps/')&&n.endsWith('.xml')).length,4);
+  const reopened=await L.xlsxRead.read(bytes),sheet2=reopened.sheets[0];
+  assert.deepEqual(sheet2.drawings.map(d=>d.formControl?.type),['group','option','option','list']);
+  assert.deepEqual(sheet2.drawings.slice(1,3).map(d=>api.controlValue(sheet2,d.formControl)),[0,1]);
+  assert.deepEqual(api.controlItems(sheet2,sheet2.drawings.at(-1).formControl),['North','South']);
+});
+
 test('controls, OLE, mixed VML and sheet custom properties retain XML dependencies on ordinary saves', async t => {
   for (const kind of Object.keys(fixtures)) {
     const wb = await open(t, kind); if (!wb) return;

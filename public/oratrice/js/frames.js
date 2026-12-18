@@ -349,17 +349,51 @@
   }
   /** whether a kept frame can be written back as it came (unedited since it was opened) */
   F.intact = (shape, ctx) => { const record = shape.keep?.frame; return !!(record && ctx.frames?.get(key(record.fragment))?.intact); };
+  F.prepareOptionPeers=(slide,shape,edits)=>{
+    if(shape.activeX.type!=='OptionButton')return [];
+    const all=[];L.model.walk(slide.shapes,s=>{if(s.activeX)all.push(s);return true;});
+    const v=L.legacy.vba,peers=new Set(v.optionPeers(shape.activeX,edits,all.map(s=>s.activeX)));
+    return all.filter(s=>peers.has(s.activeX)).map(s=>{
+      const control=s.activeX,next={...control.edits,Value:0},record=s.keep?.frame;
+      if(control.created)v.validateEmbeddedControl(control,next);
+      else if(record)v.patchEmbeddedControl(K.package(record.fragment.source),record.fragment.part,control.relId,control.name,next);
+      else throw Error('The other option button cannot be edited.');
+      return {shape:s,control,next};
+    });
+  };
+  F.applyOptionPeers=changes=>{for(const {shape,control,next} of changes)shape.activeX={...control,edits:next};};
   F.editControl = function (shape) {
     const control=shape?.activeX,record=shape?.keep?.frame,pres=L.pres,slide=L.ed.slide();
-    if (!control?.fields?.length || !record || !window.VO?.vbForms) return;
-    const pkg=K.package(record.fragment.source);
-    return VO.vbForms.editEmbedded(control, edits => {
+    if (!control?.fields?.length || !(record||control.created) || !window.VO?.vbForms) return;
+    const pkg=record&&K.package(record.fragment.source);
+    return VO.vbForms.editEmbedded(control, (edits,name) => {
       if (L.pres!==pres || L.ed.slide()!==slide || !L.ed.selected().includes(shape) || shape.activeX!==control) return false;
-      L.legacy.vba.patchEmbeddedControl(pkg,record.fragment.part,control.relId,control.name,edits);
+      if(record)L.legacy.vba.patchEmbeddedControl(pkg,record.fragment.part,control.relId,control.name,edits);
+      else L.legacy.vba.validateEmbeddedControl(control,edits);
+      const records=L.nativeMacros.renameEmbeddedControl(pres,slide,control,name);
+      const peers=F.prepareOptionPeers(slide,shape,edits);
       L.hist.push(L.N('Edit Control'));
-      shape.activeX={...control,edits};
+      shape.activeX={...control,name,properties:{...control.properties,Name:name},edits,renamed:control.renamed||name!==control.name};
+      F.applyOptionPeers(peers);
+      if(control.created)shape.name=name;
+      if(records){pres.macros=records;L.nativeMacros.invalidateProject(pres);}
       L.ed.render();
     });
+  };
+  F.canAssignControlAction=shape=>!!shape?.activeX&&(shape.activeX.created||
+    /<(?:[\w.-]+:)?pic(?=[\s>])/.test(shape.keep?.frame?.fragment.xml||''));
+  F.assignControlAction=shape=>{
+    const owner=L.pres,slide=L.ed.slide(),control=shape.activeX;
+    const names=L.nativeMacros.names(owner);
+    const select=L.h('select',{'aria-label':L.t('Macro name')},L.h('option',{value:'',text:L.t('None')}),
+      ...names.map(name=>L.h('option',{value:name,text:name,translate:'no'})));
+    select.value=control.action??shape.link?.macro??'';
+    return L.ui.dialog({title:L.t('Control Action'),body:select,buttons:[{label:'OK',primary:true,onClick(){
+      if(L.pres!==owner||L.ed.slide()!==slide||!L.ed.selected().includes(shape)||shape.activeX!==control)return false;
+      const action=select.value;
+      if(action&&!L.nativeMacros.find(owner,action))return false;
+      L.ed.commit(L.N('Assign Macro'),()=>{shape.activeX={...control,action};});
+    }},{label:'Cancel',cancel:true}]}).done;
   };
   F.emit = function (shape, ctx) {
     const record = shape.keep?.frame; if (!record) return null;
@@ -373,9 +407,7 @@
     if (!group?.intact) { loss(savedAs(record.label, false)); return null; }
     if (group.emitted) return '';
     if (control) {
-      // A control's identities span the slide, its VML drawing and its ActiveX parts: a copy, a rotation or a group isn't kept yet
-      const now = box(shape), why = record.fragment.copy || record.fragment.source !== ctx.writer.pkg?.id ? 'This copy of an ActiveX control will be saved as its picture and won\'t work.'
-        : ['rot', 'flipH', 'flipV'].some(k => (now[k] || 0) !== (record.box?.[k] || 0)) ? 'This ActiveX control will be saved as its picture and stop working, because it was rotated or flipped here.'
+      const now = box(shape), why = ['rot', 'flipH', 'flipV'].some(k => (now[k] || 0) !== (record.box?.[k] || 0)) ? 'This ActiveX control will be saved as its picture and stop working, because it was rotated or flipped here.'
           : ctx.inGroup ? 'This ActiveX control will be saved as its picture and stop working, because it was grouped here.' : null;
       if (why) { loss(why); return null; }
     }
@@ -388,7 +420,25 @@
       }
       group.emitted = true;
       // controls belong to the slide's p:controls, after its shape tree (pptx-write.js)
-      if (control) { (ctx.controls ||= []).push(xml); return ''; }
+      if (control) {
+        if((record.fragment.copy||shape.activeX?.renamed)&&shape.activeX?.name){
+          const tree=K.parse(xml),nodes=[tree,...all(tree)].filter(e=>['control','cNvPr'].includes(e.localName)&&e.hasAttribute('name'));
+          xml=K.patch(xml,[...new Set(nodes)].map(e=>{
+            const a=X.source.get(e).attrs.find(a=>a.name==='name');
+            return {start:a.start,end:a.end,value:L.xesc(shape.activeX.name)};
+          }));
+        }
+        if(shape.activeX?.edits)xml=L.legacy.vba.refreshControlPreview(xml,ctx.writer,ctx.part,'ppt/media',shape.activeX);
+        if(Object.hasOwn(shape.activeX||{},'action')){
+          const node=all(K.parse(xml)).find(e=>e.localName==='cNvPr'),pos=node&&L.xmlTree.source.get(node);
+          if(!pos)throw Error('Control picture is unavailable');
+          const action=shape.activeX.action;
+          const link=action?'<a:hlinkClick xmlns:a="'+K.NS.a+'" xmlns:r="'+K.NS.rel+'" r:id="" action="ppaction://macro?name='+L.xesc(action)+'"/>':'';
+          const updated=K.mergeBag(K.raw(node),{['{'+K.NS.a+'}hlinkClick']:link});
+          xml=K.patch(xml,[{start:pos.start,end:pos.end,value:updated}]);
+        }
+        (ctx.controls ||= []).push(xml);return '';
+      }
       return L.comments.shapeIdentity(shape, ctx, xml);
     } catch (error) { group.intact = false; loss(savedAs(record.label, true), error); return null; }
   };

@@ -72,7 +72,7 @@
       ] },
       { id: 'developer', label: 'Developer', groups: [
         { label: 'Code', items: ['vbIde', 'macros', 'newUserForm', 'importFormProject', 'openFormProject'] },
-        { label: 'Controls', items: ['editActiveXControl'] },
+        { label: 'Controls', items: ['insertSlideActiveX', 'editActiveXControl', 'slideControlEvents', 'slideControlAction'] },
       ] },
     ],
     contextual: [

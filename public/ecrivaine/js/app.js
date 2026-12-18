@@ -309,7 +309,9 @@
     ui.openMenu([
       { label: '&Lines', icon: 'line', sub: ['drawLine', 'drawArrow', 'drawDblArrow'] },
       ...[['Basic Shapes', '&Basic Shapes', 'autoshapes'], ['Block Arrows', '&Block Arrows', 'arrowStyle'], ['Flowchart', '&Flowchart', 'diagram'], ['Stars and Banners', '&Stars and Banners', 'animation'], ['Callouts', '&Callouts', 'comment']].map(([g, label, icon]) => ({ label, icon, sub: [grid(L.geom.MENU[g])] })),
-      { label: '&Controls', icon: 'field', sub: ['insertFormText','insertFormCheck','insertFormList','-','editFormControl','-','newUserForm','importFormProject','openFormProject'] },
+      { label: '&Controls', icon: 'field', sub: ['insertFormText','insertFormCheck','insertFormList','editFormControl','-',
+        {label:'Content Controls',sub:['insertContentText','insertContentCheck','insertContentDate','insertContentList','insertContentCombo','wordContentControlProperties','wordContentControlEvents','wordRemoveContentControl']},
+        'insertWordActiveX','wordControlDesignMode','wordActiveXProperties','wordActiveXEvents','-','newUserForm','importFormProject','openFormProject'] },
       '-', { label: '&More AutoShapes...', icon: 'clipart', run: () => L.panes && L.panes.task.show('clipart') },
     ], { left: r.left, bottom: r.bottom }, { selectFirst: !at });
   };

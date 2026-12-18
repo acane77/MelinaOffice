@@ -72,7 +72,8 @@
       {
         label: '&Insert', items: ['newSlide', 'duplicateSlide', '-', 'insertSlideNumber', 'insertDateTime', 'insertSymbol', 'insertEquation', '-', 'slidesFromFiles', 'slidesFromOutline', '-',
           { label: '&Picture', icon: 'picture', sub: ['insertClipArt', 'insertPicture', 'photoAlbum', '-', { label: '&AutoShapes', icon: 'autoshapes', run: () => openAutoShapes() }, 'insertWordArt'] },
-          'insertDiagram', 'textBox', 'insertMedia', 'insertChart', 'insertTable', '-', 'hyperlink'],
+          'insertDiagram', 'textBox', 'insertMedia', 'insertChart', 'insertTable', '-',
+          { label: '&Controls', icon: 'field', sub: ['insertSlideActiveX','editActiveXControl','slideControlEvents','slideControlAction'] }, 'hyperlink'],
       },
       { label: 'F&ormat', items: ['fontDlg', 'bulletsDlg', { label: '&Alignment', sub: ['alignLeft', 'alignCenter', 'alignRight', 'justify'] }, 'lineSpacing', 'changeCase', 'replaceFonts', '-', 'slideDesign', 'slideLayout', 'background', '-', 'formatObject', 'editActiveXControl'] },
       { label: '&Tools', items: ['spelling', '-', { label: '&Macro', sub: ['macros', '-', 'newUserForm', 'importFormProject', 'openFormProject'] }, '-', 'autocorrectDlg', 'customize', 'optionsDlg'] },
@@ -1127,7 +1128,7 @@ addEventListener('resize',fit);fit();show(0);<\/script></body></html>`], { type:
     if (!shapes.length) return;
     E.commit(L.N('Duplicate'), () => {
       const slide = E.slide();
-      E.sel = M.dupMany(shapes).map((c) => { M.translate(c, 12, 12); slide.shapes.push(c); return c.id; });
+      E.sel = M.dupMany(shapes,slide).map((c) => { M.translate(c, 12, 12); slide.shapes.push(c); return c.id; });
     });
   };
   A.selectAll = function () {
@@ -1889,7 +1890,7 @@ addEventListener('resize',fit);fit();show(0);<\/script></body></html>`], { type:
       if (!slide) return;
       E.commit(L.N('Paste'), () => {
         const ids = [];
-        for (const d of M.dupMany(c.shapes)) {
+        for (const d of M.dupMany(c.shapes,slide)) {
           const clash = slide.shapes.some((x) => Math.abs(x.x - d.x) < 1 && Math.abs(x.y - d.y) < 1);
           if (clash) M.translate(d, 12, 12);
           slide.shapes.push(d);

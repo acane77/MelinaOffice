@@ -50,15 +50,30 @@ These stay **Not implemented**, gap **G-STORY**: line, screen, and page movement
 | Selection.GoTo, Selection.GoToNext, Selection.GoToPrevious | same signatures as Range |
 | Selection.Information | `Information(Type)` |
 
+## Native form fields and content controls
+
+| Member | Operation |
+|---|---|
+| Document.ContentControls, Document.FormFields | Collections of the document's native controls, with Count and Item |
+| ContentControl.ID, Type, Range | Read the native control identity, type and current content range |
+| ContentControl.Title, Tag, LockContents, LockContentControl | Read or set native metadata and locking properties |
+| ContentControl.Checked | Read or set a supported check box's native value |
+| FormField.Name, Type | Read the legacy form field identity and type |
+| FormField.Result, Enabled, EntryMacro, ExitMacro | Read or set the supported native field value and settings |
+| FormField.CheckBox, DropDown | Read the corresponding form field object |
+| CheckBox.Valid, Value | Read validity and read or set the check box value |
+| DropDown.Valid, Value | Read validity and read or set the one-based selected item |
+
+Other members of these types, including collection Add through the DOM, remain G-ENGINE. The UI creates native fields and content controls. Native Word content-control enter/exit and legacy field entry/exit procedures run through the document VBA project after explicit consent.
+
 ## Objects with no document operation
 
 Every member of these objects is **Not implemented**. A later implementation adds a row of its own and stops inheriting this note.
 
 | Object | Gap |
 |---|---|
-| ContentControls, ContentControl | G-ENGINE. Content controls are kept in the package when present. There is no editor for adding, deleting, or rewriting them. |
 | XMLNodes, XMLNode, CustomXMLParts, CustomXMLPart | G-ENGINE. No custom-XML edit API. |
-| FormFields, FormField, CheckBox, DropDown, TextInput | G-ENGINE. No legacy form-field editor. |
+| TextInput | G-ENGINE. Legacy text field value is available through FormField.Result. |
 | Frames, Frame | G-ENGINE. Frame properties are stored on a paragraph. There is no Frames collection. |
 | Subdocuments | G-ENGINE. No master-document editor. |
 | MailMerge, MailMergeFields, MailMergeDataSource | G-ENGINE. No mail-merge data source. The mail-merge UI is not an object model. |

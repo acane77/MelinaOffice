@@ -85,6 +85,8 @@
       { id: 'developer', label: 'Developer', groups: [
         { label: 'Code', items: ['vbIde', 'macros', 'newUserForm', 'importFormProject', 'openFormProject'] },
         { label: 'Controls', items: [
+          { drop: 'Content Controls', icon: 'field', menu: open(['insertContentText','insertContentCheck','insertContentDate','insertContentList','insertContentCombo','wordContentControlProperties','wordContentControlEvents','wordRemoveContentControl']) },
+          'insertWordActiveX', 'wordControlDesignMode', 'wordActiveXProperties', 'wordActiveXEvents',
           { drop: 'Legacy Tools', icon: 'field', menu: open(['insertFormText', 'insertFormCheck', 'insertFormList']) },
           'editFormControl',
         ] },

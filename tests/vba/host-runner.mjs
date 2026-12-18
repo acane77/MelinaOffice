@@ -401,13 +401,14 @@ if(process.env.VBA_AUDIT==='1'){
 }
 if(process.env.VBA_M7==='1'){
   const {nativeFormProject}=await import('./form-fixture.mjs');
-  const zip=await L.zip.read(sample), native=nativeFormProject(B,true), entries=[];
+  const zip=await L.zip.read(sample), native=nativeFormProject(B,true,true), entries=[];
   for(const item of new Set(zip.values()))entries.push({name:item.name,data:item.name===folder+'/vbaProject.bin'?native:await item.bytes()});
   d=await loadDoc(new Uint8Array(await (await L.zip.write(entries)).arrayBuffer()));set(d);
   got.length=0;L.ui.msg=async text=>{got.push(String(text));return 0;};
   await L.macros.run('Hello');
   console.log(app,'M7 native UserForm',got);
   assert(got.includes('M7_INITIALIZE')&&got.includes('Ready')&&got.includes('M7_AFTER'),'native UserForm execution incomplete');
+  assert(got.filter(s=>s==='M7_QUERYCLOSE').length===2&&got.filter(s=>s==='M7_TERMINATE').length===1,'native QueryClose cancellation or Terminate incomplete');
   const after=await project(await save(d));
   assert(Buffer.from(after).equals(Buffer.from(native)),'unmodified UserForm project did not round trip exactly');
   const info=L.nativeMacros.projectInfo(d), records=structuredClone(info.modules), form=records.find(m=>m.kind==='form');

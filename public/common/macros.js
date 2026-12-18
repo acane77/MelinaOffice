@@ -377,6 +377,10 @@
     const active=projectSessions.get(host)?.active;
     return !active||active.sig===projectSignature(active.doc)&&host.macroMachine?.state!=='stopped';
   }
+  function projectRunning(d){
+    const host=L.vb?.current?.(),state=host&&projectSessions.get(host);
+    return !!(state?.active?.doc===d&&(state.loading||state.running)||host?.script&&machineOwners.get(host.script)?.doc===d);
+  }
   function closeProjects(host){
     const state=projectSessions.get(host);if(!state)return;
     for(const slot of state.parked.values())stopSlot(slot);
@@ -406,7 +410,10 @@
         finally{state.loading=false;}
       }
       if(current()!==d||projectSignature(d)!==sig||state.active?.sig!==sig){invalidateProject(d,true);return;}
-      return await host.runSaved(name);
+      const machineOwner=machineOwners.get(host.macroMachine);
+      if(machineOwner&&typeof name==='object')machineOwner.controlEvent=name;
+      try{return await host.runSaved(name);}
+      finally{if(machineOwner)delete machineOwner.controlEvent;}
     }finally{
       state.running=false;
       if(state.active?.doc===d&&state.active.sig!==projectSignature(d))invalidateProject(d,true);
@@ -424,6 +431,198 @@
       throw new Error(message(N('The macro action does not name an available macro in this project.')));
     return runProject(d,current,target,false);
   }
+  const controlEventSignatures={
+    Click:'',Change:'',
+    DblClick:'ByVal Cancel As MSForms.ReturnBoolean',
+    KeyPress:'ByVal KeyAscii As MSForms.ReturnInteger',
+    KeyDown:'ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer',
+    KeyUp:'ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer',
+    MouseDown:'ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single',
+    MouseUp:'ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single',
+  };
+  const tabEventIndex='ByVal Index As Long';
+  function controlProcedureNames(d,placement){
+    if(!d||!placement)return [];
+    const binding=L.dom?.projectObjects?.(d).find(b=>b.placement===placement);
+    const source=binding&&modules(d).find(m=>m.kind==='document'&&m.moduleName.toLowerCase()===binding.name.toLowerCase())?.source;
+    if(!source)return [];
+    return [...source.matchAll(/^[ \t]*(?:(?:Private|Public|Friend|Static)[ \t]+)*Sub[ \t]+([A-Za-z_]\w*)_[A-Za-z_]\w*[ \t]*(?:\(|$)/gim)].map(m=>m[1]);
+  }
+  function renameEmbeddedControl(d,placement,control,name){
+    if(name===control.name)return null;
+    if(!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(name))throw new Error(message(N('Enter a valid Visual Basic control name.')));
+    const lower=name.toLowerCase(),old=control.name;
+    if(lower!==old.toLowerCase()&&((L.dom?.projectControls?.(placement)||[]).some(c=>c.name.toLowerCase()===lower)||
+        controlProcedureNames(d,placement).some(n=>n.toLowerCase()===lower)))
+      throw new Error(message(N('A control with this name already exists.')));
+    const binding=L.dom?.projectObjects?.(d).find(b=>b.placement===placement),rename=root.VB6Engine?.renameSymbol;
+    const records=modules(d);
+    if(!records.length)return null;
+    if(!rename||!binding||!projectInfo(d)?.editable)throw new Error(message(N('This VBA project cannot be edited.')));
+    let changed=false;
+    const next=records.map(m=>{
+      const source=rename(m.source,old,name);
+      if(source===m.source)return m;
+      if(m.kind!=='document'||m.moduleName.toLowerCase()!==binding.name.toLowerCase()||!moduleEditable(m)||
+          rename(m.source,name,'MelinaReservedControlName')!==m.source&&lower!==old.toLowerCase()||
+          !sameAttributes(m.source,source))
+        throw new Error(message(N('The control name is referenced by VBA code that cannot be safely renamed.')));
+      changed=true;return {...m,source};
+    });
+    return changed?next:null;
+  }
+  function renameUserFormSource(records,module,design){
+    const rename=root.VB6Engine?.renameSymbol;
+    if(!rename)return module.source;
+    const before=new Map((module.formDesign?.controls||[]).map(c=>[c.id,c]));
+    let source=module.source;
+    for(const control of design.controls){
+      const old=before.get(control.id)?.name,name=control.name;
+      if(!old||old===name)continue;
+      if(records.some(m=>m!==module&&rename(m.source,old,name)!==m.source)||
+          old.toLowerCase()!==name.toLowerCase()&&rename(source,name,'MelinaReservedControlName')!==source)
+        throw new Error(message(N('The control name is referenced by VBA code that cannot be safely renamed.')));
+      source=rename(source,old,name);
+    }
+    if(!sameAttributes(module.source,source))throw new Error(message(N('The control name is referenced by VBA code that cannot be safely renamed.')));
+    return source;
+  }
+  const sameAttributes=(a,b)=>JSON.stringify(attrLines(a))===JSON.stringify(attrLines(b));
+  function controlEventSignature(control,event){
+    const signature=controlEventSignatures[event];
+    if(control?.type==='TabStrip'&&['Click','DblClick'].includes(event))return tabEventIndex+(signature?', '+signature:'');
+    return signature;
+  }
+  function formEventChoices(target){
+    if(target.type==='Form')return [
+      {name:'Initialize',signature:''},{name:'Activate',signature:''},
+      {name:'QueryClose',signature:'Cancel As Integer, CloseMode As Integer'},{name:'Terminate',signature:''},
+      {name:'AddControl',signature:'ByVal Control As MSForms.Control'},{name:'RemoveControl',signature:'ByVal Control As MSForms.Control'},
+    ];
+    const type=target.type==='SSTab'?'MultiPage':target.type;
+    const events=['TextBox','CheckBox','OptionButton','ToggleButton','ComboBox','ListBox','MultiPage','TabStrip','ScrollBar','SpinButton'].includes(type)?['Change']:[];
+    if(type==='SpinButton')events.push('SpinUp','SpinDown');
+    if(type==='ScrollBar')events.push('Scroll');
+    if(!['MultiPage','ScrollBar','SpinButton'].includes(type))events.push('Click','DblClick','MouseDown','MouseUp');
+    if(!['Label','Image','Frame','MultiPage'].includes(type))events.push('KeyDown','KeyPress','KeyUp');
+    const entries=events.map(name=>({name,signature:controlEventSignature({type},name)||''}));
+    if(['Frame','MultiPage'].includes(type))for(const name of ['AddControl','RemoveControl'])entries.push({name,signature:type==='MultiPage'?'ByVal Index As Long, ByVal Control As MSForms.Control':'ByVal Control As MSForms.Control'});
+    return entries;
+  }
+  function controlEntry(d,placement,control,event){
+    if(!control?.name||!Object.hasOwn(controlEventSignatures,event)||!/^[A-Za-z_][A-Za-z0-9_]*$/.test(control.name))return null;
+    const binding=L.dom?.projectObjects?.(d).find(b=>b.placement===placement);
+    if(L.dom?.projectControls&&L.dom.projectControls(placement).filter(c=>c.name.toLowerCase()===control.name.toLowerCase()).length!==1)return null;
+    return binding?{module:binding.name,procedure:control.name+'_'+event,event,signature:controlEventSignature(control,event)}:null;
+  }
+  function hasEvent(d,entry) {
+    if(!entry)return false;
+    const mod=modules(d).find(m=>m.kind==='document'&&m.moduleName.toLowerCase()===entry.module.toLowerCase());
+    return !!mod&&new RegExp('^[ \\t]*(?:(?:Private|Public|Friend|Static)[ \\t]+)*Sub[ \\t]+'+entry.procedure+'[ \\t]*(?:\\(|$)','im').test(mod.source);
+  }
+  const hasControlEvent=(d,placement,control,event)=>hasEvent(d,controlEntry(d,placement,control,event));
+  async function runControlEvent(d,current,placement,control,event,args=[],widget){
+    if(!d||current()!==d||!hasControlEvent(d,placement,control,event))return;
+    await L.vb.engine();
+    if(current()!==d||!hasControlEvent(d,placement,control,event))return;
+    const entry=controlEntry(d,placement,control,event);
+    const values=args.slice();
+    if(event==='DblClick')values.push({ref:new root.VB6Engine.Cell('Boolean',0)});
+    if(control.type==='TabStrip'&&['Click','DblClick'].includes(event))values.unshift(widget?.props.Tab??0);
+    if(['MouseDown','MouseUp'].includes(event)&&values.length===4){values[2]/=20;values[3]/=20;}
+    const liveValues=widget?Object.fromEntries(control.fields.filter(key=>widget.props[key]!==undefined).map(key=>[key,widget.props[key]])):{};
+    return runProject(d,current,{...entry,args:values,placement,name:control.name,liveValues},false);
+  }
+  const contentControlSignatures={OnEnter:'ByVal ContentControl As ContentControl',OnExit:'ByVal ContentControl As ContentControl, Cancel As Boolean',
+    AfterAdd:'ByVal NewContentControl As ContentControl, ByVal InUndoRedo As Boolean',BeforeDelete:'ByVal OldContentControl As ContentControl, ByVal InUndoRedo As Boolean',
+    BeforeStoreUpdate:'ByVal ContentControl As ContentControl, Content As String',BeforeContentUpdate:'ByVal ContentControl As ContentControl, Content As String'};
+  function contentControlEntry(d,event){
+    if(!Object.hasOwn(contentControlSignatures,event)||!L.dom?.projectContentControl)return null;
+    const binding=L.dom.projectObjects(d).find(b=>b.placement===d&&b.type==='Document');
+    return binding?{module:binding.name,procedure:'Document_ContentControl'+event,event,signature:contentControlSignatures[event]}:null;
+  }
+  const hasContentControlEvent=(d,event)=>hasEvent(d,contentControlEntry(d,event));
+  async function runContentControlEvent(d,current,key,event,value=false){
+    const entry=contentControlEntry(d,event);
+    const dataEvent=['BeforeStoreUpdate','BeforeContentUpdate'].includes(event);
+    if(!hasEvent(d,entry)||current()!==d)return dataEvent?value:true;
+    await L.vb.engine();
+    const cancel=event==='OnExit'?new root.VB6Engine.Cell('Boolean',0):null;
+    const content=dataEvent?new root.VB6Engine.Cell('String',String(value)):null;
+    const args=cancel?[null,{ref:cancel}]:content?[null,{ref:content}]:['AfterAdd','BeforeDelete'].includes(event)?[null,!!value]:[null];
+    await runProject(d,current,{...entry,args,contentControlKey:key,placement:d},false);
+    return content?content.get():!cancel||!cancel.get();
+  }
+  function resolveControlEvent(machine,entry,host){
+    const owner=machineOwners.get(machine)?.doc;
+    if(!owner||!entry?.module||!entry?.procedure)return null;
+    if(!L.dom?.projectObjects?.(owner).some(b=>b.name===entry.module&&b.placement))return null;
+    const name=entry.module.toLowerCase();
+    if(!modules(owner).some(m=>m.kind==='document'&&m.moduleName.toLowerCase()===name))return null;
+    const instance=machine.instances.get(name),proc=instance?.module.procedures.get(entry.procedure.toLowerCase());
+    if(proc?.kind!=='sub'||proc.external||proc.params.length!==entry.args?.length)return null;
+    const args=entry.args.slice();
+    if(entry.contentControlKey!=null){
+      const object=L.dom.projectContentControl(owner,entry.contentControlKey);
+      if(!object||!host)return null;
+      const rec=host.ir.intern(object,'ContentControl');args[0]=host.objectFor(rec.handle,rec.type);
+    }
+    return {instance,proc,args};
+  }
+  function eventHandler(d,entry) {
+    const info=projectInfo(d);
+    if(!entry||!info?.editable)return null;
+    const records=info.modules.slice();
+    let index=records.findIndex(m=>m.moduleName.toLowerCase()===entry.module.toLowerCase());
+    if(index<0){
+      const main=hostMain(d);
+      const host=hostModules(d,main).find(m=>m.name===entry.module);
+      if(!host||relation(d)&&main!=='ppt/presentation.xml')return null;
+      records.push(documentModule(host,records));
+      index=records.length-1;
+    }
+    if(records[index].kind!=='document'||!moduleEditable(records[index]))return null;
+    return {entry,info,records,index};
+  }
+  function documentModule(host,records){
+    const {name,source}=host;
+    return {moduleName:name,name,kind:'document',source:'Attribute VB_Name = "'+name+'"\r\n'+source,
+      projectId:records[0]?.projectId||'{'+L.opc.uuid().toUpperCase()+'}'};
+  }
+  function controlEvents(d,placement,control,current){
+    const event=['TextBox','ComboBox','ListBox','SpinButton','ScrollBar'].includes(control.type)?'Change':'Click';
+    return editEventBinding(d,current,event,Object.keys(controlEventSignatures),name=>controlEntry(d,placement,control,name));
+  }
+  function contentControlEvents(d,current){
+    return editEventBinding(d,current,'OnEnter',Object.keys(contentControlSignatures),name=>contentControlEntry(d,name));
+  }
+  function editEventBinding(d,current,event,eventNames,entryFor){
+    if(!eventHandler(d,entryFor(event)))return;
+    const choices=names(d);
+    const select=L.h('select',{'aria-label':L.t('Macro name')},...choices.map(name=>L.h('option',{value:name,text:name,translate:'no'})),
+      L.h('option',{value:'',text:L.t('New Event Procedure')}));
+    const events=L.h('select',{'aria-label':L.t('Event')},...eventNames.map(name=>L.h('option',{value:name,text:name,translate:'no'})));
+    events.value=event;
+    const body=L.h('div',{class:'col'},L.h('label',{class:'row'},L.t('Macro name'),select),L.h('label',{class:'row'},L.t('Event'),events));
+    return L.ui.dialog({title:L.t('Assign Macro'),body,buttons:[{label:'OK',primary:true,onClick(close){
+      const handler=eventHandler(d,entryFor(events.value));
+      if(!handler)return false;
+      const {entry,info,records,index}=handler;
+      if(current()!==d||select.value&&!choices.includes(select.value)||entryFor(event)?.module!==entry.module)return false;
+      if(hasEvent(d,entry)){
+        close(0);
+        queueMicrotask(()=>L.vbIde.openNativeProject({module:entry.module,procedure:entry.procedure}));
+        return false;
+      }
+      const record=records[index],target=select.value;
+      if(target&&!/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?$/.test(target))return false;
+      const source=record.source+'\r\nPrivate Sub '+entry.procedure+'('+entry.signature+')\r\n'+(target?'    Call '+target+'\r\n':'\r\n')+'End Sub\r\n';
+      void L.macros.applyProject(d,info.token,records.map((m,i)=>i===index?{...m,source}:m)).then(ok=>{
+        if(ok){close(0);if(!target)queueMicrotask(()=>L.vbIde.openNativeProject({module:entry.module,procedure:entry.procedure}));}
+      }).catch(error=>L.ui.msg(error.message,{icon:'warn'}));
+      return false;
+    }},{label:'Cancel',cancel:true}]}).done;
+  }
   // Keep the owning document out of serialized module records and project
   // settings. Only the runtime view carries this context.
   const runtimeOwners=new WeakMap();
@@ -432,13 +631,23 @@
     const executable=x=>x.kind==='standard'||x.kind==='document'&&boundNames.has(x.moduleName.toLowerCase())||x.kind==='class'&&!/^\s*Attribute\s+VB_PredeclaredId\s*=\s*True\s*$/im.test(x.source);
     const original=baselines.get(d.pkg)?.project?.modules||[];
     const result=records.flatMap(m=>{
-      if(executable(m))return [m];
+      if(executable(m)){
+        if(m.kind!=='document')return [m];
+        const source=m.source.replace(/^(\s*(?:Private\s+|Public\s+)?Sub\s+\w+_(?:KeyDown|KeyUp|KeyPress|DblClick)\s*\([^\r\n]*)/gim,line=>
+          line.replace(/ByVal\s+(\w+)\s+As\s+MSForms\.ReturnInteger/gi,'ByRef $1 As Integer')
+            .replace(/ByVal\s+(\w+)\s+As\s+MSForms\.ReturnBoolean/gi,'ByRef $1 As Boolean').replace(/As\s+(?:MSForms\.)?fmShiftState\b/gi,'As Integer'))
+          .replace(/^(\s*(?:Private\s+|Public\s+)?Sub\s+Document_ContentControl(?:OnEnter|OnExit|AfterAdd|BeforeDelete|BeforeStoreUpdate|BeforeContentUpdate)\s*\([^\r\n]*)/gim,line=>line.replace(/As\s+(?:Word\.)?ContentControl\b/gi,'As Object'));
+        return [{...m,source}];
+      }
       if(m.kind!=='form')return [];
       const design=m.formDesign||original.find(x=>x.name===m.moduleName)?.form;
       // Office passes an MSForms.ReturnInteger object for KeyPress. The
       // portable control layer passes its mutable Integer cell instead. Keep
       // the Office signature in stored source, and adapt only the runtime view.
-      const source=m.source.replace(/^(\s*(?:Private\s+|Public\s+)?Sub\s+\w+_KeyPress\s*\(\s*)ByVal\s+(\w+)\s+As\s+MSForms\.ReturnInteger(\s*\))/gim,'$1$2 As Integer$3');
+      const source=m.source.replace(/^(\s*(?:Private\s+|Public\s+)?Sub\s+\w+_(?:KeyDown|KeyUp|KeyPress|DblClick)\s*\([^\r\n]*)/gim,line=>
+        line.replace(/ByVal\s+(\w+)\s+As\s+MSForms\.ReturnInteger/gi,'ByRef $1 As Integer')
+          .replace(/ByVal\s+(\w+)\s+As\s+MSForms\.ReturnBoolean/gi,'ByRef $1 As Boolean').replace(/As\s+(?:MSForms\.)?fmShiftState\b/gi,'As Integer'))
+        .replace(/^(\s*(?:Private\s+|Public\s+)?Sub\s+\w+_(?:AddControl|RemoveControl)\s*\([^\r\n]*)/gim,line=>line.replace(/As\s+(?:MSForms\.)?Control\b/gi,'As Object'));
       return design&&!design.unsupported.length?[{...m,source,form:design}]:[];
     });
     runtimeOwners.set(result,d);
@@ -451,7 +660,12 @@
       : modules(d).map(x=>m && x.moduleName===m.moduleName && source!=null?{...x,source}:x);
     return runtimeRecords(d,records);
   }
-  function bindingSignature(d) { return native(d)?excelBindings(d)||'':''; }
+  function bindingSignature(d) {
+    if(!native(d))return '';
+    const controls=(L.dom?.projectObjects?.(d)||[]).flatMap(b=>(L.dom.projectControls?.(b.placement)||[])
+      .map(c=>[b.name,c.name,c.identity||'']));
+    return JSON.stringify([excelBindings(d),controls.sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))]);
+  }
   function nativeDraft(d) { return !!d && (native(d) || !(d.macros||[]).length && !legacy(d)); }
   function projectBindings(macros) {
     const owner=runtimeOwners.get(macros);
@@ -531,14 +745,51 @@
         return result;
       };
     }
-    projectBindings(macros).forEach(({name,object,type},i)=>{
+    projectBindings(macros).forEach(({name,object,type,placement},i)=>{
       const field=instance.fields.get(('MelinaProjectBinding'+(i+1)).toLowerCase());
       if(!field || !object)throw new Error('Native VBA project owner is unavailable');
       const rec=host.ir.intern(object,type);
       const value=host.objectFor(rec.handle,rec.type);
       field.set(value);
       const documentModule=machine.instances.get(name.toLowerCase());
-      if(documentModule?.module.kind==='document')documentModule.hostObject=value;
+      if(documentModule?.module.kind==='document'){
+        documentModule.hostObject=value;
+        for(const control of L.dom.projectControls?.(placement)||[]){
+          const key=control.name.toLowerCase();
+          if(documentModule.fields.has(key))continue;
+          documentModule.fields.set(key,new host.engine.Cell('Object',controlAutomation(machine,control,placement),true));
+        }
+        if(type==='Slide')field.set(documentModule);
+      }
+    });
+  }
+  function controlAutomation(machine,site,placement){
+    const model=site.read(),properties=model.properties;
+    const keys=['Caption','Text','Value','Enabled','Visible','Width','Height','Left','Top','Min','Max','ListIndex','TabIndex'];
+    const textValue=['TextBox','ComboBox','ListBox'].includes(model.type);
+    const aliases=textValue?{Value:'Text'}:{};
+    const members=[{name:'Name',modes:[2],params:[]}];
+    for(const name of keys){
+      const key=aliases[name]||name;
+      if(!Object.hasOwn(properties,key))continue;
+      members.push({name,modes:model.fields.includes(key)?[2,4]:[2],params:[]});
+    }
+    const defaultMember=members.some(m=>m.name==='Value')?'Value':null;
+    return machine.automation.adopt({
+      metadata:{members,...(defaultMember?{defaultMember}:{})},
+      release(){},
+      invoke(name,mode,args){
+        const current=site.read();
+        if(!current||current.name!==site.name)throw new Error('The native control is no longer available');
+        const key=aliases[name]||name;
+        const event=machineOwners.get(machine)?.controlEvent,live=event?.placement===placement&&event.name===site.name?event.liveValues:null;
+        if(mode===2)return {value:name==='Name'?site.name:live?.[key]??current.edits?.[key]??current.properties[key]};
+        const old=current.properties[key],flag=key==='Value'&&['CheckBox','OptionButton','ToggleButton'].includes(current.type);
+        const value=typeof old==='number'?(flag&&Number(args[0])===-1?1:Number(args[0])):String(args[0]??'');
+        if(!current.fields.includes(key)||!site.write(key,value))throw new Error('The native control property could not be changed');
+        if(live)live[key]=value;
+        return {value:undefined};
+      },
     });
   }
   // Suppress only repeated explicit runs of the same open, unchanged saved
@@ -563,7 +814,7 @@
       token:snapshot(d),editable:nativeDraft(d)&&editable(d,'')&&modules(d).length===(d.macros||[]).length,
       modules:modules(d).map(m=>{
         const form=m.kind==='form'&&project?.modules.find(x=>x.name===m.moduleName)?.form;
-        return {...m,...(form&&!form.unsupported.length?{formDesign:structuredClone(m.formDesign||form)}:{})};
+        return {...m,...(form?{formDesign:structuredClone(m.formDesign||form)}:{})};
       }),
       references:(project?.references||[]).map(r=>({id:r.id,text:r.text,libid:r.libid,relativeLibid:r.relativeLibid})),
       status:status(d)};
@@ -578,15 +829,21 @@
     const m=p?.modules.find(x=>x.name===module?.moduleName);
     if(!projectInfo(doc)?.editable||!moduleEditable(module))return null;
     const draftFields=target=>[
-      ...Object.keys(target.properties).filter(k=>['ClientWidth','ClientHeight','Left','Top','Width','Height','Caption','Text','Value','Style','FontName','FontSize','FontBold','Alignment','Default','TabIndex','Min','Max','SmallChange','LargeChange','Orientation'].includes(k)),
+      ...Object.keys(target.properties).filter(k=>['ClientWidth','ClientHeight','Left','Top','Width','Height','Caption','Text','Value','Style','FontName','FontSize','FontBold','FontItalic','FontUnderline','FontStrikethrough','Alignment','Default','Cancel','TabIndex','TabStop','Visible','Tag','ToolTipText','BackColor','ForeColor','Min','Max','SmallChange','LargeChange','Orientation','BorderStyle','ScrollBars','MaxLength','PasswordChar','MultiSelect'].includes(k)),
+      ...(['Form','Frame','SSTab'].includes(target.type)?[]:['Enabled','BackStyle','Locked']),
+      ...(target.type==='OptionButton'?['GroupName']:[]),
+      ...(target.type==='TabStrip'?['Tabs','Tab']:[]),
+      ...(target.type==='Form'?[]:['Name']),
       ...(['Form','Image'].includes(target.type)?['Picture']:[]),
     ];
-    if(!m)return {allowStructure:true,allowAdd:true,allowContainers:true,fieldsFor:draftFields,validate:design=>L.legacy.vba.writeForm(design).design};
-    if(!m.form||m.form.unsupported.length||m.form.controls.some(c=>c.parent||['Frame','MultiPage'].includes(c.type)))return null;
+    if(!m)return {allowStructure:true,allowAdd:true,allowContainers:true,allowPages:true,fieldsFor:draftFields,eventsFor:formEventChoices,validate:design=>L.legacy.vba.writeForm(design).design};
+    if(!m.form)return null;
     const v=L.legacy.vba, f=p.cfb.stream(m.name+'/f'),o=p.cfb.stream(m.name+'/o');
     if(!f||!o)return null;
-    const fields=v.formEditableFields(f,o,m.name);
-    return fields?{allowStructure:true,allowAdd:v.canAddFormControls(f,o,m.name),fieldsFor:target=>fields[target.id]||draftFields(target),validate:design=>v.patchForm(f,o,m.name,design).design}:null;
+    const flat=!m.form.unsupported.length&&!m.form.controls.some(c=>c.parent||['Frame','MultiPage'].includes(c.type));
+    const fields=v.storageEditableFields(p.cfb,m.name);
+    return {allowStructure:true,allowAdd:!flat||v.canAddFormControls(f,o,m.name),allowContainers:true,allowPages:true,keepSelection:true,fieldsFor:target=>fields[target.id]||draftFields(target),eventsFor:formEventChoices,
+      validate:design=>v.patchFormStorage(p.cfb,m.name,design).design};
   }
   // Existing hidden attributes are source metadata, not ordinary editor text.
   // Unsupported designer modules and protected/signed projects remain opaque.
@@ -602,7 +859,7 @@
   function newModule(d,records,kind,name,source='',formBase=null) {
     if(!['standard','class','form'].includes(kind))throw new Error(message(N('This VBA module kind cannot be created.')));
     const used=new Set(records.map(m=>m.moduleName.toLowerCase()));
-    const main=d.pkg?.main||(Array.isArray(d.sheets)?'xl/workbook.xml':L.dom?.projectObjects?.(d)?.some(x=>x.name==='ThisDocument')?'word/document.xml':'');
+    const main=hostMain(d);
     for(const m of hostModules(d,main))used.add(m.name.toLowerCase());
     const base=d.pkg&&baselines.get(d.pkg);
     for(const e of base?.project?.cfb.entries||[])if(/^VBA\//i.test(e.path))used.add(e.path.slice(4).toLowerCase());
@@ -650,7 +907,7 @@
           if(JSON.stringify(m.formDesign)!==JSON.stringify(prev.formDesign||baseForm?.form)){
             if(baseForm){
               const cfb=baselines.get(d.pkg).project.cfb;
-              const design=v.patchForm(cfb.stream(prev.moduleName+'/f'),cfb.stream(prev.moduleName+'/o'),prev.moduleName,m.formDesign).design;
+              const design=v.patchFormStorage(cfb,prev.moduleName,m.formDesign).design;
               if(JSON.stringify(design)===JSON.stringify(baseForm.form))delete copy.formDesign;
               else copy.formDesign=design;
             }else copy.formDesign=v.writeForm(m.formDesign).design;
@@ -663,7 +920,9 @@
         const source=String(m.source).replace(/\r\n|\r|\n/g,eol);
         v.encode(source,cp);next.push({...copy,source});
       }else{
-        const expected=newModule(d,next,m.kind,m.moduleName,'',m.formBase);
+        const main=hostMain(d);
+        const host=m.kind==='document'&&(!relation(d)||main==='ppt/presentation.xml')&&hostModules(d,main).find(x=>x.name===m.moduleName);
+        const expected=host?documentModule(host,next):newModule(d,next,m.kind,m.moduleName,'',m.formBase);
         if(JSON.stringify(attrLines(m.source))!==JSON.stringify(attrLines(expected.source)))
           throw new Error(message(N('Hidden VBA attributes cannot be changed in this editor.')));
         const source=String(m.source).replace(/\r\n|\r|\n/g,'\r\n');
@@ -672,7 +931,10 @@
     }
     if(current()!==d||snapshot(d)!==token)return false;
     if(JSON.stringify(next)===JSON.stringify(original))return true;
-    return change(N('Save VBA Project'),draft=>draft.splice(0,draft.length,...next));
+    return change(N('Save VBA Project'),draft=>{
+      L.dom?.freezeProjectBindings?.(d,next);
+      draft.splice(0,draft.length,...next);
+    });
   }
   async function importFormProject(doc,records,files){
     const v=await codec(),engine=await L.vb.engine();
@@ -758,10 +1020,14 @@
     if(choice!==0 || current()!==d || JSON.stringify(d.macros)!==snapshot) return false;
     return change(N('Migrate Macros'),next=>next.splice(0,next.length,...records));
   }
+  function hostMain(d){
+    return d.pkg?.main||(Array.isArray(d.sheets)?'xl/workbook.xml':Array.isArray(d.slides)?'ppt/presentation.xml':'word/document.xml');
+  }
   function hostModules(d,main) {
     const doc=(name,guid)=>({name,kind:'document',source:'Attribute VB_Base = "0{'+guid+'}"\r\nAttribute VB_GlobalNameSpace = False\r\nAttribute VB_Creatable = False\r\nAttribute VB_PredeclaredId = True\r\nAttribute VB_Exposed = True\r\nAttribute VB_TemplateDerived = False\r\nAttribute VB_Customizable = True\r\n'});
     if(main==='word/document.xml') return [doc('ThisDocument','00020906-0000-0000-C000-000000000046')];
     if(main==='xl/workbook.xml') {const names=excelCodeNames(d);return [doc(names.book,'00020819-0000-0000-C000-000000000046'),...d.sheets.map((s,i)=>doc(names.sheets[i],'00020820-0000-0000-C000-000000000046'))];}
+    if(main==='ppt/presentation.xml')return (L.dom?.projectObjects?.(d)||[]).filter(b=>b.type==='Slide').map(b=>doc(b.name,'91493445-5A91-11CF-8700-00AA0060263B'));
     return [];
   }
   const macroVariant={docx:'docm',dotx:'dotm',xlsx:'xlsm',xltx:'xltm',pptx:'pptm',ppsx:'ppsm',potx:'potm'};
@@ -780,7 +1046,7 @@
   // project; imported identities are never normalized or renamed.
   function excelCodeNames(d){
     if(!Array.isArray(d?.sheets))return null;
-    const book=d.codeName||'ThisWorkbook',names=new Set([book.toLowerCase(),...d.sheets.filter(s=>s.codeName).map(s=>s.codeName.toLowerCase()),...modules(d).map(m=>m.moduleName.toLowerCase())]);
+    const book=d.codeName||'ThisWorkbook',names=new Set([book.toLowerCase(),...d.sheets.filter(s=>s.codeName).map(s=>s.codeName.toLowerCase()),...modules(d).filter(m=>m.kind!=='document').map(m=>m.moduleName.toLowerCase())]);
     let i=1;
     const sheets=d.sheets.map(s=>{if(s.codeName)return s.codeName;while(names.has('sheet'+i))i++;const name='Sheet'+i++;names.add(name.toLowerCase());return name;});
     return {book,sheets};
@@ -842,6 +1108,7 @@
     if(rel && (!b?.project || !ms.length)) return true; // untouched opaque carry
     const v=await codec();
     let bytes, additions=[];
+    const hostForms=(L.dom?.projectObjects?.(d)||[]).some(b=>(L.dom.projectControls?.(b.placement)||[]).length);
     if(rel) {
       const edits=Object.create(null), formEdits=Object.create(null);
       for(const m of ms) {
@@ -852,9 +1119,9 @@
       }
       if(!Object.keys(edits).length && !additions.length && !Object.keys(formEdits).length) return true;
       if(d.pkg.rels(rel.part).some(r=>/signature/i.test(r.type))) throw new Error(message(N('Editing signed VBA projects is not supported yet.')));
-      bytes=v.writeNative(b.project,edits,additions,formEdits);
+      bytes=v.writeNative(b.project,edits,additions,formEdits,hostForms);
     } else {
-      bytes=v.createNative([...hostModules(d,main),...ms.map(m=>({name:m.moduleName,kind:m.kind,form:m.formDesign,source:m.source.replace(/^Attribute VB_Name[^\r\n]*(?:\r\n|\r|\n)/i,'')}))],ms[0].projectId,ms[0].projectCodepage||1252);
+      bytes=v.createNative([...hostModules(d,main).filter(m=>!ms.some(x=>x.moduleName.toLowerCase()===m.name.toLowerCase())),...ms.map(m=>({name:m.moduleName,kind:m.kind,form:m.formDesign,source:m.source.replace(/^Attribute VB_Name[^\r\n]*(?:\r\n|\r|\n)/i,'')}))],ms[0].projectId,ms[0].projectCodepage||1252,hostForms);
     }
     const owner=pack.part(main), part=rel?writer.claim(rel.part,'regenerated',writer.target(d.pkg,rel.part)):pack.part(main.replace(/[^/]+$/,'vbaProject.bin'));
     writer.put(part,bytes,TYPE);
@@ -889,4 +1156,5 @@
     return true;
   }
   L.nativeMacros={native,imported:relation,legacy,modules,names,entries,find,adopt,editable,deletion,remove,record,runtime,runtimeRecords,projectInfo,moduleEditable,moduleRemovable,newModule,applyProject,importFormProject,importModule,readModuleFile,exportModule,bindingSignature,nativeDraft,formEditor,formPreview,authorize,prepare,finish,baseline,preferred,status,projectSettings,guardDom,parkProject,invalidateProject,closeProjects,canRunSaved,runProject,runAction,excelCodeNames,ensureExcelBindings,bindingModule,bindProject,waitForms,runMember,resolveProcedure,applicationRun,restrictHost,canMigrate,migrate};
+  Object.assign(L.nativeMacros,{resolveControlEvent,runControlEvent,hasControlEvent,controlEvents,controlProcedureNames,renameEmbeddedControl,renameUserFormSource,hasContentControlEvent,runContentControlEvent,contentControlEvents,projectRunning});
 })(typeof window !== 'undefined' ? window : globalThis);

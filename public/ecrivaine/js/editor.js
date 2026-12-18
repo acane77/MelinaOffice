@@ -904,6 +904,14 @@
     document.addEventListener('selectionchange', E.onSelectionChange);
     root.addEventListener('beforeinput', onBeforeInput);
     root.addEventListener('keydown', onKeyDown);
+    root.addEventListener('keyup',e=>{
+      if(!e.target.closest?.('.native-control-slot')&&L.nativeMacros.modules(D.doc).length&&['Tab','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown'].includes(e.key)){
+        const pos=E.sel&&E.collapsed()?E.sel.f:null,control=pos&&L.preserve.controlAt(pos);
+        void Promise.resolve(L.fields.focusContentControl(control?.control.key??null)).then(allow=>{
+          if(allow)L.fields.focusFormField(pos?L.fields.at(pos)?.fid||null:null);
+        });
+      }
+    });
     root.addEventListener('compositionstart', onCompStart);
     root.addEventListener('compositionend', onCompEnd);
     root.addEventListener('paste', onPaste);
@@ -1464,9 +1472,17 @@
     if (pendingFormClick) clearTimeout(pendingFormClick.timer);
     pendingFormClick = null;
   }
-  function onClick(e) {
+  async function onClick(e) {
     const t = e.target;
     const ff = t.closest && t.closest('[data-ffid]');
+    if(!t.closest?.('.native-control-slot')){
+      const owner=D.doc,tagged=t.closest?.('[data-content-control]');
+      if(!tagged&&owner?.keep?.controls)E.syncSel();
+      const fromCaret=!tagged&&owner?.keep?.controls&&E.sel&&E.collapsed()?L.preserve.controlAt(E.sel.f):null;
+      const focus=L.fields.focusContentControl(tagged?+tagged.dataset.contentControl:fromCaret?.control.key??null);
+      if(focus!==true){e.preventDefault();if(!await focus||D.doc!==owner)return;}
+      L.fields.focusFormField(ff&&!offLimits(t)?ff.dataset.ffid:null);
+    }
     if (ff && L.fields.formInteraction() && !offLimits(t)) {
       if (ff.classList.contains('ffarrow')) {
         e.preventDefault();

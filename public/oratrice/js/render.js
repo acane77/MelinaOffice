@@ -704,14 +704,18 @@
     if (sh.hidden) st.visibility = 'hidden';
     if (opts.deco) el.classList.add('deco');
     if (interactive) el.classList.add('ia');
-    if (sh.link && ctx.mode === 'show') { el.dataset.link = JSON.stringify(sh.link); el.classList.add('has-link'); }
+    if (sh.link && ctx.mode === 'show'&&!sh.activeX) { el.dataset.link = JSON.stringify(sh.link); el.classList.add('has-link'); }
     if (ctx.mode === 'show' && !opts.deco && sh.activeX && window.VO?.vbForms) {
       const values=ctx.controlValues,key=ctx.slide.id+':'+sh.id;
       const model={...sh.activeX,properties:{...sh.activeX.properties,...sh.activeX.edits,...values?.get(key)}};
       queueMicrotask(() => {
-        void VO.vbForms.mountEmbedded(model,el,(_event,_args,widget)=>{
-          if(values)values.set(key,Object.fromEntries(['Text','Value','ListIndex'].filter(k=>widget.props[k]!==undefined).map(k=>[k,widget.props[k]])));
-        }).catch(() => {});
+        void VO.vbForms.mountEmbedded(model,el,(event,_args,widget)=>{
+          if(values){
+            if(model.type==='OptionButton')L.show.setControlProperty(ctx.slide,sh,'Value',widget.props.Value?1:0);
+            else values.set(key,Object.fromEntries(['Text','Value','ListIndex'].filter(k=>widget.props[k]!==undefined).map(k=>[k,widget.props[k]])));
+          }
+          return L.show.controlEvent(ctx.pres,ctx.slide,sh,event.slice(model.name.length+1),_args,widget);
+        }).then(widget=>L.show.mountControl(ctx.slide,sh,widget)).catch(() => {});
       });
     }
 

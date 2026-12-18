@@ -1025,6 +1025,7 @@
     const controls = (p.pPr.sdts || []).slice();
     const controlSpan = el => {
       const c = controls.at(-1);
+      if(c)el.dataset.contentControl=c.key;
       if (c && !c.converted && ['checkbox', 'date', 'dropDownList', 'comboBox'].includes(c.type) &&
           c.lock !== 'contentLocked' && c.lock !== 'sdtContentLocked' && !c.binding?.complex) {
         el.dataset.control = c.key; el.style.cursor = 'pointer'; el.title = c.name;
@@ -1281,6 +1282,7 @@
       } else if (it.t === 'img') {
         el = R.image(it, r, ctx);
         if (!el) continue;
+        if(it.keep?.activeX)L.drawing.mountFormControl(el,it,ctx);
         R.effectRoom(el, it);
       } else if (it.t === 'shape' || it.t === 'group' || it.t === 'chart') {
         el = L.drawing && L.drawing.renderInline ? L.drawing.renderInline(it, r, ctx, p) : null;
@@ -1366,7 +1368,7 @@
           el.style.cssText = R.runCSS(r, mult) + (it.math ? ';font-family:"Cambria Math",Caladea,serif;font-style:italic' : '');
           el.textContent = it.text || rawLabel(it.label) || '';
           if (it.keep?.activeX) {
-            const props=it.keep.activeX.properties;
+            const props={...it.keep.activeX.properties,...it.keep.activeX.edits};
             el.style.cssText+=`;display:inline-block;position:relative;width:${R.px(props.Width/20)}px;height:${R.px(props.Height/20)}px`;
             el.replaceChildren(L.h('span',{text:it.label||props.Name,translate:'no'}));
             L.drawing.mountFormControl(el,it,ctx);

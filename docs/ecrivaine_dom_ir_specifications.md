@@ -53,11 +53,13 @@ Constants stay the `wd*` numbers defined by `dom.js`. The IR does not re-encode 
 
 `ActiveDocument.Range(0, 5)` is `call` on `Range` and returns that span. `Creator` returns `G-ENGINE` on every object.
 
-## Objects with no members of their own
+## Named gap objects
 
 These names are `session.named(name)`. The result is a handle of that type. `Application` and `Parent` still navigate. `Creator` is `G-ENGINE`. Every other member returns the gap from the inventory: `G-ENGINE` or `G-HOST`. The Word reference is not used to add members.
 
 `ContentControls`, `ContentControl`, `XMLNodes`, `XMLNode`, `CustomXMLParts`, `CustomXMLPart`, `FormFields`, `FormField`, `CheckBox`, `DropDown`, `TextInput`, `Frames`, `Frame`, `Subdocuments`, `MailMerge`, `MailMergeFields`, `MailMergeDataSource`, `OMaths`, `OMath`, `BuildingBlocks`, `BuildingBlock`, `Variables`, `Variable`, `Chart`, `ChartData`, `Diagram`, `DiagramNode`, `OLEFormat`, `OLEControl`, `TablesOfContents`, `Indexes`, `TablesOfFigures` are `G-ENGINE`.
+
+Document.ContentControls and Document.FormFields return live collections. Their supported members include writable ContentControl title, tag, lock state and checkbox value, as described in the DOM API specification. The standalone named gap objects retain their existing behavior.
 
 `Windows`, `Window`, `Panes`, `Pane`, `View`, `Dialogs`, `Dialog`, `FileDialog`, `System`, `Tasks`, `CommandBars`, `KeyBindings`, `Languages`, `AutoCorrect`, `Options`, `DefaultWebOptions` are `G-HOST` when used as those gap objects. `Application.Dialogs` and `Application.FileDialog` are live members. See [docs/dom_api_security.md](dom_api_security.md).
 
