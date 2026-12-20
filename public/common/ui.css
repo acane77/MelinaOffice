@@ -971,6 +971,9 @@ html:not([data-look="win7"]):not([data-look="ribbon2010"]):not([data-look="xp"])
   box-sizing:border-box; display:flex; align-items:center; justify-content:center;
   min-width:0; min-height:0; padding:0 3px; white-space:pre-wrap; text-align:center;
 }
+/* The look uses relative positioning on .btn to contain its hover/press
+   overlays. Form controls already have authored absolute twip coordinates. */
+.melina-vb-themed .vb-control.vb-themed-command.btn { position:absolute; }
 .melina-vb-surface .vb-command[aria-pressed="true"]:not(.disabled) {
   border-color:var(--vb-dark) var(--vb-light) var(--vb-light) var(--vb-dark)!important;
   box-shadow:inset 1px 1px var(--vb-shadow);

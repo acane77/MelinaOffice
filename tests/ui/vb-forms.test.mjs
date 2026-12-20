@@ -54,7 +54,8 @@ for (const app of ['ecrivaine','matheuse','oratrice']) {
       await t.evaluate(`(() => {
         const design={name:'WideForm',type:'Form',properties:{Name:'WideForm',Caption:'WideForm',ClientWidth:14000,ClientHeight:3600,BackColor:-2147483633},
           controls:[{id:'toggle',name:'Toggle1',type:'ToggleButton',properties:{Caption:'Toggle',Left:1800,Top:150,Width:1440,Height:420,Value:-1,BackColor:-2147483633}},
-            {id:'button',name:'Command1',type:'CommandButton',properties:{Caption:'Run',Left:150,Top:150,Width:1440,Height:420,BackColor:-2147483633}},
+            {id:'button',name:'Command1',type:'CommandButton',properties:{Caption:'Run',Left:150,Top:3030,Width:1440,Height:420,BackColor:-2147483633}},
+            {id:'defaultButton',name:'Command2',type:'CommandButton',properties:{Caption:'OK',Default:-1,Left:1800,Top:3030,Width:1440,Height:420,BackColor:-2147483633}},
             {id:'label',name:'Label1',type:'Label',properties:{Caption:'RGB',Left:150,Top:900,Width:1440,Height:300,BackStyle:1,BackColor:255}}],
           menus:[]};
         void VO.vbForms.previewNativeForm(design);
@@ -64,8 +65,16 @@ for (const app of ['ecrivaine','matheuse','oratrice']) {
         const surface=document.querySelector('.vb-form-fit');
         if(!surface)return null;
         const content=surface.querySelector('.vb-form-content'),body=surface.closest('.dlg-body');
+        const client=content.getBoundingClientRect(),scale=client.width/(14000/15);
+        const buttons=[['Toggle1',1800,150],['Command1',150,3030],['Command2',1800,3030]];
+        const positioned=buttons.every(([name,left,top])=>{
+          const el=content.querySelector('[data-control="'+name+'"]'),r=el.getBoundingClientRect();
+          return getComputedStyle(el).position==='absolute'&&
+            Math.abs(r.left-client.left-left/15*scale)<2&&Math.abs(r.top-client.top-top/15*scale)<2&&
+            r.bottom<=client.bottom+1;
+        });
         return {fits:body.scrollWidth<=body.clientWidth+1,
-          surfaceFits:surface.scrollWidth<=surface.clientWidth+1,
+          surfaceFits:surface.scrollWidth<=surface.clientWidth+1,positioned,
           themed:!!surface.querySelector('.vb-themed-command.btn'),
           background:getComputedStyle(content).backgroundColor,
           dialog:getComputedStyle(body).backgroundColor,
@@ -75,6 +84,7 @@ for (const app of ['ecrivaine','matheuse','oratrice']) {
       assert.equal(preview.fits,true);
       assert.equal(preview.surfaceFits,true);
       assert.equal(preview.themed,true);
+      assert.equal(preview.positioned,true,'themed default, ordinary and toggle buttons keep their twip positions and stay inside the form');
       assert.equal(preview.background,preview.dialog);
       assert.equal(preview.literal,'rgb(255, 0, 0)');
       const togglePaint=() => t.evaluate(`(() => {
