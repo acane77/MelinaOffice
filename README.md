@@ -61,11 +61,12 @@ Writing a document with Copilot in VS Code using Melina Office:
   <img src="docs/images/Code_MCP_Sample.png" width="720" alt="MCP Support in VS Code">
 </p>
 
-## Featured
+## Features
 
 - **Familiar.** Golden Gate, a macOS ribbon (the default look).
 - **Lossless editing.** Open what colleagues send you, and save files built to open in Microsoft Office and LibreOffice, without losing what you didn't touch (below).
 - **Native VBA and forms.** Create, edit, debug and run supported document macros and UserForms in all three apps, and work with interactive controls saved in native Office formats.
+- **Customize Command.** Add your own macro buttons to any main ribbon tab, with a custom group, display name and icon, and run a trusted document macro with one click.
 - **Private.** Everything runs on your machine. There is no server behind it, no upload and no sign-in.
 - **Installable.** In Chrome or Edge, install it with the browser's own install control. Open local documents with Open or drag and drop. The desktop app also supports system file associations. The same pages run inside VS Code and code-server: [docs/vscode.md](docs/vscode.md).
 
@@ -110,6 +111,40 @@ Open **Developer ▸ UserForm Project** (in the ribbon look), or **Tools ▸ Mac
 - Supported controls include Label, TextBox, CommandButton, CheckBox, OptionButton, ToggleButton, ComboBox, ListBox, Image, TabStrip, SpinButton, ScrollBar, Frame and MultiPage, including nested controls and editable pages and tabs. Supported controls can also be created dynamically in VBA.
 - Preview a design without running its VBA code, or execute the UserForm modally or modelessly. The designer, preview and running form use the selected Melina Office look for standard controls and system colours while retaining authored form properties.
 
+### Customize Command: add your own macro buttons to the ribbon
+
+In Ecrivaine, Matheuse and Oratrice, open **File ▸ Customize ▸ Ribbon**, or right-click the ribbon and choose **Customize**. Select a main ribbon tab and add macros from **Current Document** or **All templates and documents** (the browser-wide macro list). Each main tab can have one custom macro group. Rename the group and its buttons, choose button icons, reorder the commands or remove them.
+
+Ribbon customizations are saved locally, separately for each app. A Current Document button runs the matching macro in the active document; it is unavailable if the macro is absent. The VBA project itself stays in the macro-enabled Office file, while browser-wide macros stay in the browser. Custom ribbon settings are not embedded in the Office file.
+
+#### Example: turn a VB6 form project into a ribbon command
+
+The [Leverage Loss Calculator](examples/vb/leverage_loss/) illustrates importing an existing form and its modules, saving them as a native document VBA project, and launching the form from a ribbon button.
+
+1. Open [Ecrivaine](https://acane.net/melinaoffice/ecrivaine/), create a document, and use a ribbon look such as Golden Gate or Ribbon 2010.
+2. Download the three files from the example directory. Choose **Developer ▸ Import Form Project...** and select all three together:
+   - [leverage_loss.frm](examples/vb/leverage_loss/leverage_loss.frm) — the form layout and control events.
+   - [ModVolidec.bas](examples/vb/leverage_loss/ModVolidec.bas) — the entry macro and calculation logic.
+   - [ModWordInsert.bas](examples/vb/leverage_loss/ModWordInsert.bas) — inserts the calculated result as a table in the document.
+3. In the document VBA project editor, choose **Project ▸ Apply Changes**, then close the editor. Use **File ▸ Save As** to save the document as `LeverageLoss.docm` (Word Macro-Enabled Document).
+4. Open **File ▸ Customize ▸ Ribbon** and configure the command:
+
+   | Setting | Example |
+   |---|---|
+   | Ribbon tab | Home |
+   | Group name | Financial Tools |
+   | Macros in | Current Document |
+   | Macro | `ShowLeverageLoss` |
+   | Display name | Leverage Loss |
+   | Icon | Function |
+
+   Select `ShowLeverageLoss` and click **Add**. Select the added command, enter its display name and select the icon, click **Apply name and icon**, then close Customize.
+
+5. Open **File ▸ Options ▸ Security**, check **Trust execution of ActiveX code in this document**, and click **OK**. Enable this setting only when you trust the code.
+6. On the Home ribbon, click **Financial Tools ▸ Leverage Loss**. The form opens in a modeless window. Enter the example inputs, then click **Calculate** to display the result or **Calculate and Insert Table to Word** to insert a table at the current document selection.
+
+When the DOCM is reopened, the VBA project and form are available again, and the locally saved ribbon button still resolves to the macro. Enable document trust again before running it. The example uses the Word-shaped document API, so this particular form is intended for Ecrivaine; the ribbon customization workflow is the same in the other two apps.
+
 ### Interactive controls inside Office documents
 
 | App | Native controls and events |
@@ -126,12 +161,11 @@ The standalone **Melina Office Visual Basic** IDE remains available under View. 
 
 **View ▸ Run Form** imports supported VB6 projects, including `.vbp` and ZIP projects. A visual designer provides a toolbox, property and collection editing, control renaming, event source, undo/redo and debugging. Projects can be exported as VB6 source ZIP archives or full `.vb6web` browser projects. Supported VB6 source UserControls can also be imported, including public members and events.
 
-- **Native VBA example:** [Leverage Loss Calculator](examples/vb/leverage_loss/). In Ecrivaine, use Import Form Project, select the `.frm` and both `.bas` files together, Apply Changes and save as `.docm`. Run `ShowLeverageLoss` from the document macro list to calculate a result and insert a table into the document.
 - **Standalone VB6 example:** [Food Energy Calculator](examples/vb/food-energy/). In Ecrivaine, use View ▸ Run Form and select the project files to calculate food energy and insert the result into the document.
 
 ### Security and compatibility
 
-Native VBA does not run automatically when a file is opened. Macro and control-event execution requires authorization, and native document projects cannot invoke external host capabilities. Standalone Visual Basic scripts have a separate permission model for supported host file APIs and file dialogs in the desktop and VS Code/code-server hosts; access can be allowed, require approval or be denied. Arbitrary native ActiveX/OCX binaries are not executed.
+Native VBA does not run automatically when a file is opened. Document macro runs (including custom ribbon commands and drafts) and supported control events require the **Options ▸ Security ▸ Trust execution of ActiveX code in this document** setting. It is off by default, applies to the current open document only, and is reset when the file is reopened or the VBA project or control bindings change. Trust is neither written to the Office file nor shared with other documents, and native document projects cannot invoke external host capabilities. Standalone Visual Basic scripts have a separate permission model for supported host file APIs and file dialogs in the desktop and VS Code/code-server hosts; access can be allowed, require approval or be denied. Arbitrary native ActiveX/OCX binaries are not executed.
 
 VBA and Forms support is still a partial implementation: not every Office API, reference, event, control or property is supported. Protected, signed or unreadable VBA projects are preserved rather than unsafely modified. Native project and control round trips have automated coverage, and selected interactions have been tested in Chromium; full Microsoft Office acceptance and runtime compatibility remain pending.
 
