@@ -15,7 +15,6 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const EXCEPTIONS = {
   ecrivaine: {
     clearContents: 'the Delete key',
-    customize: 'customizes the classic toolbars',
     editObject: 'double-click the object',
     gettingStarted: 'Help (F1)',
     keyboardHelp: 'Help (F1)',
@@ -24,14 +23,12 @@ const EXCEPTIONS = {
     showAssistant: 'not in Office 2016; Search commands finds it',
   },
   matheuse: {
-    customize: 'customizes the classic toolbars',
     gettingStarted: 'Help (F1)',
     keyboardHelp: 'Help (F1)',
     showAssistant: 'not in Office 2016; Search commands finds it',
   },
   oratrice: {
     clear: 'the Delete key',
-    customize: 'customizes the classic toolbars',
     gettingStarted: 'Help (F1)',
     keyboardHelp: 'Help (F1)',
     showAssistant: 'not in Office 2016; Search commands finds it',

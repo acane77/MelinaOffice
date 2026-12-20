@@ -19,6 +19,7 @@ test('workbook macros and the browser-wide list stay separate', { timeout: 12000
   L.app = { books: [{ wb: wb, name: 'Book1' }], cur: 0 };
   wb.extra.vba = new Uint8Array([1]);
   assert.equal(L.macros.commit('Fill', bookSrc), true);
+  L.nativeMacros.setTrusted(wb,true);
   await L.macros.run('Fill');
   assert.equal(L.dom.Application.ActiveSheet.Range('A1').Value, 'from book');
   assert.deepEqual(L.macroHost.names('document'), ['Fill']);

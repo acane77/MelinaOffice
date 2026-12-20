@@ -31,6 +31,7 @@ test('document macros call each other without replacing Immediate or the saved p
     { name: 'A', source: a, created: '2026-10-21', author: 'Miyuki' },
     { name: 'B', source: b, created: '2026-10-21', author: 'Miyuki' },
   ];
+  L.nativeMacros.setTrusted(L.macros.projectDocument(),true);
   await L.macros.sync();
   await L.macros.run('A');
   assert.equal(ActiveDocument.Paragraphs(1).Range.Text, 'called\r');
@@ -47,6 +48,7 @@ test('document macros call each other without replacing Immediate or the saved p
   await assert.rejects(() => L.vb.runSaved('Missing'), (err) => err && err.number === 35);
 
   D.doc.macros = [{ name: 'Count', source: ['Public n As Long', 'Public Sub Count()', '  n = n + 1', '  ActiveDocument.Paragraphs(1).Range.Text = CStr(n)', 'End Sub'].join('\n'), created: '', author: '' }];
+  L.nativeMacros.setTrusted(L.macros.projectDocument(),true);
   await L.macros.sync();
   await L.macros.run('Count');
   assert.equal(ActiveDocument.Paragraphs(1).Range.Text, '1\r');

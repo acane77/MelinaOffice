@@ -268,9 +268,9 @@
     }
     const activeHost=L.vb?.current?.();
     if(!L.nativeMacros.parkProject(activeHost))return;
-    if (d === loadedDoc && sig === loadedSig && (!macros.length || activeHost?.macroMachine)) return;
+    if (L.nativeMacros.isTrusted(d) && d === loadedDoc && sig === loadedSig && (!macros.length || activeHost?.macroMachine && activeHost.macroMachine.state !== 'stopped')) return;
     const n = ++ticket;
-    if (!macros.length) {
+    if (!macros.length || !L.nativeMacros.isTrusted(d)) {
       const host = L.vb && L.vb.current && L.vb.current();
       if (host) host.unloadMacros();
       if (n !== ticket) return;
@@ -284,9 +284,10 @@
     }
     try {
       const host = await L.vb.session();
-      if (n !== ticket) return;
+      if (n !== ticket || doc() !== d || !L.nativeMacros.isTrusted(d)) return;
       await host.loadMacros(L.nativeMacros.native(d) ? L.nativeMacros.runtime(d) : macros);
       if (n !== ticket) return;
+      if (doc() !== d || !L.nativeMacros.isTrusted(d)) { host.unloadMacros(); return; }
       loadedDoc = d; loadedSig = sig; loadError = null;
     } catch (e) {
       if (n !== ticket || (e && e.code === 'vb-busy')) return;
@@ -302,9 +303,10 @@
       return L.vb.runDraft(allList(), name);
     }
     const d = doc();
+    if (!await L.nativeMacros.authorize(d, doc)) throw L.nativeMacros.trustError();
     if (L.nativeMacros.native(d)) return L.nativeMacros.runProject(d,doc,name);
     await sync(true);
-    if (doc() !== d) return;
+    if (doc() !== d || !L.nativeMacros.isTrusted(d)) return;
     if (loadError) throw loadError;
     if (!L.vb || !L.vb.runSaved) throw new Error(L.t('The VB runtime is not running'));
     return L.vb.runSaved(name);
@@ -319,7 +321,7 @@
   async function runDraft(name, source, store) {
     if (!L.vb || !L.vb.runDraft) throw new Error(L.t('The VB runtime is not running'));
     const d = doc();
-    if (store !== 'all' && L.nativeMacros.nativeDraft(d) && !await L.nativeMacros.authorize(d, doc)) return;
+    if (store !== 'all' && (!await L.nativeMacros.authorize(d, doc) || doc() !== d || !L.nativeMacros.isTrusted(d))) throw L.nativeMacros.trustError();
     return L.vb.runDraft(draftModules(name, source, store), name);
   }
   function openEditor(macro) {

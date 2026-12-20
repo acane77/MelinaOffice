@@ -28,8 +28,10 @@ const loadDoc=async b=>app==='matheuse'?L.xlsxRead.read(b):app==='ecrivaine'?(aw
 const save=async d=>app==='matheuse'?await L.xlsxWrite.bytes(d,{type:ext}):new Uint8Array(await (await (app==='ecrivaine'?L.docx.write(d,{format:ext}):L.pptx.write(d,{format:ext}))).arrayBuffer());
 const set=d=>{if(app==='matheuse')L.app={books:[{wb:d,name:'Test'}],cur:0};else if(app==='ecrivaine'){L.D.doc=d;L.D.resetHistory();}else{L.pres=d;L.hist.clear();}};
 const fresh=()=>{if(app==='matheuse'){const w=new L.model.Workbook();w.addSheet('Sheet1');return w;}return app==='ecrivaine'?L.D.newDoc():L.model.newPresentation();};
+const trust=()=>L.nativeMacros.setTrusted(L.macros.projectDocument(),true);
+const run=async(...args)=>{trust();return L.macros.run(...args);};
 const got=[];L.ui={msg:async text=>{got.push(String(text));return 0;}};
-const check=async(d,expected)=>{set(d);got.length=0;await L.macros.run('Hello');console.log(app,'VM',got);if(!got.includes(expected))throw Error('Expected message '+expected);};
+const check=async(d,expected)=>{set(d);got.length=0;await run('Hello');console.log(app,'VM',got);if(!got.includes(expected))throw Error('Expected message '+expected);};
 const assert=(v,msg)=>{if(!v)throw Error(msg);};
 const project=async bytes=>{const z=await L.zip.read(bytes);return z.get(folder+'/vbaProject.bin')?.bytes();};
 const validatePackage=async bytes=>{
@@ -53,11 +55,11 @@ assert(original,'Office fixture must contain vbaProject.bin');
 {
  const m=L.nativeMacros.find(d,'Hello');assert(m,'Missing Hello');
  got.length=0; await L.macros.sync(); assert(!got.length,'Opening/sync executed code');
- L.ui.msg=async text=>{got.push(String(text));return 1;};await L.macros.run('Hello');assert(got.length===1,'Canceled macro executed');
+ let blocked=false;try{await L.macros.run('Hello');}catch(e){blocked=/blocked/.test(e.message);}assert(blocked&&!got.length,'Untrusted macro executed');
  L.ui.msg=async text=>{got.push(String(text));return 0;};await check(d,app==='oratrice'?'Hello world':'hello world');
  const nativeName=B.vba.openNative(original).name;
  const qualified='Public Sub Qualified()\nApplication.Run "'+nativeName+'.'+m.moduleName+'.Hello"\nEnd Sub';
- got.length=0;await L.macros.runDraft('Qualified',qualified);
+ got.length=0;trust();await L.macros.runDraft('Qualified',qualified);
  assert(got.some(x=>x.toLowerCase()==='hello world'),'imported project-qualified Application.Run failed');
  const carry=await save(d);assert(Buffer.from(await project(carry)).equals(Buffer.from(original)),'carry bytes differ');output(app+'-carry.'+ext,carry);
  if(app==='matheuse'){ const structural=await loadDoc(sample);structural.addSheet('NewSheet');let refused=false;try{await save(structural);}catch(e){refused=/sheet VBA bindings/.test(e.message);}assert(refused,'host binding change was not refused'); }
@@ -76,7 +78,7 @@ assert(original,'Office fixture must contain vbaProject.bin');
  const compiled=await L.vb.compileDraft(L.macros.draftModules('Melina',editor.source));
  assert(compiled.valid,'new macro editor stub could not compile');
  assert(L.macros.commit('Melina','Public Sub Melina()\nMsgBox "MELINA_ADDED"\nEnd Sub\n'),'add macro failed');
- got.length=0;await L.macros.run('Melina');assert(got.includes('MELINA_ADDED'),'added macro failed before save');
+ got.length=0;await run('Melina');assert(got.includes('MELINA_ADDED'),'added macro failed before save');
  const added=await save(reopened);await validatePackage(added);
  const q=B.vba.openNative(await project(added));
  assert(q.modules.length===b.modules.length+1,'added module count');
@@ -92,7 +94,7 @@ assert(original,'Office fixture must contain vbaProject.bin');
    assert(xml.includes('PROJECT.NEWMACROS.HELLO') && xml.includes('PROJECT.'+newModule.name.toUpperCase()+'.MELINA'),'Word macro descriptors incomplete');
  }
  const afterAdd=await loadDoc(added);await check(afterAdd,'hello world from MelinaOffice');
- got.length=0;await L.macros.run('Melina');assert(got.includes('MELINA_ADDED'),'added macro failed after reopen');
+ got.length=0;await run('Melina');assert(got.includes('MELINA_ADDED'),'added macro failed after reopen');
  output(app+'-melina-add.'+ext,added);console.log(app,'add module OK');
  // Delete a real imported macro, retaining the module identity and every
  // other source stream. Undo must restore the original binary, then redo.
@@ -118,7 +120,7 @@ assert(original,'Office fixture must contain vbaProject.bin');
  // With another macro in a different module, deleting one cannot delete the other.
  set(afterAdd);assert(L.macros.remove('Hello'),'delete with sibling module failed');
  const sibling=await save(afterAdd);set(await loadDoc(sibling));
- got.length=0;await L.macros.run('Melina');assert(got.includes('MELINA_ADDED'),'sibling macro lost');
+ got.length=0;await run('Melina');assert(got.includes('MELINA_ADDED'),'sibling macro lost');
  assert(!L.macroHost.names('document').includes('Hello'),'deleted sibling returned');
  if(app==='ecrivaine'){const xml=await (await L.zip.read(sibling)).get('word/vbaData.xml').text();assert(!xml.includes('PROJECT.NEWMACROS.HELLO')&&xml.includes('.MELINA'),'Word sibling descriptor changed');}
  console.log(app,'delete macro OK');
@@ -136,8 +138,8 @@ await check(await loadDoc(created),'MELINA_NATIVE_CREATED');
 d=fresh();set(d);
 assert(L.macros.commit('CountUp','Public Counter As Long\nPublic Sub CountUp()\nCounter = Counter + 1\nMsgBox Counter\nEnd Sub\nPublic Function AddNumbers(ByVal A As Long, ByVal B As Long) As Long\nAddNumbers = A + B\nEnd Function\n'),'global module');
 assert(L.macros.commit('Cross','Public Sub Cross()\nModule1.CountUp\nMsgBox Module1.AddNumbers(20, 22)\nEnd Sub\n'),'second module');
-got.length=0;await L.macros.run('Cross');assert(got.includes('1'),'cross-module call failed');assert(got.includes('42'),'cross-module Function failed');
-got.length=0;await L.macros.run('Cross');assert(got.includes('2'),'global not retained');
+got.length=0;await run('Cross');assert(got.includes('1'),'cross-module call failed');assert(got.includes('42'),'cross-module Function failed');
+got.length=0;await run('Cross');assert(got.includes('2'),'global not retained');
 console.log(app,'cross-module/global OK');
 // Native target and Application.Run dispatch stay within the authorized project.
 d=fresh();set(d);
@@ -146,7 +148,7 @@ let ownerCheck=app==='matheuse'?'MsgBox ThisWorkbook.Name\n':app==='ecrivaine'?'
 if(app==='matheuse'){d.sheets[0].codeName='NativeSheet';ownerCheck+='MsgBox NativeSheet.Name\nMsgBox NativeSheet.CodeName\n';}
 const caller='Public Sub Caller()\n#If VBA7 And Win32 Then\nApplication.Run "Module1.Target"\nMsgBox Application.Run("VBAProject.Module1.Add", 41)\nMsgBox TypeName(Application.Run("VBAProject.Module1.Add", 41))\n'+ownerCheck+'#End If\nOn Error Resume Next\nApplication.Run "Module1.Hidden"\nMsgBox Err.Number\nErr.Clear\nApplication.Run "OtherProject.Module1.Target"\nMsgBox Err.Number\nEnd Sub';
 assert(L.macros.commit('Caller',caller),'Run caller');
-got.length=0;await L.macros.run('Caller');
+got.length=0;await run('Caller');
 console.log(app,'VBA7 and Run',got);
 assert(got.includes('RUN_TARGET') && got.includes('42') && got.includes('Long'),'Application.Run failed');
 assert(got.filter(x=>x==='35').length===2 && !got.includes('NOT_ALLOWED'),'Application.Run escaped project/visibility');
@@ -156,7 +158,7 @@ if(app==='matheuse'){
   // A change of active workbook must not redirect the project owner.
   const other=fresh(); L.app.books.push({wb:other,name:'Other'});
   assert(L.macros.commit('Owner','Public Sub Owner()\nWorkbooks(2).Activate\nMsgBox ActiveWorkbook.Name\nMsgBox ThisWorkbook.Name\nMsgBox Application.ThisWorkbook.Name\nEnd Sub'),'owner macro');
-  got.length=0;await L.macros.run('Owner');
+  got.length=0;await run('Owner');
   assert(got.includes('Other') && got.filter(x=>x==='Test').length===2,'ThisWorkbook followed active workbook');
 }
 // Edit the source of an actual Office-authored document module, save it
@@ -184,7 +186,7 @@ if(app!=='oratrice'){
   owner.source+='\r\nPrivate Sub '+event+'()\r\nMsgBox "AUTO_EVENT_MUST_NOT_RUN"\r\nEnd Sub\r\n';
   d=await loadDoc(await save(d));set(d);
   got.length=0;await L.macros.sync();assert(!got.length,'document event executed on sync');
-  await L.macros.run('OwnerProbe');
+  await run('OwnerProbe');
   console.log(app,'Me',got);
   assert(got.some(x=>/^(Test|Document)/.test(x)) && got.some(x=>x==='True'||x==='-1'),'Me binding or object identity failed');
   assert(!got.includes('AUTO_EVENT_MUST_NOT_RUN'),'document event executed');
@@ -197,19 +199,19 @@ const target=L.nativeMacros.modules(d).at(-1).moduleName;
 const pName=B.vba.openNative(original).name;
 assert(L.macros.commit('ProfileProbe','Public Sub ProfileProbe()\n#If VBA7 Then\nDim p As LongPtr\np = CLngPtr(41)\nMsgBox Application.Run("'+pName+'.'+target+'.ProfileTarget", p)\n#Else\nMsgBox "VBA6"\n#End If\nEnd Sub'),'profile probe');
 const profileFile=await save(d);await validatePackage(profileFile);output(app+'-melina-profile.'+ext,profileFile);
-d=await loadDoc(profileFile);set(d);got.length=0;await L.macros.run('ProfileProbe');assert(got.includes('42'),'reopened profile probe failed');
+d=await loadDoc(profileFile);set(d);got.length=0;await run('ProfileProbe');assert(got.includes('42'),'reopened profile probe failed');
 // First unsaved native draft has the same compiler/security profile as Save.
 d=fresh();set(d);
 const draft='Public Sub Draft()\nDim p As LongPtr\np = 42\nMsgBox p\nEnd Sub';
 assert((await L.vb.compileDraft(L.macros.draftModules('Draft',draft))).valid,'first draft compile');
-got.length=0;await L.macros.runDraft('Draft',draft);
+got.length=0;trust();await L.macros.runDraft('Draft',draft);
 assert(got.includes('42') && !d.macros?.length,'first draft did not execute transient native source');
 // Class-source integration (synthetic model record, not an Office-authored class fixture).
 d=fresh();set(d);
 assert(L.macros.commit('UseClass','Public Sub UseClass()\nDim item As Arithmetic\nSet item = New Arithmetic\nMsgBox item.AddOne(41)\nEnd Sub'),'class caller');
 d.macros.push({moduleName:'Arithmetic',name:'Arithmetic',kind:'class',source:'Attribute VB_Name = "Arithmetic"\nPrivate Sub Class_Initialize()\nMsgBox "CLASS_INIT"\nEnd Sub\nPublic Function AddOne(ByVal x As Long) As Long\nAddOne = x + 1\nEnd Function'});
 got.length=0;await L.macros.sync();assert(!got.length,'class executed during sync');
-await L.macros.run('UseClass');assert(got.includes('CLASS_INIT') && got.includes('42'),'class execution failed');
+await run('UseClass');assert(got.includes('CLASS_INIT') && got.includes('42'),'class execution failed');
 // M6 project editor: compile/apply one multi-module draft against an actual
 // Office-authored project. Import/export regular classes, preserve metadata,
 // and exercise the same transaction that the modeless project window uses.
@@ -247,7 +249,7 @@ const origProject=B.vba.openNative(original);
 assert(JSON.stringify(clsProject.references.map(r=>Array.from(r.data)))===JSON.stringify(origProject.references.map(r=>Array.from(r.data))),'project edit changed reference data');
 for(const m of origProject.modules)assert(Buffer.from(m.sourceBytes).equals(Buffer.from(clsProject.modules.find(n=>n.name===m.name).sourceBytes)),'project edit changed original module');
 output(app+'-melina-project-editor.'+ext,projectEdited);
-d=await loadDoc(projectEdited);set(d);got.length=0;await L.macros.run('ProjectEntry');
+d=await loadDoc(projectEdited);set(d);got.length=0;await run('ProjectEntry');
 assert(got.includes('42'),'native class did not execute after reopening');
 console.log(app,'project editor class import/export, compile, history, save/reopen OK');
 // Debug the saved native project with its actual module identities, on the
@@ -276,7 +278,7 @@ blankRecords.push(L.nativeMacros.importModule(d,blankRecords,'NativeArithmetic.c
 blankRecords.push(L.nativeMacros.newModule(d,blankRecords,'standard','ProjectMain','Public Sub ProjectEntry()\nDim n As NativeArithmetic\nSet n = New NativeArithmetic\nMsgBox n.AddOne(41)\nEnd Sub'));
 assert(await L.macros.applyProject(d,blankInfo.token,blankRecords),'from-scratch project edit failed');
 const blankProject=await save(d);await validatePackage(blankProject);
-d=await loadDoc(blankProject);set(d);got.length=0;await L.macros.run('ProjectEntry');assert(got.includes('42'),'from-scratch class project did not execute');
+d=await loadDoc(blankProject);set(d);got.length=0;await run('ProjectEntry');assert(got.includes('42'),'from-scratch class project did not execute');
 
 // Multiple procedures in one module: retain declarations and exact sibling source.
 d=fresh();set(d);
@@ -288,7 +290,7 @@ assert(L.macros.remove('DeleteMe'),'multi-procedure deletion failed');
 const kept=L.nativeMacros.find(d,'Keep');
 assert(kept.source===originalMulti.replace('Public Sub DeleteMe()\r\nMsgBox "DELETE"\r\nEnd Sub\r\n',''),'other procedures or declarations changed');
 const multiOut=await save(d);set(await loadDoc(multiOut));
-got.length=0;await L.macros.run('Keep');assert(got.includes('KEEP_SOURCE'),'same-module sibling failed');
+got.length=0;await run('Keep');assert(got.includes('KEEP_SOURCE'),'same-module sibling failed');
 assert(!L.macroHost.names('document').includes('DeleteMe'),'multi-procedure delete did not persist');
 // Legacy private document macros are converted only on explicit consent.
 d=fresh();set(d);d.macros=[{name:'Hello',source:'Public Sub Hello()\nMsgBox "LEGACY_MIGRATED"\nEnd Sub\n'}];
@@ -311,10 +313,10 @@ if(process.env.VBA_AUDIT==='1'){
   try{
     VO.host={kind:'vscode',request:async req=>{calls.push(req);return {ok:true,paths:['audit-placeholder']};}};
     assert(L.macros.commit('FileProbe','Public Sub FileProbe()\nOn Error Resume Next\nMsgBox Application.GetOpenFilename()\nMsgBox Err.Number\nEnd Sub'),'file probe commit');
-    got.length=0;await L.macros.run('FileProbe');
+    got.length=0;await run('FileProbe');
     report.filePicker={calls:calls.slice(),output:got.slice()};
     const nativeRecord=L.nativeMacros.runtime(d),probeSource='Public Sub FileProbe()\nOn Error Resume Next\nMsgBox Application.GetSaveAsFilename()\nMsgBox Err.Number\nDim f As Object\nSet f = Application.FileDialog(1)\nMsgBox f.Show\nMsgBox Err.Number\nEnd Sub';
-    got.length=0;calls.length=0;await L.macros.runDraft('FileProbe',probeSource);
+    got.length=0;calls.length=0;trust();await L.macros.runDraft('FileProbe',probeSource);
     report.draftPicker={calls:calls.slice(),output:got.slice()};
     const dbgHost=await L.vb.session(),begun=await dbgHost.debugBegin(null,nativeRecord);
     try{got.length=0;calls.length=0;await begun.vm.start({entry:{module:L.nativeMacros.find(d,'FileProbe').moduleName,procedure:'FileProbe'}});report.debugPicker={calls:calls.slice(),output:got.slice()};}finally{dbgHost.debugEnd();}
@@ -333,7 +335,7 @@ if(process.env.VBA_AUDIT==='1'){
   for(const format of variants){
     const bytes=await writeAs(d,format),pkg=await L.opc.open(bytes);
     const reopened=await loadDoc(bytes);set(reopened);got.length=0;
-    await L.macros.run('VariantProbe');
+    await run('VariantProbe');
     report.variants.push({requested:format,actual:L.opc.variant(pkg),output:got.slice()});
   }
   // A newly added source-only module can be removed without any CFB rewrite.
@@ -358,11 +360,11 @@ if(process.env.VBA_AUDIT==='1'){
     const first=fresh(),second=fresh(),counter='Public n As Long\nPublic Sub Count()\nn = n + 1\nMsgBox n\nMsgBox ThisDocument Is ActiveDocument\nEnd Sub';
     set(first);const previousApp=L.app;L.app={docs:[{doc:first,fileName:'First'},{doc:second,fileName:'Second'}],cur:0,fileName:'First'};
     try{
-      assert(L.macros.commit('Count',counter),'Word counter A');got.length=0;await L.macros.run('Count');
+      assert(L.macros.commit('Count',counter),'Word counter A');got.length=0;await run('Count');
       assert(got.includes('1')&&(got.includes('True')||got.includes('-1')),'Word A identity');
       set(second);L.app.cur=1;L.app.fileName='Second';await L.macros.sync();assert(L.macros.commit('Count',counter),'Word counter B');
-      got.length=0;await L.macros.run('Count');assert(got.includes('1')&&(got.includes('True')||got.includes('-1')),'Word B identity');
-      set(first);L.app.cur=0;L.app.fileName='First';await L.macros.sync();got.length=0;await L.macros.run('Count');
+      got.length=0;await run('Count');assert(got.includes('1')&&(got.includes('True')||got.includes('-1')),'Word B identity');
+      set(first);L.app.cur=0;L.app.fileName='First';await L.macros.sync();got.length=0;await run('Count');
       assert(got.includes('2')&&(got.includes('True')||got.includes('-1')),'Word owner/global identity after activation');
     }finally{L.app=previousApp;}
   }
@@ -375,17 +377,17 @@ if(process.env.VBA_AUDIT==='1'){
     d=fresh();set(d);
     const counter='Public n As Long\nPublic Sub Count()\nn = n + 1\nMsgBox n\nEnd Sub';
     assert(L.macros.commit('Count',counter),'counter A');
-    got.length=0;await L.macros.run('Count');await L.macros.run('Count');
+    got.length=0;await run('Count');await run('Count');
     const before=got.slice();
     L.app.books.push({wb:fresh(),name:'Other'});L.app.cur=1;
     await L.macros.sync();assert(L.macros.commit('Count',counter),'counter B');
-    got.length=0;await L.macros.run('Count');const other=got.slice();
-    L.app.cur=0;await L.macros.sync();got.length=0;await L.macros.run('Count');
+    got.length=0;await run('Count');const other=got.slice();
+    L.app.cur=0;await L.macros.sync();got.length=0;await run('Count');
     report.projectGlobals={before,other,after:got.slice()};
     const oldSession=L.vb.current().macroMaps.ir;
     assert(L.macros.commit('Count',counter.replace('n = n + 1','n = n + 2')),'counter edit');
     assert(oldSession.exec({op:'get',handle:oldSession.root.handle,member:'Creator'}).code==='released','edited project IR was not released');
-    got.length=0;await L.macros.run('Count');assert(got.includes('2'),'edited project reused old globals');
+    got.length=0;await run('Count');assert(got.includes('2'),'edited project reused old globals');
     const closedSession=L.vb.current().macroMaps.ir;L.nativeMacros.invalidateProject(d,true);
     assert(closedSession.exec({op:'get',handle:closedSession.root.handle,member:'Creator'}).code==='released','closing project left stale IR handles');
     d=fresh();set(d);
@@ -393,8 +395,8 @@ if(process.env.VBA_AUDIT==='1'){
     const bound=[d.codeName,d.sheets[0].codeName];assert(bound.every(Boolean),'CodeNames not stored in model');
     d.undo.undo();assert(!d.codeName&&!d.sheets[0].codeName,'first macro undo left CodeNames');
     d.undo.redo();assert(JSON.stringify([d.codeName,d.sheets[0].codeName])===JSON.stringify(bound),'redo changed CodeNames');
-    got.length=0;await L.macros.run('SheetProbe');const unsaved=got.slice();
-    d=await loadDoc(await save(d));set(d);got.length=0;await L.macros.run('SheetProbe');
+    got.length=0;await run('SheetProbe');const unsaved=got.slice();
+    d=await loadDoc(await save(d));set(d);got.length=0;await run('SheetProbe');
     report.codeName={unsaved,reopened:got.slice()};
   }
   console.log('VBA_AUDIT_RESULT '+JSON.stringify(report));
@@ -405,7 +407,7 @@ if(process.env.VBA_M7==='1'){
   for(const item of new Set(zip.values()))entries.push({name:item.name,data:item.name===folder+'/vbaProject.bin'?native:await item.bytes()});
   d=await loadDoc(new Uint8Array(await (await L.zip.write(entries)).arrayBuffer()));set(d);
   got.length=0;L.ui.msg=async text=>{got.push(String(text));return 0;};
-  await L.macros.run('Hello');
+  await run('Hello');
   console.log(app,'M7 native UserForm',got);
   assert(got.includes('M7_INITIALIZE')&&got.includes('Ready')&&got.includes('M7_AFTER'),'native UserForm execution incomplete');
   assert(got.filter(s=>s==='M7_QUERYCLOSE').length===2&&got.filter(s=>s==='M7_TERMINATE').length===1,'native QueryClose cancellation or Terminate incomplete');
@@ -452,15 +454,14 @@ if(process.env.VBA_M7==='1'&&app==='oratrice'){
   d=await loadDoc(await save(d));set(d);
   const action=d.slides[0].shapes.find(s=>s.link?.macro==='ActionProbe');
   assert(action,'macro action lost on save/reopen');
-  let prompts=0;
-  L.ui.msg=async (text,opts)=>{got.push(String(text));if(String(text).startsWith('Run code from')){prompts++;if(opts?.checkbox)opts.checkbox.onChange(true);}return 0;};
-  got.length=0;await L.macros.run('ActionProbe');await L.macros.run('ActionProbe');
-  assert(prompts===1,'explicit saved-run consent not remembered');
   got.length=0;await L.nativeMacros.runAction(d,()=>d,action.link.macro);
-  assert(prompts===2&&got.includes('M7_ACTION'),'action bypassed authorization or did not execute');
-  L.ui.msg=async(text)=>{got.push(String(text));return 1;};got.length=0;
+  assert(!got.includes('M7_ACTION'),'untrusted action ran');
+  trust();await L.macros.run('ActionProbe');await L.macros.run('ActionProbe');
+  got.length=0;await L.nativeMacros.runAction(d,()=>d,action.link.macro);
+  assert(got.includes('M7_ACTION'),'trusted action did not execute');
+  L.nativeMacros.setTrusted(d,false);got.length=0;
   await L.nativeMacros.runAction(d,()=>d,action.link.macro);
-  assert(!got.includes('M7_ACTION'),'cancelled action ran');
+  assert(!got.includes('M7_ACTION'),'revoked action ran');
   let refused=false;try{await L.nativeMacros.runAction(d,()=>d,'other.pptm!ActionProbe');}catch{refused=true;}
   assert(refused,'external macro action accepted');
   console.log('M7 action roundtrip and explicit authorization OK');
@@ -483,7 +484,7 @@ if(process.env.VBA_LEVERAGE==='1'&&app==='ecrivaine'){
   await validatePackage(bytes);
   d=await loadDoc(bytes);set(d);
   got.length=0;L.ui.msg=async text=>{got.push(String(text));return 0;};
-  const running=L.macros.run('ShowLeverageLoss');
+  const running=run('ShowLeverageLoss');
   let machine,instance;
   for(let i=0;i<200;i++){
     machine=L.vb.current()?.macroMachine;instance=machine?.instances.get('leverage_loss');

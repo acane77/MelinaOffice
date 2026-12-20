@@ -1093,7 +1093,9 @@
     async function debugProject(){
       if(!guard()||!entry.value)return;
       const macro=api.find({macros:draft.records},entry.value),records=api.runtimeRecords(doc,draft.records);
-      if(!macro||!await api.authorize(doc,current)||!guard()||closed)return;
+      if(!macro||!guard()||closed)return;
+      if(!await api.authorize(doc,current))throw api.trustError();
+      if(!guard()||closed)return;
       const host=await L.vb.session();if(!guard()||closed)return;
       const begun=await host.debugBegin(null,records);
       debug={host,vm:begun.vm};
@@ -1193,7 +1195,9 @@
     const runBtn=button('Run Draft','runForm',()=>work(async()=>{
       if(!guard()||!entry.value)return;
       const records=api.runtimeRecords(doc,draft.records),name=entry.value;
-      if(!await api.authorize(doc,current)||!guard()||closed)return;
+      if(!guard()||closed)return;
+      if(!await api.authorize(doc,current))throw api.trustError();
+      if(!guard()||closed)return;
       await L.vb.runDraft(records,name);setStatus(L.t('Macro finished.'));
     }));
     const debugBtn=button('Start Debug','macros',()=>work(debugProject));

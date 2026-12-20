@@ -17,6 +17,7 @@ test('presentation macros call each other without replacing Immediate or the sav
     { name: 'A', source: a, created: '2026-10-21', author: 'Miyuki' },
     { name: 'B', source: b, created: '2026-10-21', author: 'Miyuki' },
   ];
+  L.nativeMacros.setTrusted(L.macros.projectDocument(),true);
   await L.macros.sync();
   await L.macros.run('A');
   assert.equal(ActivePresentation.Slides(1).Shapes.Title.TextFrame.TextRange.Text, 'called');
@@ -33,6 +34,7 @@ test('presentation macros call each other without replacing Immediate or the sav
   await assert.rejects(() => L.vb.runSaved('Missing'), (err) => err && err.number === 35);
 
   L.pres.macros = [{ name: 'Count', source: ['Public n As Long', 'Public Sub Count()', '  n = n + 1', '  ' + title + ' = CStr(n)', 'End Sub'].join('\n'), created: '', author: '' }];
+  L.nativeMacros.setTrusted(L.macros.projectDocument(),true);
   await L.macros.sync();
   await L.macros.run('Count');
   assert.equal(ActivePresentation.Slides(1).Shapes.Title.TextFrame.TextRange.Text, '1');

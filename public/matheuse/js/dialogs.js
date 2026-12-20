@@ -785,14 +785,16 @@
     const errTab = h('div', { class: 'col' }, ck('&Enable background error checking', () => o.bgErrors !== false, (x) => { o.bgErrors = x; }), ck('Evaluates to error &value', () => true, () => {}), ck('Number stored as &text', () => o.errNumText !== false, (x) => { o.errNumText = x; }), ck('&Inconsistent formula in region', () => o.errInconsistent !== false, (x) => { o.errInconsistent = x; }));
     /* Security: the password to open this workbook (applied when it is next saved as .xlsx / .xlsm) */
     const book = A().books[A().cur];
+    const trust = L.nativeMacros.securityField(w);
     const pwOpen = h('input', { type: 'password', value: (book && book.password) || '', autocomplete: 'new-password', style: 'width:180px' });
-    const securityTab = h('div', { class: 'col' },
+    const securityTab = h('div', { class: 'col' }, trust.el,
       ui.group('File encryption settings for this workbook', ui.field('Password to &open:', pwOpen)),
       h('div', { class: 'hint', text: 'The workbook is encrypted with AES-256 the next time you save it as an Excel workbook, the way Excel 2007 and later do. Leave the box empty to save it without a password. If you lose or forget the password, it cannot be recovered.' }),
       ui.group('Privacy options', ck('&Remove personal information from file properties on save', () => !!(w.extra && (w.extra.removePersonal || w.extra.filterPrivacy)), (x) => { w.extra = w.extra || {}; w.extra.removePersonal = x; w.extra.filterPrivacy = x; })));
     const tabs = [{ label: 'View', body: viewTab }, { label: 'Calculation', body: calcTab }, { label: 'Edit', body: editTab }, { label: 'General', body: genTab }, { label: 'Custom Lists', body: listsTab }, { label: 'Error Checking', body: errTab }, { label: 'Spelling', body: spellTab }, { label: 'Security', body: securityTab }];
     const idx = Math.max(0, tabs.findIndex((t) => t.label === tabName));
     ui.dialog({ title: 'Options', width: 720, sidebar: true, body: ui.tabs(tabs, idx, { side: true }), buttons: [{ label: 'OK', primary: true, onClick: () => {
+      trust.apply();
       calc.iterateCount = Math.max(1, Math.min(32767, parseInt(iterN.value, 10) || 100));
       calc.iterateDelta = num(iterD.value, 0.001);
       o.userName = uname.value; o.sheetsInNew = Math.round(nSheets.get()); o.defaultFont = dfont.value; o.defaultSize = +dsize.value;

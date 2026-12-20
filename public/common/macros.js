@@ -344,7 +344,7 @@
   // One saved VM/Automation session per open document. Park, rather than
   // unload, when activating another document; invalidate only edited/closed
   // projects. The host still serializes all actual VM entry and dispatch.
-  const projectSessions=new WeakMap(),machineOwners=new WeakMap(),rememberedRuns=new WeakMap();
+  const projectSessions=new WeakMap(),machineOwners=new WeakMap(),trustedDocuments=new WeakMap();
   const stateFor=host=>{let state=projectSessions.get(host);if(!state){state={active:null,parked:new Map(),loading:false,running:false};projectSessions.set(host,state);}return state;};
   const projectSignature=d=>snapshot(d)+'\0'+bindingSignature(d);
   function stopSlot(slot){if(!slot)return;try{if(slot.machine?.state!=='stopped')slot.machine?.stop();}finally{slot.maps?.ir?.release();}}
@@ -362,7 +362,7 @@
   function invalidateProject(d,force=false){
     if(!d)return;
     const sig=projectSignature(d);
-    if(force||rememberedRuns.get(d)!==sig)rememberedRuns.delete(d);
+    if(force||trustedDocuments.get(d)!==sig)trustedDocuments.delete(d);
     const host=L.vb?.current?.();if(!host)return;
     const state=stateFor(host),slot=state.parked.get(d);
     const executing=host.script&&machineOwners.get(host.script);
@@ -375,7 +375,7 @@
   }
   function canRunSaved(host){
     const active=projectSessions.get(host)?.active;
-    return !active||active.sig===projectSignature(active.doc)&&host.macroMachine?.state!=='stopped';
+    return active ? isTrusted(active.doc)&&active.sig===projectSignature(active.doc)&&host.macroMachine?.state!=='stopped' : isTrusted(L.macros?.projectDocument());
   }
   function projectRunning(d){
     const host=L.vb?.current?.(),state=host&&projectSessions.get(host);
@@ -387,10 +387,10 @@
     state.parked.clear();state.active=null;
     projectSessions.delete(host);
   }
-  async function runProject(d,current,name,remember=true){
-    if(!await authorize(d,current,remember))return;
+  async function runProject(d,current,name,explicit=true){
+    if(!await authorize(d,current)){if(current()===d){if(explicit)throw trustError();L.ui?.toast?.(trustError().message);}return;}
     const sig=projectSignature(d),host=await L.vb.session(),state=stateFor(host);
-    if(current()!==d||projectSignature(d)!==sig)return;
+    if(current()!==d||projectSignature(d)!==sig||!isTrusted(d))return;
     if(host.script||state.loading||state.running)throw new Error('A VB script is running');
     invalidateProject(d);
     if(state.active?.doc!==d){
@@ -409,7 +409,7 @@
         catch(e){state.active=null;throw e;}
         finally{state.loading=false;}
       }
-      if(current()!==d||projectSignature(d)!==sig||state.active?.sig!==sig){invalidateProject(d,true);return;}
+      if(current()!==d||projectSignature(d)!==sig||!isTrusted(d)||state.active?.sig!==sig){invalidateProject(d,true);return;}
       const machineOwner=machineOwners.get(host.macroMachine);
       if(machineOwner&&typeof name==='object')machineOwner.controlEvent=name;
       try{return await host.runSaved(name);}
@@ -419,7 +419,7 @@
       if(state.active?.doc===d&&state.active.sig!==projectSignature(d))invalidateProject(d,true);
     }
   }
-  // Document actions never inherit the opt-out for explicit Macro dialog runs.
+  // Document actions use the same trust setting as explicit runs.
   async function runAction(d,current,name){
     if(!d||current()!==d)return;
     await L.vb.engine();
@@ -792,18 +792,47 @@
       },
     });
   }
-  // Suppress only repeated explicit runs of the same open, unchanged saved
-  // project. A draft can contain unapplied code and always asks separately.
-  async function authorize(d,current,remember=false) {
-    if(!d||current()!==d||!L.ui?.msg) return false;
-    const before=projectSignature(d);
-    if(remember&&rememberedRuns.get(d)===before)return true;
-    let checked=false;
-    const checkbox=remember?{label:message(N('Never ask again')),title:message(N('For this open VBA project until its code changes.')),onChange:value=>{checked=value;}}:null;
-    const result=await L.ui.msg(message(N('Run code from this VBA project? Only run macros you trust.')),{title:'Macros',icon:'warn',buttons:['Run','Cancel'],def:1,checkbox});
-    const allowed=result===0&&current()===d&&projectSignature(d)===before;
-    if(allowed&&checked&&remember)rememberedRuns.set(d,before);
-    return allowed;
+  // Trust is local to the open model and the exact VBA source/control bindings.
+  // Never serialize this permission in an Office file, draft or application options.
+  function isTrusted(d) {
+    if(!d)return false;
+    const sig=trustedDocuments.get(d);
+    if(sig===undefined)return false;
+    if(sig===projectSignature(d))return true;
+    trustedDocuments.delete(d);
+    return false;
+  }
+  function setTrusted(d, value) {
+    if(!d)return;
+    if(value)trustedDocuments.set(d,projectSignature(d));
+    else {
+      invalidateProject(d,true);
+      if(!native(d)&&L.macros?.projectDocument()===d){
+        const host=L.vb?.current?.();
+        if(host?.script===host?.macroMachine)host?.script?.stop();
+        else if(host && !host.script && !projectSessions.get(host)?.active)host.unloadMacros();
+      }
+    }
+    L.ui?.refresh?.();
+  }
+  function trustError() {
+    return new Error(message(N('ActiveX and macro code is blocked. To allow it, open Options > Security and trust this document.')));
+  }
+  async function authorize(d,current) {
+    return !!d&&current()===d&&isTrusted(d);
+  }
+  function securityField(d) {
+    const signature=projectSignature(d);
+    const check=L.ui.check('Trust execution of ActiveX code in this document',isTrusted(d));
+    check.input.disabled=!d;
+    return {
+      el:L.ui.group('Active content',check,L.h('div',{class:'tp-note',text:'Allows VBA macros and supported ActiveX events in this open document. Only trust code you know. Trust is reset when the document is reopened or its project changes.'})),
+      apply:()=>{
+        if(!d||L.macros.projectDocument()!==d)return;
+        if(!check.input.checked){if(isTrusted(d))setTrusted(d,false);}
+        else if(projectSignature(d)===signature&&!isTrusted(d))setTrusted(d,true);
+      },
+    };
   }
   const snapshot=d=>JSON.stringify(d?.macros||[]);
   const attrLines=s=>String(s).split(/\r\n|\r|\n/).filter(line=>/^\s*Attribute\b/i.test(line));
@@ -1155,6 +1184,6 @@
     }
     return true;
   }
-  L.nativeMacros={native,imported:relation,legacy,modules,names,entries,find,adopt,editable,deletion,remove,record,runtime,runtimeRecords,projectInfo,moduleEditable,moduleRemovable,newModule,applyProject,importFormProject,importModule,readModuleFile,exportModule,bindingSignature,nativeDraft,formEditor,formPreview,authorize,prepare,finish,baseline,preferred,status,projectSettings,guardDom,parkProject,invalidateProject,closeProjects,canRunSaved,runProject,runAction,excelCodeNames,ensureExcelBindings,bindingModule,bindProject,waitForms,runMember,resolveProcedure,applicationRun,restrictHost,canMigrate,migrate};
+  L.nativeMacros={native,imported:relation,legacy,modules,names,entries,find,adopt,editable,deletion,remove,record,runtime,runtimeRecords,projectInfo,moduleEditable,moduleRemovable,newModule,applyProject,importFormProject,importModule,readModuleFile,exportModule,bindingSignature,nativeDraft,formEditor,formPreview,authorize,isTrusted,setTrusted,trustError,securityField,prepare,finish,baseline,preferred,status,projectSettings,guardDom,parkProject,invalidateProject,closeProjects,canRunSaved,runProject,runAction,excelCodeNames,ensureExcelBindings,bindingModule,bindProject,waitForms,runMember,resolveProcedure,applicationRun,restrictHost,canMigrate,migrate};
   Object.assign(L.nativeMacros,{resolveControlEvent,runControlEvent,hasControlEvent,controlEvents,controlProcedureNames,renameEmbeddedControl,renameUserFormSource,hasContentControlEvent,runContentControlEvent,contentControlEvents,projectRunning});
 })(typeof window !== 'undefined' ? window : globalThis);

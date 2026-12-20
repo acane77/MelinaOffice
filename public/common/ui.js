@@ -2262,11 +2262,12 @@
       ui.check('Show Standard and Formatting toolbars on t&wo rows', op.twoRows !== false, (v) => set('twoRows', v)),
       ui.check('Show Screen&Tips on toolbars', op.screenTips !== false, (v) => { set('screenTips', v); keyTips.input.disabled = !v; }),
       keyTips);
-    ui.dialog({ title: 'Customize', width: 440, body: ui.tabs([
+    ui.dialog({ title: 'Customize', width: L.ribbonUI?.macroCustomize ? 620 : 440, body: ui.tabs([
       { label: 'Tool&bars', body: h('div', { class: 'col' }, h('label', { for: tbs.firstChild && tbs.firstChild.htmlFor, text: 'Toolbars:' }), tbs) },
       { label: '&Commands', body: h('div', { class: 'col' }, h('div', { class: 'hint', text: 'Double-click a command to run it.' }), box) },
+      ...(L.ribbonUI?.macroCustomize ? [{ label: 'Ribbon', body: L.ribbonUI.macroCustomize() }] : []),
       { label: '&Options', body: options },
-    ]), buttons: [{ label: 'Close', primary: true }] });
+    ], document.documentElement.dataset.layout === 'ribbon' ? 2 : 0), buttons: [{ label: 'Close', primary: true }] });
   };
 
   /* ---------- colour pickers ---------- */

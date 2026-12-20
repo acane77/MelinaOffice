@@ -63,7 +63,8 @@ function load() {
       }
     };
     el.remove = () => { el.isConnected = false; };
-    el.addEventListener = () => {};
+    el.events = {};
+    el.addEventListener = (type, fn) => { (el.events[type] ||= []).push(fn); };
     el.removeEventListener = () => {};
     el.blur = () => {};
     el.focus = () => {};
@@ -210,4 +211,40 @@ test('a collapsed ribbon shows a new contextual tab without opening its panel', 
   assert.equal(bar.classList.contains('collapsed'), false);
   assert.equal(bar.classList.contains('peek'), false);
   assert.deepEqual(tabIds(bar, 'on'), ['pictureFormat']);
+});
+
+test('saved ribbon macros appear on their chosen tab, resolve scope, and run through the macro host', async () => {
+  const { L, localStorage, ribbon } = load();
+  const calls = [];
+  let active = { macros: ['Fill'] };
+  L.macros = { projectDocument: () => active };
+  L.nativeMacros = { native: () => false };
+  L.macroHost = {
+    names: scope => scope === 'all' ? ['Fill'] : active.macros,
+    run: async (name, scope) => { calls.push([name, scope]); },
+  };
+  L.icons = { get: () => '' };
+  L.ribbonSpec = () => ({ tabs: [
+    { id: 'home', label: 'Home', groups: [] },
+    { id: 'insert', label: 'Insert', groups: [] },
+  ] });
+  localStorage.setItem('ecrivaine.ribbonMacros', JSON.stringify({ insert: { items: [
+    { name: 'Fill', label: 'Fill document', scope: 'document', icon: 'macros' },
+    { name: 'Fill', label: 'Fill from browser', scope: 'all', icon: 'macros' },
+  ] } }));
+  L.ribbonUI.init();
+  const descendants = n => [n, ...(n.children || []).flatMap(descendants)];
+  const button = label => descendants(ribbon()).find(n => n.attrs?.['aria-label'] === label);
+  assert.equal(button('Fill document'), undefined);
+  L.ribbonUI.select('insert');
+  const doc = button('Fill document'), all = button('Fill from browser');
+  assert.ok(doc && all);
+  assert.equal(doc.disabled,false);assert.equal(all.disabled,false);
+  await doc.events.click[0]();await all.events.click[0]();
+  assert.deepEqual(calls,[['Fill','document'],['Fill','all']]);
+  active = { macros: [] };
+  doc._macroRefresh();all._macroRefresh();
+  assert.equal(doc.disabled,true);assert.equal(all.disabled,false);
+  await doc.events.click[0]();
+  assert.equal(calls.length,2);
 });

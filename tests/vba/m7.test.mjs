@@ -11,24 +11,48 @@ globalThis.VB6Engine=engine;
 await import('../../public/common/macros.js');
 await import('../../public/common/vb-forms.js');
 const {nativeMacros:M}=L;
-test('Never ask again is explicit, owner and source scoped, not inherited by actions/drafts',async()=>{
+test('document trust is opt-in, owner and source scoped, revocable and not prompted',async()=>{
   const doc={macros:[{kind:'standard',moduleName:'Module1',source:'Public Sub Hello()\nEnd Sub'}]};
-  let current=doc, prompts=0, answer=0;
-  L.ui={msg:async(_,options)=>{prompts++;options.checkbox?.onChange(true);return answer;}};
-  assert.equal(await M.authorize(doc,()=>current,true),true);
-  assert.equal(await M.authorize(doc,()=>current,true),true);
-  assert.equal(prompts,1);
+  let current=doc, prompts=0;
+  L.ui={msg:async()=>{prompts++;return 0;}};
+  assert.equal(await M.authorize(doc,()=>current),false);
+  M.setTrusted(doc,true);
+  assert.equal(await M.authorize(doc,()=>current),true);
   assert.equal(await M.authorize(doc,()=>current,false),true);
-  assert.equal(prompts,2);
-  current={macros:structuredClone(doc.macros)};answer=1;
-  assert.equal(await M.authorize(current,()=>current,true),false);
-  assert.equal(await M.authorize(current,()=>current,true),false);
-  current=doc;doc.macros[0].source+='\n\'changed';
-  assert.equal(await M.authorize(doc,()=>current,true),false);
-  answer=0;assert.equal(await M.authorize(doc,()=>current,true),true);
-  M.invalidateProject(doc,true);
-  assert.equal(await M.authorize(doc,()=>current,true),true);
-  assert.equal(prompts,7);
+  current={macros:structuredClone(doc.macros)};
+  assert.equal(await M.authorize(current,()=>current),false);
+  assert.equal(await M.authorize(doc,()=>current),false);
+  current=doc;
+  doc.macros[0].source+="\n'changed";
+  assert.equal(await M.authorize(doc,()=>current),false);
+  M.setTrusted(doc,true);
+  M.setTrusted(doc,false);
+  assert.equal(await M.authorize(doc,()=>current),false);
+  assert.equal(prompts,0);
+});
+
+
+test('Security checkbox applies only on OK to the unchanged active document',()=>{
+  const a={macros:[{kind:'standard',moduleName:'Main',source:'Sub Go()\nEnd Sub'}]},b={macros:structuredClone(a.macros)};
+  let current=a;
+  const oldUi=L.ui,oldMacros=L.macros,oldH=L.h;
+  L.macros={projectDocument:()=>current};
+  L.h=()=>({});
+  L.ui={check:(_,checked)=>({input:{checked}}),group:(_,check)=>check};
+  try{
+    let field=M.securityField(a);
+    assert.equal(field.el.input.checked,false);
+    field.el.input.checked=true;
+    assert.equal(M.isTrusted(a),false); // Cancel never calls apply.
+    current=b;field.apply();
+    assert.equal(M.isTrusted(a),false);
+    current=a;a.macros[0].source+="\n' changed";
+    field.apply();assert.equal(M.isTrusted(a),false);
+    field=M.securityField(a);field.el.input.checked=true;field.apply();
+    assert.equal(M.isTrusted(a),true);assert.equal(M.isTrusted(b),false);
+    field=M.securityField(a);assert.equal(field.el.input.checked,true);
+    field.el.input.checked=false;field.apply();assert.equal(M.isTrusted(a),false);
+  }finally{L.ui=oldUi;L.macros=oldMacros;L.h=oldH;}
 });
 
 test('renaming a native control rewrites its own event source and rejects ambiguous project references',()=>{

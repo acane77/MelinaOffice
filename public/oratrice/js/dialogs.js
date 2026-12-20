@@ -975,6 +975,7 @@
     const c = (label, key) => ui.check(label, !!o[key], (v) => { o[key] = v; });
     const undo = ui.spin({ value: L.hist.limit, min: 3, max: 150, step: 1, dec: 0 });
     const user = h('input', { type: 'text', id: 'op-user', value: L.pres.props.author || '', style: 'width:220px' });
+    const trust = L.nativeMacros.securityField(L.pres);
     const pwOpen = h('input', { type: 'password', id: 'op-pw', value: L.pres.password || '', autocomplete: 'new-password', style: 'width:180px' });
     const look = ui.lookField();
     const tabs = ui.tabs([
@@ -982,7 +983,7 @@
       { label: 'General', body: h('div', { class: 'col' }, look && look.el, ui.group('User information', ui.field('&Name:', user)), c('Recently used file &list', 'recent')) },
       { label: 'Edit', body: h('div', { class: 'col' }, ui.group('Text', c('Replace straight &quotes with smart quotes', 'smartQuotes'), c('&AutoCorrect as you type', 'autocorrect'), c('Capitalize first letter of &sentences', 'capSentence')), ui.group('Undo', ui.field('&Maximum number of undos:', undo, { cls: 'wide' }))) },
       { label: 'Spelling and Style', body: h('div', { class: 'col' }, ui.group('Spelling', c('Check spelling as you &type', 'spell')), h('div', { class: 'tp-note', text: 'Spelling suggestions come from your browser. Hold Shift while right-clicking a word to see them.' })) },
-      { label: 'Security', body: h('div', { class: 'col' }, ui.group('File encryption settings for this document', ui.field('Password to &open:', pwOpen, { cls: 'wide' })), h('div', { class: 'tp-note', text: 'The presentation is encrypted (AES-256) the next time you save it as a PowerPoint file, the way PowerPoint 2007 and later do. Leave the box empty to save it without a password. If you lose or forget the password, it cannot be recovered.' })) },
+      { label: 'Security', body: h('div', { class: 'col' }, trust.el, ui.group('File encryption settings for this document', ui.field('Password to &open:', pwOpen, { cls: 'wide' })), h('div', { class: 'tp-note', text: 'The presentation is encrypted (AES-256) the next time you save it as a PowerPoint file, the way PowerPoint 2007 and later do. Leave the box empty to save it without a password. If you lose or forget the password, it cannot be recovered.' })) },
     ], 0, { side: true });
     const applyPw = () => {
       const pw = pwOpen.value || '';
@@ -994,7 +995,7 @@
       setTimeout(() => p2.focus(), 0);
       return true;
     };
-    ui.dialog({ title: 'Options', sidebar: true, body: tabs, width: 640, buttons: [{ label: 'OK', primary: true, onClick: () => { L.hist.limit = undo.get(); L.pres.props.author = user.value; L.app.saveOpts(); L.app.applyOpts(); if (look) look.apply(); applyPw(); } }, { label: 'Cancel', onClick: () => { L.app.loadOpts(); } }] });
+    ui.dialog({ title: 'Options', sidebar: true, body: tabs, width: 640, buttons: [{ label: 'OK', primary: true, onClick: () => { trust.apply(); L.hist.limit = undo.get(); L.pres.props.author = user.value; L.app.saveOpts(); L.app.applyOpts(); if (look) look.apply(); applyPw(); } }, { label: 'Cancel', onClick: () => { L.app.loadOpts(); } }] });
   };
 
   /* ---------- AutoCorrect ---------- */

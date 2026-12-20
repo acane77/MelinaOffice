@@ -198,7 +198,7 @@ Zoom, Fit to Window); the classic toolbars keep their Zoom box. Ctrl+wheel (a tr
 
 - Tools ▸ Customize (and View ▸ Toolbars ▸ Customize) is one dialog in all three apps, `ui.customize`: Toolbars (each
   app's list of `tb_<id>` toggles), Commands (every named command with its shortcut keys; double-click or Enter runs one)
-  and Options. Its options apply at once and are kept in the app's options (`twoRows`, `screenTips`, `tipKeys`), applied
+  Ribbon (one editable macro group per main tab, stored per app in the browser), and Options. Its options apply at once and are kept in the app's options (`twoRows`, `screenTips`, `tipKeys`), applied
   by `ui.toolbarPrefs` at start: the Standard and Formatting toolbars on two rows (on), or sharing one (the two rows sit
   in a `.tb-pair`); ScreenTips; shortcut keys in them (a toolbar button keeps its key in `data-tip-key`, so the tip
   itself is translated).

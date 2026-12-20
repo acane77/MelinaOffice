@@ -183,10 +183,141 @@
     if (!panels.has(id)) {
       const t = allTabs().find((x) => x.id === id);
       panels.set(id, h('div', { class: 'rb-groups', role: 'tabpanel' }, ...(t ? t.groups.map(group) : [])));
+      if (t && !t.ctx) appendMacroGroup(id, panels.get(id));
       ui.refresh();
     }
     return panels.get(id);
   }
+  /* Custom macro groups are browser preferences, not embedded customUI parts.
+     Current-document commands resolve against the active document only; the
+     execution path still checks that document's independent security setting. */
+  const MACRO_PREF = 'ribbonMacros';
+  const macroIcons = [['macros', 'Macro'], ['runForm', 'Run'], ['fx', 'Function'], ['save', 'Save'], ['spell', 'Spelling'], ['chart', 'Chart']];
+  const customGroups = () => L.store.get(MACRO_PREF, {}) || {};
+  function availableMacro(scope, name) {
+    const host = L.macroHost, d = L.macros?.projectDocument();
+    if (!host || (scope === 'document' && !d)) return false;
+    if (scope === 'document' && L.nativeMacros.native(d)) return !!L.nativeMacros.find(d, name);
+    return host.names(scope).some(n => n.toLowerCase() === name.toLowerCase());
+  }
+  function macroItem(m) {
+    const b = h('button', { class: 'tb-btn rb-large with-label', type: 'button', translate: 'no', 'aria-label': m.label, 'data-tip': m.label });
+    b.innerHTML = L.icons.get(m.icon || 'macros', 32);
+    b.append(h('span', { class: 'tb-lbl', text: m.label, translate: 'no' }));
+    b.addEventListener('pointerdown', e => e.preventDefault());
+    b.addEventListener('click', async () => {
+      const host = L.macroHost;
+      if (!availableMacro(m.scope, m.name)) return;
+      ui.hooks.beforeExec();
+      try { await host.run(m.name, m.scope); }
+      catch (e) { ui.msg(e.message, { title: 'Macros', icon: 'warn' }); }
+      ui.refresh();
+    });
+    b._macroRefresh = () => { b.disabled = !availableMacro(m.scope, m.name); b.classList.toggle('dis', b.disabled); };
+    b._macroRefresh();
+    return b;
+  }
+  function appendMacroGroup(id, panel) {
+    const custom = customGroups()[id];
+    if (!custom?.items?.length) return;
+    const g = group({ label: custom.label || 'Macros', icon: 'macros', items: custom.items.map(m => ({ make: () => macroItem(m), size: 'large' })) });
+    g.classList.add('rb-custom-macros');
+    // A custom group name is document/user data, not a translation key.
+    if (custom.label) {
+      g.querySelector('.rb-label').textContent = custom.label;
+      g.querySelector('.rb-fold .tb-lbl').textContent = custom.label;
+      g.setAttribute('aria-label', custom.label);
+      g.querySelector('.rb-fold').setAttribute('aria-label', custom.label);
+      g.querySelector('.rb-fold').dataset.tip = custom.label;
+    }
+    panel.append(g);
+  }
+  function refreshMacroGroups() {
+    closeFold();
+    for (const [id, panel] of panels) {
+      panel.querySelector('.rb-custom-macros')?.remove();
+      if (spec.tabs.some(t => t.id === id)) appendMacroGroup(id, panel);
+    }
+    fit();
+    ui.refresh();
+  }
+  RB.macroCustomize = function () {
+    const tabs = specNow().tabs;
+    const values = customGroups();
+    const tab = ui.select(tabs.map(t => [t.id, ui.stripAmp(t.label)]), tabs.some(t => t.id === cur) ? cur : tabs[0].id, draw, { translate: 'no' });
+    const scope = ui.select([['document', 'Current Document'], ['all', 'All templates and documents']], 'document', loadNames);
+    const names = h('select', { size: 7, style: 'width:100%', 'aria-label': L.t('Available macros'), translate: 'no' });
+    const assigned = h('select', { size: 7, style: 'width:100%', 'aria-label': L.t('Ribbon macro commands'), translate: 'no' });
+    const groupName = h('input', { type: 'text', style: 'width:100%', id: 'rb-macro-group-name', 'aria-label': 'Group name', maxlength: 80, placeholder: 'Macros' });
+    const caption = h('input', { type: 'text', style: 'width:100%', id: 'rb-macro-display-name', 'aria-label': 'Display name', maxlength: 80 });
+    const preview = h('span', { class: 'rb-macro-icon', html: L.icons.get('macros', 24) });
+    const icon = ui.select(macroIcons, 'macros', value => { preview.innerHTML = L.icons.get(value, 24); });
+    const data = () => values[tab.value] || (values[tab.value] = { label: '', items: [] });
+    const save = () => { if (!L.store.set(MACRO_PREF, values)) ui.msg('The ribbon customization could not be saved.', { icon: 'warn' }); else refreshMacroGroups(); };
+    function loadNames() {
+      names.replaceChildren();
+      for (const n of L.macroHost?.names(scope.value) || []) {
+        const d = L.macros?.projectDocument();
+        const m = scope.value === 'document' && L.nativeMacros.native(d) && L.nativeMacros.find(d,n);
+        const target = m ? n.includes('.') ? n : m.moduleName + '.' + n : n;
+        names.append(h('option', { value: target, text: n, translate: 'no' }));
+      }
+      if (names.options.length) names.selectedIndex = 0;
+      buttons();
+    }
+    function draw() {
+      groupName.value = data().label || '';
+      drawAssigned();
+    }
+    function drawAssigned(index = 0) {
+      assigned.replaceChildren();
+      data().items.forEach((m,i) => assigned.append(h('option', { value: i, text: m.label, translate: 'no' })));
+      assigned.selectedIndex = Math.min(index, data().items.length - 1);
+      pick();
+    }
+    function pick() {
+      const m = data().items[assigned.selectedIndex];
+      caption.value = m?.label || '';
+      icon.value = m?.icon || 'macros';
+      preview.innerHTML = L.icons.get(icon.value || 'macros', 24);
+      buttons();
+    }
+    function buttons() {
+      const i = assigned.selectedIndex, count = data().items.length;
+      add.disabled = names.selectedIndex < 0 || data().items.some(m => m.scope === scope.value && m.name.toLowerCase() === names.value.toLowerCase());
+      remove.disabled = rename.disabled = caption.disabled = icon.disabled = i < 0;
+      up.disabled = i <= 0;
+      down.disabled = i < 0 || i >= count - 1;
+    }
+    const add = ui.button('Add', () => {
+      if (names.selectedIndex < 0) return;
+      const name = names.value;
+      if (data().items.some(m => m.scope === scope.value && m.name.toLowerCase() === name.toLowerCase())) return;
+      data().items.push({ scope: scope.value, name, label: names.selectedOptions[0].textContent, icon: 'macros' });
+      save(); drawAssigned(data().items.length - 1);
+    });
+    const remove = ui.button('Remove', () => { const i = assigned.selectedIndex; if (i < 0) return; data().items.splice(i,1); save(); drawAssigned(i); });
+    const rename = ui.button('Apply name and icon', () => { const i = assigned.selectedIndex; if (i < 0 || !caption.value.trim()) return; Object.assign(data().items[i], { label: caption.value.trim(), icon: icon.value || 'macros' }); save(); drawAssigned(i); });
+    function move(delta) {
+      const i=assigned.selectedIndex, j=i+delta, a=data().items;
+      if(i<0||j<0||j>=a.length)return;
+      [a[i],a[j]]=[a[j],a[i]];save();drawAssigned(j);
+    }
+    const up = ui.button('Move Up', () => move(-1)), down = ui.button('Move Down', () => move(1));
+    assigned.addEventListener('change', pick);
+    names.addEventListener('change', buttons);
+    groupName.addEventListener('change', () => { data().label = groupName.value.trim(); save(); });
+    draw();loadNames();
+    // Load the declaration scanner for conditional VBA procedures, if needed.
+    if (L.nativeMacros.native(L.macros?.projectDocument())) L.vb?.engine?.().then(() => { if (names.isConnected) loadNames(); }, () => {});
+    return h('div', { class: 'col' },
+      ui.field('Ribbon tab:', tab), ui.field('Group name:', groupName),
+      h('div', { class: 'grid2' },
+        h('div', { class: 'col' }, ui.field('Macros in:', scope), names, add),
+        h('div', { class: 'col' }, h('label', { text: 'Ribbon macro commands' }), assigned, h('div', { class: 'row', style: { flexWrap: 'wrap' } }, remove, up, down))),
+      ui.field('Display name:', caption), ui.field('Icon:', h('div', { class: 'row' }, icon, preview)), rename,
+      h('div', { class: 'tp-note', text: 'Current Document commands run the matching macro in the active document, if available and trusted. These ribbon preferences are stored in this browser.' }));
+  };
   /* the tab shows its name only. An access letter written as (&F) or &File stays off the button; Alt still shows it as a KeyTip. */
   function tabFace(label) {
     const shown = L.t ? L.t(label) : String(label || '');
@@ -373,6 +504,8 @@
     if (L.store.get('ribbonCollapsed', false)) el.classList.add('collapsed');
     RB.select(cur, { peek: false });
     L.bus.on('ui-refresh', updateContext);
+    L.bus.on('ui-refresh', () => { for (const b of el.querySelectorAll('.rb-custom-macros .tb-btn')) b._macroRefresh?.(); if (foldOpen) for (const b of foldOpen.pop.querySelectorAll('.tb-btn')) b._macroRefresh?.(); });
+    el.addEventListener('contextmenu', e => { if (!e.target.closest('.rb-tab, .rb-group')) return; e.preventDefault(); ui.openMenu(['customize'], { left: e.clientX, bottom: e.clientY }); });
     window.addEventListener('resize', L.rafThrottle(fit));
     /* a click on a command closes a panel opened over the document */
     panelEl.addEventListener('click', (e) => { if (el.classList.contains('peek') && e.target.closest('.tb-btn:not(.tb-drop)')) setTimeout(() => peek(false), 0); });
