@@ -1365,7 +1365,9 @@
     for(const f of files) {
       if(f.size>20*1024*1024||(total+=f.size||0)>50*1024*1024)throw new Error('VB project exceeds the import limit');
       const path=f.webkitRelativePath||f.name;
-      const value=f.bytes??(f.arrayBuffer?new Uint8Array(await f.arrayBuffer()):f.text);
+      // Modern browser File/Blob objects also expose bytes() as a method.
+      // Read the file before looking for the pre-read bytes/text of import records.
+      const value=typeof f.arrayBuffer==='function'?new Uint8Array(await f.arrayBuffer()):f.bytes??f.text;
       if(/\.zip$/i.test(path)){
         const zipped=await engine.readZip(value,{strictEntries:true});
         entries.push(...Object.entries(zipped instanceof Map?Object.fromEntries(zipped):zipped));

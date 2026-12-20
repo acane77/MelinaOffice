@@ -469,7 +469,8 @@ if(process.env.VBA_M7==='1'&&app==='oratrice'){
 if(process.env.VBA_LEVERAGE==='1'&&app==='ecrivaine'){
   d=fresh();set(d);
   const dir=new URL('../../examples/vb/leverage_loss/',import.meta.url);
-  const files=fs.readdirSync(dir).map(name=>({name,bytes:fs.readFileSync(new URL(name,dir))}));
+  // The browser picker returns File objects, not pre-read {name,bytes} records.
+  const files=fs.readdirSync(dir).map(name=>new File([fs.readFileSync(new URL(name,dir))],name));
   const info=L.nativeMacros.projectInfo(d);
   const records=await L.nativeMacros.importFormProject(d,info.modules,files);
   assert(records.some(m=>m.kind==='form'&&m.formDesign.controls.length===10),'sample form not imported');

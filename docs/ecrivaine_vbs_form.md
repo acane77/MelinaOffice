@@ -34,10 +34,13 @@ streams. Arbitrary VB6 projects, nested controls, ActiveX and full property
 coverage are not supported by the native writer yet.
 
 For the `examples/vb/leverage_loss/` sample, select its .frm and both .bas files
-together in Import Form Project…, apply, and save as .docm. Run
-ShowLeverageLoss explicitly from the document macro list. The headless
-integration test exercises Calculate and Insert Word, then saves and reopens
-the resulting table. Microsoft Word acceptance remains pending.
+together in Developer ▸ Import Form Project…, apply, and save as .docm.
+In File ▸ Customize ▸ Ribbon, select Home and Current Document, add
+ShowLeverageLoss, then set its display name and icon. Enable execution for
+this open document in Options ▸ Security before clicking the command or
+running the macro from the document macro list. The headless integration test
+imports browser-style File objects, exercises Calculate and Insert Word,
+then saves and reopens the resulting table. Microsoft Word acceptance remains pending.
 
 The same Controls menu offers native Word legacy text, checkbox and dropdown
 form fields and a separate property editor. They are not VBA UserForms or
