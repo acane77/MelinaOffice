@@ -10,7 +10,7 @@
  * }), and calls L.ribbonUI.init() after its toolbars exist. Group items:
  *   'cmd' | { cmd, size: 'large'|'medium'|'small', label, icon, arg }     a command button
  *   { split: cmd, menu(rect, anchor), size, label, icon }               button plus menu arrow
- *   { drop: label, icon, menu(rect, anchor), size, tip }                a menu button
+ *   { drop: label, icon, menu(rect, anchor), size, tip, gallery }       a menu button; optional gallery() replaces it when it fits
  *   { make: () => Node, size }                                           a combo box or other control
  *   { row: [items] }                                                     small items side by side (Font, Paragraph)
  *   '|'                                                                  start a new column
@@ -51,6 +51,10 @@
       const icon = it.icon || (ui.cmds[it.cmd || it.split] || {}).icon;
       const svg = node.querySelector('svg.ico');
       if (svg && icon) svg.outerHTML = L.icons.get(icon, 32);
+    }
+    if (it.gallery && size === 'large') {
+      node.classList.add('rb-adaptive-small');
+      node = h('div', { class: 'rb-adaptive' }, h('div', { class: 'rb-adaptive-full' }, it.gallery()), node);
     }
     return { el: node, size };
   }
@@ -122,8 +126,19 @@
     closeFold();
     const groups = [...panelEl.querySelectorAll(':scope > .rb-groups > .rb-group')];
     groups.forEach((g) => g.classList.remove('folded'));
+    const adaptive = [...panelEl.querySelectorAll('.rb-adaptive')];
+    adaptive.forEach((g) => g.classList.remove('compact'));
+    if (!panelEl.clientWidth) return;
+    // First try the full galleries. If the tab cannot fit, replace only those needed by their original large buttons.
+    for (let i = adaptive.length - 1; i >= 0 && panelEl.scrollWidth > panelEl.clientWidth + 1; i--) adaptive[i].classList.add('compact');
     if (narrowRibbon()) return;
-    for (let i = groups.length - 1; i > 0 && panelEl.scrollWidth > panelEl.clientWidth + 1; i--) groups[i].classList.add('folded');
+    // Keep an adaptive group's large fallback accessible before resorting to folding the whole group.
+    const rightFirst = groups.slice(1).reverse();
+    const order = adaptive.length ? [...rightFirst.filter((g) => !g.querySelector('.rb-adaptive')), ...rightFirst.filter((g) => g.querySelector('.rb-adaptive'))] : rightFirst;
+    for (const g of order) {
+      if (panelEl.scrollWidth <= panelEl.clientWidth + 1) break;
+      g.classList.add('folded');
+    }
   }
   /* a drag along the panel scrolls it. Button presses cancel the touch's own pan, so the panel does this itself. */
   function bindPanelPan() {

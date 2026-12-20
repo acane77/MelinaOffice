@@ -146,6 +146,50 @@
   def('mathEqual', 'Equal', { adj: { adj1: 23520, adj2: 11760 } });
   def('mathMultiply', 'Multiply', { adj: { adj1: 23520 } });
   def('mathDivide', 'Division', { adj: { adj1: 23520, adj2: 5880, adj3: 11760 } });
+  def('nonIsoscelesTrapezoid', 'Non-Isosceles Trapezoid');
+  def('gear6', '6-Tooth Gear');
+  def('gear9', '9-Tooth Gear');
+  def('funnel', 'Funnel');
+  def('cornerTabs', 'Corner Tabs');
+  def('squareTabs', 'Square Tabs');
+  def('plaqueTabs', 'Plaque Tabs');
+  def('leftRightUpArrow', 'Left-Right-Up Arrow');
+  def('curvedRightArrow', 'Curved Right Arrow');
+  def('curvedLeftArrow', 'Curved Left Arrow');
+  def('curvedUpArrow', 'Curved Up Arrow');
+  def('curvedDownArrow', 'Curved Down Arrow');
+  def('leftCircularArrow', 'Left Circular Arrow');
+  def('leftRightCircularArrow', 'Left-Right Circular Arrow');
+  def('swooshArrow', 'Swoosh Arrow');
+  def('rightArrowCallout', 'Right Arrow Callout');
+  def('leftArrowCallout', 'Left Arrow Callout');
+  def('upArrowCallout', 'Up Arrow Callout');
+  def('downArrowCallout', 'Down Arrow Callout');
+  def('leftRightArrowCallout', 'Left-Right Arrow Callout');
+  def('upDownArrowCallout', 'Up-Down Arrow Callout');
+  def('quadArrowCallout', 'Quad Arrow Callout');
+  def('mathNotEqual', 'Not Equal');
+  def('flowChartMagneticDrum', 'Flowchart: Direct Access Storage');
+  def('ribbon', 'Down Ribbon');
+  def('ellipseRibbon', 'Curved Down Ribbon');
+  def('ellipseRibbon2', 'Curved Up Ribbon');
+  def('leftRightRibbon', 'Left-Right Ribbon');
+  def('doubleWave', 'Double Wave');
+  def('chartPlus', 'Chart Plus');
+  def('chartStar', 'Chart Star');
+  def('chartX', 'Chart X');
+  def('callout1', 'Line Callout 1');
+  def('callout2', 'Line Callout 2');
+  def('callout3', 'Line Callout 3');
+  def('accentCallout1', 'Accent Line Callout 1');
+  def('accentCallout2', 'Accent Line Callout 2');
+  def('accentCallout3', 'Accent Line Callout 3');
+  def('borderCallout1', 'Border Line Callout 1');
+  def('borderCallout2', 'Border Line Callout 2');
+  def('borderCallout3', 'Border Line Callout 3');
+  def('accentBorderCallout1', 'Accent Border Line Callout 1');
+  def('accentBorderCallout2', 'Accent Border Line Callout 2');
+  def('accentBorderCallout3', 'Accent Border Line Callout 3');
   /* action buttons: a new one links where its kind goes */
   def('actionButtonBlank', 'Action Button: Custom', { action: 'blank' });
   def('actionButtonHome', 'Action Button: Home', { action: 'home' });
@@ -687,25 +731,28 @@
       sh.w = Math.abs(p2[0] - p1[0]); sh.h = Math.abs(p2[1] - p1[1]);
       sh.flipH = p1[0] > p2[0]; sh.flipV = p1[1] > p2[1];
     },
-    /* AutoShapes menu groups (2003 order), by their English names (UI text, translated where shown) */
+    /* Presets grouped for the shared insertion gallery; line ends are tool options, not preset names. */
     MENU: {
-      [N('Basic Shapes')]: ['rect', 'parallelogram', 'trapezoid', 'diamond', 'roundRect', 'octagon', 'triangle', 'rtTriangle', 'ellipse', 'hexagon', 'plus', 'pentagon', 'can', 'cube', 'bevel', 'foldedCorner', 'smileyFace', 'donut', 'noSmoking', 'heart', 'lightningBolt', 'sun', 'moon', 'arc', 'bracketPair', 'bracePair', 'leftBracket', 'rightBracket', 'leftBrace', 'rightBrace', 'frame', 'cloud'],
-      [N('Block Arrows')]: ['rightArrow', 'leftArrow', 'upArrow', 'downArrow', 'leftRightArrow', 'upDownArrow', 'quadArrow', 'bentArrow', 'uturnArrow', 'circularArrow', 'stripedRightArrow', 'notchedRightArrow', 'homePlate', 'chevron'],
-      [N('Flowchart')]: ['flowChartProcess', 'flowChartAlternateProcess', 'flowChartDecision', 'flowChartInputOutput', 'flowChartPredefinedProcess', 'flowChartInternalStorage', 'flowChartDocument', 'flowChartMultidocument', 'flowChartTerminator', 'flowChartPreparation', 'flowChartManualInput', 'flowChartManualOperation', 'flowChartConnector', 'flowChartOffpageConnector', 'flowChartPunchedCard', 'flowChartPunchedTape', 'flowChartSummingJunction', 'flowChartOr', 'flowChartCollate', 'flowChartSort', 'flowChartExtract', 'flowChartMerge', 'flowChartDelay', 'flowChartMagneticDisk', 'flowChartDisplay'],
-      [N('Stars and Banners')]: ['irregularSeal1', 'irregularSeal2', 'star4', 'star5', 'star6', 'star8', 'star16', 'star24', 'star32', 'ribbon2', 'verticalScroll', 'horizontalScroll', 'wave'],
-      [N('Callouts')]: ['wedgeRectCallout', 'wedgeRoundRectCallout', 'wedgeEllipseCallout', 'cloudCallout'],
+      [N('Rectangles')]: ['rect', 'roundRect', 'snip1Rect', 'snip2SameRect', 'snip2DiagRect', 'snipRoundRect', 'round1Rect', 'round2SameRect', 'round2DiagRect'],
+      [N('Basic Shapes')]: ['ellipse', 'triangle', 'rtTriangle', 'parallelogram', 'trapezoid', 'nonIsoscelesTrapezoid', 'diamond', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'decagon', 'dodecagon', 'pie', 'pieWedge', 'chord', 'teardrop', 'frame', 'halfFrame', 'corner', 'diagStripe', 'plus', 'plaque', 'can', 'cube', 'bevel', 'donut', 'noSmoking', 'blockArc', 'foldedCorner', 'smileyFace', 'heart', 'lightningBolt', 'sun', 'moon', 'cloud', 'arc', 'bracketPair', 'bracePair', 'leftBracket', 'rightBracket', 'leftBrace', 'rightBrace', 'gear6', 'gear9', 'funnel', 'cornerTabs', 'squareTabs', 'plaqueTabs'],
+      [N('Block Arrows')]: ['rightArrow', 'leftArrow', 'upArrow', 'downArrow', 'leftRightArrow', 'upDownArrow', 'quadArrow', 'leftRightUpArrow', 'bentArrow', 'uturnArrow', 'leftUpArrow', 'bentUpArrow', 'curvedRightArrow', 'curvedLeftArrow', 'curvedUpArrow', 'curvedDownArrow', 'stripedRightArrow', 'notchedRightArrow', 'homePlate', 'chevron', 'rightArrowCallout', 'downArrowCallout', 'leftArrowCallout', 'upArrowCallout', 'leftRightArrowCallout', 'upDownArrowCallout', 'quadArrowCallout', 'circularArrow', 'leftCircularArrow', 'leftRightCircularArrow', 'swooshArrow'],
+      [N('Equation Shapes')]: ['mathPlus', 'mathMinus', 'mathMultiply', 'mathDivide', 'mathEqual', 'mathNotEqual'],
+      [N('Flowchart')]: ['flowChartProcess', 'flowChartAlternateProcess', 'flowChartDecision', 'flowChartInputOutput', 'flowChartPredefinedProcess', 'flowChartInternalStorage', 'flowChartDocument', 'flowChartMultidocument', 'flowChartTerminator', 'flowChartPreparation', 'flowChartManualInput', 'flowChartManualOperation', 'flowChartConnector', 'flowChartOffpageConnector', 'flowChartPunchedCard', 'flowChartPunchedTape', 'flowChartSummingJunction', 'flowChartOr', 'flowChartCollate', 'flowChartSort', 'flowChartExtract', 'flowChartMerge', 'flowChartOnlineStorage', 'flowChartDelay', 'flowChartMagneticTape', 'flowChartMagneticDisk', 'flowChartMagneticDrum', 'flowChartOfflineStorage', 'flowChartDisplay'],
+      [N('Stars and Banners')]: ['irregularSeal1', 'irregularSeal2', 'star4', 'star5', 'star6', 'star7', 'star8', 'star10', 'star12', 'star16', 'star24', 'star32', 'ribbon2', 'ribbon', 'ellipseRibbon2', 'ellipseRibbon', 'leftRightRibbon', 'verticalScroll', 'horizontalScroll', 'wave', 'doubleWave'],
+      [N('Callouts')]: ['wedgeRectCallout', 'wedgeRoundRectCallout', 'wedgeEllipseCallout', 'cloudCallout', 'borderCallout1', 'borderCallout2', 'borderCallout3', 'accentCallout1', 'accentCallout2', 'accentCallout3', 'callout1', 'callout2', 'callout3', 'accentBorderCallout1', 'accentBorderCallout2', 'accentBorderCallout3'],
       [N('Action Buttons')]: ['actionButtonBlank', 'actionButtonHome', 'actionButtonHelp', 'actionButtonInformation', 'actionButtonBackPrevious', 'actionButtonForwardNext', 'actionButtonBeginning', 'actionButtonEnd', 'actionButtonReturn', 'actionButtonDocument', 'actionButtonSound', 'actionButtonMovie'],
+      [N('Chart Symbols')]: ['chartPlus', 'chartStar', 'chartX'],
     },
     /* small SVG preview of a preset (for menus) */
-    preview(name, size) {
+    preview(name, size, outline = false) {
       size = size || 18;
-      const s = 14, o = (size - s) / 2;
+      const s = outline ? size - 6 : 14, o = (size - s) / 2;
       if (G[name] && G[name].isLine) {
-        const d = name === 'bentConnector3' ? `M${o},${o} H${size / 2} V${o + s} H${o + s}` : name === 'curvedConnector3' ? `M${o},${o} C${size / 2},${o} ${size / 2},${o + s} ${o + s},${o + s}` : `M${o},${o + s} L${o + s},${o}`;
-        return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><path d="${d}" fill="none" stroke="#1f3f7a" stroke-width="1.2"/></svg>`;
+        const d = L.geom.linePath({ geom: name, w: s, h: s });
+        return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><path d="${d}" transform="translate(${o},${o})" fill="none" stroke="${outline ? 'currentColor' : '#1f3f7a'}" stroke-width="1.2"/></svg>`;
       }
       const parts = L.geom.parts({ geom: name }, s, s);
-      const body = parts.map((p) => `<path d="${p.d}" transform="translate(${o},${o})" fill="${p.fill === 'none' ? 'none' : p.fill.startsWith('darken') ? '#5b7fc0' : p.fill.startsWith('lighten') ? '#dfe9fb' : '#a9c3ef'}" ${p.rule ? `fill-rule="${p.rule}"` : ''} stroke="${p.stroke ? '#1f3f7a' : 'none'}" stroke-width="0.8"/>`).join('');
+      const body = parts.map((p) => `<path d="${p.d}" transform="translate(${o},${o})" fill="${outline || p.fill === 'none' ? 'none' : p.fill.startsWith('darken') ? '#5b7fc0' : p.fill.startsWith('lighten') ? '#dfe9fb' : '#a9c3ef'}" ${p.rule ? `fill-rule="${p.rule}"` : ''} stroke="${p.stroke ? (outline ? 'currentColor' : '#1f3f7a') : 'none'}" stroke-width="${outline ? 1.25 : 0.8}"/>`).join('');
       return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${body}</svg>`;
     },
   };

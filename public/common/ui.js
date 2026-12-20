@@ -273,6 +273,127 @@
       e.stopPropagation();
     });
   };
+  /** Entries are drawing-tool descriptors, never synthetic OOXML presets. Shared by the popup and ribbon. */
+  function shapeGroups(opts) {
+    const geom = L.geom, groups = [];
+    const entry = (id, label, g, arrows, tool) => ({ id, label, geom: g, arrows, tool });
+    const line = (g, arrows, label) => entry(g + (arrows || ''), label || geom.get(g).label, g, arrows);
+    const lines = [
+      line('line'), line('line', 'end', L.N('Line Arrow')), line('line', 'both', L.N('Line Double Arrow')),
+      line('bentConnector3'), line('bentConnector3', 'end', L.N('Elbow Arrow Connector')), line('bentConnector3', 'both', L.N('Elbow Double-Arrow Connector')),
+      line('curvedConnector3'), line('curvedConnector3', 'end', L.N('Curved Arrow Connector')), line('curvedConnector3', 'both', L.N('Curved Double-Arrow Connector')),
+      line('straightConnector1'),
+    ];
+    if (opts.freeform) lines.push(entry('curve', L.N('Curve'), null, null, 'curve'), entry('freeform', L.N('Freeform'), null, null, 'freeform'), entry('scribble', L.N('Scribble'), null, null, 'scribble'));
+    groups.push([L.N('Lines'), lines]);
+    for (const [label, names] of Object.entries(geom.MENU)) {
+      if (label === 'Action Buttons' && !opts.actionButtons) continue;
+      const entries = names.map((g) => entry(g, geom.get(g).label, g));
+      if (label === 'Basic Shapes') entries.unshift(entry('textbox', L.N('Text Box'), null, null, 'text'));
+      groups.push([label, entries]);
+    }
+    return groups;
+  }
+  const shapeEntries = (groups) => new Map(groups.flatMap(([, entries]) => entries.map((e) => [e.id, e])));
+  const shapeRecent = (available) => L.store.get('recentShapes', []).filter((id) => available.has(id)).slice(0, 18);
+  function rememberShape(e) {
+    L.store.set('recentShapes', [e.id, ...L.store.get('recentShapes', []).filter((id) => id !== e.id)].slice(0, 18));
+    L.bus.emit('recent-shapes');
+  }
+  function shapePreview(e) {
+    const geom = L.geom;
+    if (e.tool === 'text') return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="18" height="18" stroke-dasharray="2 1"/><path d="M7 17L12 7L17 17M9 13H15" stroke-width="1.4"/></svg>';
+    if (e.tool) return L.icons.get({ curve: 'curve', freeform: 'freeform', scribble: 'scribble' }[e.tool]);
+    if (!e.arrows) return geom.preview(e.geom, 24, true);
+    const bent = e.geom === 'bentConnector3', curved = e.geom === 'curvedConnector3';
+    const path = bent ? 'M3 5H12V19H21' : curved ? 'M3 5C12 5 12 19 21 19' : 'M4 4L20 20';
+    const end = bent || curved ? 'M16 15L21 19L16 23' : 'M14 20H20V14';
+    const start = bent || curved ? 'M8 1L3 5L8 9' : 'M4 10V4H10';
+    return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"><path d="${path} ${end} ${e.arrows === 'both' ? start : ''}"/></svg>`;
+  }
+  function fitShapePreviews(container) {
+    for (const svg of container.querySelectorAll('[data-shape] > svg')) {
+      if (!svg.hasAttribute('viewBox')) continue;
+      const b = svg.getBBox(), v = svg.viewBox.baseVal;
+      if (b.x < 1 || b.y < 1 || b.x + b.width > v.width - 1 || b.y + b.height > v.height - 1) {
+        const x = Math.min(0, b.x - 1), y = Math.min(0, b.y - 1);
+        svg.setAttribute('viewBox', `${x} ${y} ${Math.max(v.width, b.x + b.width + 1) - x} ${Math.max(v.height, b.y + b.height + 1) - y}`);
+      }
+    }
+  }
+  /** A single, scrollable Shapes gallery. */
+  ui.shapeGallery = function (at, select, opts = {}) {
+    const groups = shapeGroups(opts), available = shapeEntries(groups), recent = shapeRecent(available);
+    const list = recent.length ? [[L.N('Recently Used Shapes'), recent.map((id) => available.get(id))], ...groups] : groups;
+    const items = list.flatMap(([label, entries], i) => [
+      ...(i ? ['-'] : []),
+      { heading: label },
+      { custom: (close) => {
+        const grid = h('div', { class: 'shape-grid shape-gallery-grid', 'aria-label': label });
+        for (const e of entries) {
+          const b = h('button', { type: 'button', 'data-shape': e.id, 'data-tip': e.label, 'aria-label': e.label, html: shapePreview(e) });
+          b.addEventListener('click', () => {
+            close(); rememberShape(e); select(e);
+          });
+          grid.appendChild(b);
+        }
+        return grid;
+      } },
+    ]);
+    const menu = ui.openMenu([...items, ...(opts.extra || [])], at, { cls: 'grid-menu shape-gallery-menu' });
+    // Keep the gallery attached to its trigger: below the ribbon, above a bottom Drawing toolbar.
+    const top = at.top ?? at.bottom - 28, below = window.innerHeight - at.bottom - 4, above = top - 4;
+    const upwards = below < 300 && above > below;
+    menu.style.maxHeight = Math.max(80, upwards ? above : below) + 'px';
+    const host = menu.parentElement.classList.contains('gg-menu-glass') ? menu.parentElement : menu;
+    host.style.top = Math.max(2, upwards ? top - menu.getBoundingClientRect().height : at.bottom) + 'px';
+    fitShapePreviews(menu);
+    ui.galleryKeys(menu, '.shape-grid', '.shape-grid button');
+    if (opts.selectFirst) menu.querySelector('.shape-grid button')?.focus();
+    return menu;
+  };
+  /** Three rows of frequently used Shapes in the ribbon. The arrows page by one row and More opens the same popup. */
+  ui.shapeRibbonGallery = function (select, open, opts = {}) {
+    const available = shapeEntries(shapeGroups(opts)), cols = 6, visible = cols * 3;
+    const defaults = ['textbox', 'line', 'lineend', 'rect', 'ellipse', 'roundRect',
+      'triangle', 'bentConnector3', 'bentConnector3end', 'rightArrow', 'downArrow', 'freeform',
+      'scribble', 'arc', 'curve', 'leftBrace', 'rightBrace', 'star5'];
+    let ids = [], offset = 0;
+    const tiles = h('div', { class: 'rb-shape-tiles' });
+    const nav = (cls, label, path, run) => {
+      const b = h('button', { class: cls, type: 'button', 'aria-label': label, 'data-tip': label,
+        html: `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>` });
+      b.addEventListener('pointerdown', (e) => e.preventDefault());
+      b.addEventListener('click', run);
+      return b;
+    };
+    const up = nav('tb-dd rb-shape-up', L.N('Previous shapes'), 'M2 8l4-4 4 4', () => page(-cols));
+    const down = nav('tb-dd rb-shape-down', L.N('Next shapes'), 'M2 4l4 4 4-4', () => page(cols));
+    const more = nav('tb-btn tb-drop rb-shape-more', L.N('Shapes'), 'M2 3h8M2 6l4 4 4-4', () => open(gallery.getBoundingClientRect()));
+    more.setAttribute('aria-haspopup', 'menu');
+    const gallery = h('div', { class: 'rb-shape-gallery', role: 'group', 'aria-label': L.N('Shapes') }, tiles,
+      h('div', { class: 'rb-shape-nav' }, up, down, more));
+    function page(delta) {
+      const max = Math.max(0, Math.ceil((ids.length - visible) / cols) * cols);
+      offset = Math.max(0, Math.min(max, offset + delta));
+      tiles.replaceChildren(...ids.slice(offset, offset + visible).map((id) => {
+        const e = available.get(id);
+        const b = h('button', { class: 'tb-btn', type: 'button', 'data-shape': id, 'aria-label': e.label, 'data-tip': e.label, html: shapePreview(e) });
+        b.addEventListener('pointerdown', (ev) => ev.preventDefault());
+        b.addEventListener('click', () => { ui.closeMenus(); rememberShape(e); select(e); });
+        return b;
+      }));
+      up.disabled = offset === 0; down.disabled = offset >= max;
+      requestAnimationFrame(() => { if (tiles.getClientRects().length) fitShapePreviews(tiles); });
+    }
+    function refresh() {
+      ids = [...new Set([...shapeRecent(available), ...defaults, ...available.keys()])].filter((id) => available.has(id));
+      offset = 0; page(0);
+    }
+    L.bus.on('recent-shapes', refresh);
+    refresh();
+    return gallery;
+  };
   ui.contextMenu = (e, items) => { e.preventDefault(); ui.openMenu(items, { x: e.clientX, y: e.clientY }); };
   ui.pasteOptions = () => [
     { label: 'Paste Options:', disabled: true },

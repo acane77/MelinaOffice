@@ -305,15 +305,14 @@
 
   A.openAutoShapes = function (at) {
     const r = at || (L.$('[data-as]') ? L.$('[data-as]').getBoundingClientRect() : { left: 100, bottom: 100 });
-    const grid = (list) => ({ custom: (close) => { const g = h('div', { class: 'shape-grid' }); for (const k of list) { const p = L.geom.get(k); const b = h('button', { type: 'button', 'data-tip': p.label || k, 'aria-label': p.label || k, html: L.geom.preview(k, 20) }); b.addEventListener('click', () => { close(); L.drawtool && L.drawtool.start({ geom: k, line: !!p.isLine }); }); g.appendChild(b); } return g; } });
-    ui.openMenu([
-      { label: '&Lines', icon: 'line', sub: ['drawLine', 'drawArrow', 'drawDblArrow'] },
-      ...[['Basic Shapes', '&Basic Shapes', 'autoshapes'], ['Block Arrows', '&Block Arrows', 'arrowStyle'], ['Flowchart', '&Flowchart', 'diagram'], ['Stars and Banners', '&Stars and Banners', 'animation'], ['Callouts', '&Callouts', 'comment']].map(([g, label, icon]) => ({ label, icon, sub: [grid(L.geom.MENU[g])] })),
+    ui.shapeGallery({ left: r.left, top: r.top, bottom: r.bottom }, (e) => {
+      L.drawtool && L.drawtool.start({ geom: e.geom || 'rect', textbox: e.tool === 'text', line: L.geom.isLine(e.geom), arrow: e.arrows === 'end', dblArrow: e.arrows === 'both' });
+    }, { selectFirst: !at, extra: [
       { label: '&Controls', icon: 'field', sub: ['insertFormText','insertFormCheck','insertFormList','editFormControl','-',
         {label:'Content Controls',sub:['insertContentText','insertContentCheck','insertContentDate','insertContentList','insertContentCombo','wordContentControlProperties','wordContentControlEvents','wordRemoveContentControl']},
         'insertWordActiveX','wordControlDesignMode','wordActiveXProperties','wordActiveXEvents','-','newUserForm','importFormProject','openFormProject'] },
       '-', { label: '&More AutoShapes...', icon: 'clipart', run: () => L.panes && L.panes.task.show('clipart') },
-    ], { left: r.left, bottom: r.bottom }, { selectFirst: !at });
+    ] });
   };
   /* the toolbars' boxes and menus, also used by the ribbon (js/ribbon.js): each call makes a new box */
   A.menus = { tableGrid: (r, more) => tableGridPicker(r, more), columns: (r, more) => columnsPicker(r, more), lineSpacing: (r) => lineSpacingMenu(r), borders: (r, b) => bordersDD(r, b), highlight: (r, b) => highlightDD(r, b), fontColor: (r, b) => fontColorDD(r, b), shading: shadingDD };

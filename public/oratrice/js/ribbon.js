@@ -26,7 +26,7 @@
           { row: ['bullets', 'numbering', '|', 'promote', 'demote', '|', 'lineSpacing'] },
           { row: ['alignLeft', 'alignCenter', 'alignRight', 'justify'] }] },
         { label: 'Drawing', launcher: 'formatObject', items: [
-          { drop: 'Shapes', icon: 'autoshapes', size: 'large', menu: (r) => A().menus.autoShapes(r) },
+          { drop: 'Shapes', icon: 'autoshapes', size: 'large', menu: (r) => A().menus.autoShapes(r), gallery: () => A().shapeRibbonGallery() },
           { drop: 'Arrange', icon: 'bringFront', size: 'large', menu: (r) => A().menus.draw(r) },
           { split: 'fillColor', label: 'Shape Fill', menu: (r, b) => A().menus.color('fill')(r, b) },
           { split: 'lineColor', label: 'Shape Outline', menu: (r, b) => A().menus.color('line')(r, b) },

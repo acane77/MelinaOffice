@@ -75,7 +75,7 @@ bar, status bar (with a zoom slider, 10–400 %, 100% in the middle: drag it, or
 **Insert.** Cells, Rows, Columns, Worksheet, Chart (the four-step Chart Wizard), Symbol, Page Break,
 Function (Insert Function and Function Arguments with live results and help for every function),
 Name (Define, Paste, Create, Apply), Comment, Picture (Clip Art from the suite's own clips in the task pane, or from a file), AutoShapes (the
-AutoShapes menu: lines and arrows, basic shapes, block arrows, flowchart, stars and banners, callouts, action buttons),
+scrollable AutoShapes gallery: recently used shapes, lines and arrow-ended connectors, rectangles, basic shapes, equations, block arrows, flowchart, stars and banners, callouts, chart symbols and action buttons),
 Text Box, Hyperlink. The Drawing toolbar has Excel 2003's AutoShapes, Line, Arrow, Rectangle and Oval; a line or an
 arrow keeps the direction it is dragged in (Shift: level, upright or at 45°) and is saved with it (`flipH`/`flipV`), an
 arrow with its head (`tailEnd`), and a new shape is named as Excel names it ("5-Point Star 4"). Arrowheads in files are

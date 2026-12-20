@@ -107,6 +107,11 @@ body.notips .tooltip:not(.ac-tip) { display: none !important; }
 .shape-grid { display: grid; grid-template-columns: repeat(8, 24px); gap: 1px; padding: 2px; background: var(--surface); }
 .shape-grid button { width: 24px; height: 24px; border: 1px solid transparent; background: none; padding: 0; display: flex; align-items: center; justify-content: center; }
 .shape-grid button:hover { background: var(--menu-hot); border-color: var(--hot-border); }
+/* The Shapes popup uses the shared menu, heading, separator and tile styles; only its grid size differs. */
+.menu.shape-gallery-menu { max-width: calc(100vw - 8px); }
+.shape-gallery-grid { width: min(362px, calc(100vw - 34px)); grid-template-columns: repeat(auto-fill, 29px); }
+.shape-gallery-grid button { width: 29px; height: 29px; }
+
 .menu-title { padding: 2px 4px 3px 28px; font-weight: bold; color: var(--pane-ink); }
 .style-list { display: flex; flex-direction: column; background: var(--surface); min-width: 150px; }
 .style-list button { display: flex; align-items: center; gap: 8px; height: 22px; border: 1px solid transparent; background: none; padding: 0 6px; text-align: left; }
@@ -781,6 +786,17 @@ html:not([data-look="win7"]):not([data-look="ribbon2010"]):not([data-look="xp"])
 .color-menu .sg-grid { display: grid; grid-template-columns: repeat(4, 74px); gap: 4px; justify-content: start; }
 :is(.ribbon, .rb-pop) .sg > .tb-dd { align-self: stretch; height: auto; width: 16px; padding: 0; margin: 0; }
 .sg > .tb-dd .dd-arrow { margin: 0; }
+
+/* A ribbon gallery is a regular set of themed ribbon buttons; the large dropdown remains its compact fallback. */
+.rb-adaptive { flex: none; }
+.rb-adaptive:not(.compact) > .rb-adaptive-small, .rb-adaptive.compact > .rb-adaptive-full { display: none; }
+.rb-shape-gallery { display: flex; flex: none; height: 71px; border: 1px solid var(--rb-line); border-radius: var(--ctl-radius); overflow: hidden; }
+.rb-shape-tiles { display: grid; grid-template-columns: repeat(6, 23px); grid-template-rows: repeat(3, 23px); }
+.rb-shape-nav { display: grid; grid-template-rows: repeat(3, 23px); border-left: 1px solid var(--rb-line); }
+:is(.ribbon, .rb-pop) .rb-shape-gallery :is(.tb-btn, .tb-dd) { margin: 0; padding: 0; width: 23px; min-width: 0; height: 23px; }
+:is(.ribbon, .rb-pop) .rb-shape-gallery .rb-shape-nav :is(.tb-btn, .tb-dd) { width: 16px; }
+.rb-shape-tiles svg { width: 20px; height: 20px; }
+.rb-shape-nav button:disabled { opacity: .35; pointer-events: none; }
 
 /* a phone or a small tablet: the command panel slides sideways, Save is one menu button, and Search commands is hidden */
 @media (max-width: 960px) {

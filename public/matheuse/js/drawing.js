@@ -683,7 +683,7 @@
 
   /* ------------------------------------------------------------ drawing tools */
   let tool = null;
-  DR.startTool = function (kind, control=null) {
+  DR.startTool = function (kind, control=null, arrows=null) {
     if (guard()) return;
     DR.cancelTool();
     const wrap = L.$('#gridwrap');
@@ -702,13 +702,14 @@
       const x0 = e.clientX - r.left, y0 = e.clientY - r.top;
       const band = h('div', { class: 'gobj-ghost' });
       /* a line or an arrow: the line itself from where the drag started, in the drag's direction */
-      const isLine = tool.kind === 'line' || tool.kind === 'arrow';
+      const isLine = tool.kind === 'arrow' || L.geom.isLine(tool.kind);
       let ghost = null;
       if (isLine) {
         Object.assign(band.style, { border: 'none', background: 'none' });
         const svg = document.createElementNS(SVGNS, 'svg');
         svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%'); svg.style.overflow = 'visible';
-        ghost = document.createElementNS(SVGNS, 'line');
+        ghost = document.createElementNS(SVGNS, 'path');
+        ghost.setAttribute('fill', 'none');
         ghost.setAttribute('stroke', '#000'); ghost.setAttribute('stroke-dasharray', '3 2');
         svg.appendChild(ghost); band.appendChild(svg);
       }
@@ -729,7 +730,7 @@
           if (!isLine && ev.shiftKey) { const m = Math.max(cur.w, cur.h); cur.w = cur.h = m; }
           dir = { flipH: x1 < x0, flipV: y1 < y0 };
           Object.assign(band.style, { left: cur.x + 'px', top: cur.y + 'px', width: cur.w + 'px', height: cur.h + 'px' });
-          if (ghost) { ghost.setAttribute('x1', dir.flipH ? cur.w : 0); ghost.setAttribute('y1', dir.flipV ? cur.h : 0); ghost.setAttribute('x2', dir.flipH ? 0 : cur.w); ghost.setAttribute('y2', dir.flipV ? 0 : cur.h); }
+          if (ghost) ghost.setAttribute('d', L.geom.linePath({ geom: kind === 'arrow' ? 'line' : kind, w: cur.w, h: cur.h, ...dir }));
         },
         up() {
           if (!tool) return;
@@ -747,7 +748,7 @@
             return;
           }
           if (cur.w < 6 && cur.h < 6) { cur.w = (k === 'textbox' ? 96 : 72) * z * (96 / 72); cur.h = (k === 'textbox' ? 48 : 72) * z * (96 / 72); }
-          DR.insertShape(k, cur, dir);
+          DR.insertShape(k, cur, dir, arrows);
         },
         cancel(d, why) { band.remove(); if (why === 'esc') DR.cancelTool(); },   /* Esc ends the tool; other cancels keep it */
       });
@@ -763,17 +764,18 @@
   };
   /** a new AutoShape, text box, line or arrow in `rect` (client px from the grid's corner); dir: a line's direction
       (flipH: drawn leftwards, flipV: upwards), as DrawingML keeps it */
-  DR.insertShape = function (kind, rect, dir) {
+  DR.insertShape = function (kind, rect, dir, arrows) {
     const s = sh();
     const fr = G().frame();
     rect.x = Math.max(fr.hdrW, rect.x); rect.y = Math.max(fr.hdrH, rect.y);
     const id = Math.max(1, ...s.drawings.map((x) => x.id || 0)) + 1;
     const isText = kind === 'textbox';
-    const isLine = kind === 'line' || kind === 'arrow', g = !isText && !isLine && L.geom && L.geom.get(kind);
+    const isLine = kind === 'arrow' || L.geom.isLine(kind), g = !isText && !isLine && L.geom && L.geom.get(kind);
     /* named as Excel names them: after the shape's type ("Rounded Rectangle 3", "Cross 4"); a line or an arrow "Line 5" */
-    const d = { kind: 'shape', id, name: (isText ? 'Text Box' : isLine ? 'Line' : (g && g.label) || 'Rectangle') + ' ' + id, geom: isText ? 'rect' : isLine ? 'line' : kind, txBox: isText, fill: isLine ? null : '#FFFFFF', line: '#000000', lineW: 0.75, text: '', font: { name: 'Arial', sz: 10 }, dirty: true };
+    const d = { kind: 'shape', id, name: (isText ? 'Text Box' : isLine ? 'Line' : (g && g.label) || 'Rectangle') + ' ' + id, geom: isText ? 'rect' : kind === 'arrow' ? 'line' : kind, txBox: isText, fill: isLine ? null : '#FFFFFF', line: '#000000', lineW: 0.75, text: '', font: { name: 'Arial', sz: 10 }, dirty: true };
     if (isLine && dir) { if (dir.flipH) d.flipH = true; if (dir.flipV) d.flipV = true; }
-    if (kind === 'arrow') d.tail = { type: 'triangle', w: 'med', len: 'med' };
+    if (kind === 'arrow' || arrows) d.tail = { type: 'triangle', w: 'med', len: 'med' };
+    if (arrows === 'both') d.head = { type: 'triangle', w: 'med', len: 'med' };
     d.anchor = G().rectToAnchor(s, rect.x, rect.y, rect.w, rect.h, { editAs: 'twoCell' });
     O.tx(wb(), isText ? 'Insert Text Box' : 'Insert AutoShape', () => O.setDrawings(s, s.drawings.concat([d])));
     G().selectObject(d);
@@ -784,13 +786,8 @@
   /** AutoShapes menu (the Drawing toolbar's, Insert ▸ Picture, the ribbon's Shapes); at: where (under the Drawing
       toolbar's AutoShapes button when not given) */
   DR.autoShapesMenu = function (at) {
-    const groups = L.geom ? L.geom.MENU : { 'Basic Shapes': ['rect', 'ellipse'] };
     const btn = !at && L.$('[data-as]'), r = btn && btn.getBoundingClientRect().width ? btn.getBoundingClientRect() : null;
-    if (!at) at = r ? { left: r.left, bottom: r.bottom } : { left: 100, bottom: 100 };
-    ui.openMenu([{ label: '&Lines', icon: 'line', sub: ['drawLine', 'drawArrow'] }].concat(Object.keys(groups).map((g) => ({ label: g, sub: [{ custom: (close) => {
-      const grid = h('div', { class: 'shape-grid' });
-      for (const k of groups[g]) { const nm = (L.geom && L.geom.get(k) && L.geom.get(k).label) || k; const b = h('button', { type: 'button', html: L.geom ? L.geom.preview(k, 20) : k, 'data-tip': nm, 'aria-label': nm }); b.addEventListener('click', () => { close(); DR.startTool(k); }); grid.appendChild(b); }
-      return grid;
-    } }] }))), at);
+    if (!at) at = r ? { left: r.left, top: r.top, bottom: r.bottom } : { left: 100, bottom: 100 };
+    ui.shapeGallery(at, (e) => DR.startTool(e.tool === 'text' ? 'textbox' : e.geom, null, e.arrows), { actionButtons: true });
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -65,6 +65,8 @@ In Paper 2016, Developer ▸ Controls ▸ Legacy Tools inserts the same Word for
 
 JavaScript is the other language. Enter runs a finished line. Shift+Enter, or a line that still has an open bracket or string, keeps the line open. A function written at the top level stays, so the next line can call it. The welcome says that if the right-click menu cannot paste, use the Paste button; that at the top level you write `x = 1` rather than `let`, `var` or `const`, which do not carry to the next line; and that JavaScript runs here as well, but the F12 console is the better place to run a JavaScript script.
 
+The Shapes menu and Drawing toolbar open a scrollable, categorized gallery of preset geometry, with direct outline previews, recently used shapes, text boxes, lines, and arrow-ended elbow and curved connectors. Controls and More AutoShapes remain available below the gallery.
+
 Pasting a range copied in Excel, or a table copied in PowerPoint, inserts a table: the cells, their text and the formatting in the clipboard HTML (bold, colour, fill, alignment, borders, merged cells). Shapes copied in PowerPoint come in as shapes when that HTML describes them. Both programs also put a picture of the selection on the clipboard; that picture is used only when the clipboard has no table and no shapes.
 
 The Home ribbon's Paste menu and the right-click Paste Special submenu show Paste Options: Keep Source Formatting, Match Formatting, Keep Text Only, and Paste Special. Match Formatting keeps the destination paragraph style and drops source run formatting; Keep Text Only inserts the clipboard text as plain text.
