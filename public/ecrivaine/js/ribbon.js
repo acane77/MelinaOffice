@@ -112,15 +112,16 @@
         { id: 'pictureFormat', label: 'Format', groups: [
           { label: 'Adjust', items: [{ row: ['picMoreBright', 'picLessBright', 'picMoreContrast', 'picLessContrast'] }, { drop: 'Color', icon: 'colorPic', menu: open([{ label: '&Automatic', run: () => A().picMode('') }, { label: '&Grayscale', run: () => A().picMode('gray') }, { label: '&Black & White', run: () => A().picMode('bw') }, { label: '&Washout', run: () => A().picMode('washout') }]) }, 'picReset'] },
           { label: 'Arrange', items: [{ drop: 'Wrap Text', icon: 'textWrap', size: 'large', menu: (r) => A().wrapMenu(r) }, 'bringFront', 'sendBack', 'picRotate'] },
-          { label: 'Size', launcher: 'formatObject', items: [{ cmd: 'picCrop', size: 'large', label: 'Crop' }] },
+          { label: 'Size', launcher: 'sizeAndPosition', items: ['formatShapePane', 'formatObject', { cmd: 'picCrop', size: 'large', label: 'Crop' }] },
         ] },
       ] },
       { id: 'drawing', set: 'Drawing Tools', when: ctx('shape'), tabs: [
         { id: 'drawingFormat', label: 'Format', groups: [
           { label: 'Insert Shapes', items: [{ drop: 'Shapes', icon: 'autoshapes', size: 'large', menu: (r) => A().openAutoShapes(r) }, 'textBox'] },
-          { label: 'Shape Styles', launcher: 'formatObject', items: [{ split: 'fillColor', menu: (r, b) => A().objColorMenu(b, 'fill') }, { split: 'lineColor', menu: (r, b) => A().objColorMenu(b, 'line') }, { drop: 'Shadow', icon: 'shadowStyle', menu: (r) => A().objShadowMenu(r) }] },
+          { label: 'Shape Styles', launcher: 'formatShapePane', items: [{ split: 'fillColor', menu: (r, b) => A().objColorMenu(b, 'fill') }, { split: 'lineColor', menu: (r, b) => A().objColorMenu(b, 'line') }, { drop: 'Shadow', icon: 'shadowStyle', menu: (r) => A().objShadowMenu(r) }] },
           { label: 'LettersArt Styles', items: [{ cmd: 'wordartGallery', size: 'large', label: 'LettersArt Styles' }, 'wordartEdit'] },
           { label: 'Arrange', items: [{ drop: 'Wrap Text', icon: 'textWrap', menu: (r) => A().wrapMenu(r) }, 'bringFront', 'sendBack', { drop: 'Group', icon: 'group', menu: open(['groupObj', 'regroupObj', 'ungroupObj']) }, 'rotateRight'] },
+          { label: 'Size', launcher: 'sizeAndPosition', items: ['sizeAndPosition'] },
         ] },
       ] },
       { id: 'headerFooter', set: 'Header & Footer Tools', open: true, when: ctx('headerFooter'), tabs: [

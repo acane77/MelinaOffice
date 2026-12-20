@@ -1007,3 +1007,24 @@ html:not([data-look="win7"]):not([data-look="ribbon2010"]):not([data-look="xp"])
 .vb-native-procedure select { flex:1; min-width:0; }
 .vb-native-tree { min-width:0; flex-basis:min(190px,32%); overflow-x:hidden; }
 .vb-native-node { overflow-wrap:anywhere; }
+
+/* Format Shape task pane — two labeled icon strips, without a bar background. */
+.fmt-nav { display:flex; align-items:stretch; flex-wrap:nowrap; gap:3px; padding:2px 3px; }
+.fmt-nav + .fmt-nav { margin-bottom:6px; }
+.fmt-nav > .tb-btn { flex:1 1 0; min-width:0; height:auto; min-height:28px; padding:3px; border-radius:3px; }
+.fmt-nav .tb-lbl { white-space:normal; min-width:0; overflow-wrap:anywhere; line-height:1.15; text-align:center; }
+.fmt-nav-pages > .tb-btn { flex-direction:column; justify-content:flex-start; min-height:48px; gap:3px; }
+.fmt-nav-pages .tb-lbl { max-width:100%; }
+.fmt-section { margin:8px 0 12px; }
+.fmt-section > summary { cursor:pointer; font-weight:bold; padding:4px 0; border-bottom:1px solid var(--pane-line); color:var(--pane-ink); }
+.fmt-section .field { justify-content:space-between; gap:4px; }
+.fmt-section .field > label { flex:1; min-width:0; }
+.fmt-section .field > .spin, .fmt-percent > .spin { width:88px; flex:none; }
+.fmt-section .spin > .spin-in { flex:1 1 0; min-width:0; width:0; }
+.fmt-section .spin > .spin-bs { flex:none; margin-inline-start:auto; }
+.fmt-percent { display:flex; align-items:center; gap:6px; flex:1 1 140px; min-width:0; }
+.fmt-percent > input[type=range] { flex:1 1 0; min-width:0; width:0; margin:0; }
+.fmt-section .field:has(> .fmt-percent) > label { flex:0 1 auto; overflow-wrap:anywhere; }
+.fmt-section .field > select { max-width:132px; }
+.fmt-section .ck { margin:5px 0; }
+.fmt-alt { width:100%; resize:vertical; border:1px solid var(--field-border); background:var(--surface); color:var(--pane-ink); }

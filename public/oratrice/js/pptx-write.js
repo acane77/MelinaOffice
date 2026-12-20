@@ -289,11 +289,11 @@
       case 'group': {
         const kids = sh.kids.map((k) => shapeXML(k, { ...ctx, inGroup: true }, design)).join('');
         const ext = `<a:chOff x="${emu(sh.x)}" y="${emu(sh.y)}"/><a:chExt cx="${emu(sh.w)}" cy="${emu(sh.h)}"/>`;
-        return `<p:grpSp><p:nvGrpSpPr>${cNvPr(id, sh, ctx)}<p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr>${xfrm(sh, 'a:xfrm', ext)}</p:grpSpPr>${kids}</p:grpSp>`;
+        return `<p:grpSp><p:nvGrpSpPr>${cNvPr(id, sh, ctx)}${sh.lockAspect ? '<p:cNvGrpSpPr><a:grpSpLocks noChangeAspect="1"/></p:cNvGrpSpPr>' : '<p:cNvGrpSpPr/>'}<p:nvPr/></p:nvGrpSpPr><p:grpSpPr>${xfrm(sh, 'a:xfrm', ext)}</p:grpSpPr>${kids}</p:grpSp>`;
       }
       case 'line': {
         const simple = sh.keep?.element === 'sp' || !!sh.tx, tag = simple ? 'sp' : 'cxnSp', nv = simple ? 'SpPr' : 'CxnSpPr';
-        return `<p:${tag}><p:nv${nv}>${cNvPr(id, sh, ctx)}<p:cNv${nv}/><p:nvPr/></p:nv${nv}><p:spPr>${xfrm(sh)}<a:prstGeom prst="${sh.geom || 'line'}"><a:avLst/></a:prstGeom>${lineXML(sh.line || { c: 'tx1', w: 0.75 }, design)}${shadowXML(sh.shadow, design)}</p:spPr>${sh.tx ? txBodyXML(sh.tx, ctx, design) : ''}</p:${tag}>`;
+        return `<p:${tag}><p:nv${nv}>${cNvPr(id, sh, ctx)}${sh.lockAspect ? `<p:cNv${nv}><a:${simple ? 'spLocks' : 'cxnSpLocks'} noChangeAspect="1"/></p:cNv${nv}>` : `<p:cNv${nv}/>`}<p:nvPr/></p:nv${nv}><p:spPr>${xfrm(sh)}<a:prstGeom prst="${sh.geom || 'line'}"><a:avLst/></a:prstGeom>${lineXML(sh.line || { c: 'tx1', w: 0.75 }, design)}${shadowXML(sh.shadow, design)}</p:spPr>${sh.tx ? txBodyXML(sh.tx, ctx, design) : ''}</p:${tag}>`;
       }
       case 'image': {
         /* a picture whose image is missing or linked from outside keeps its frame (PowerPoint shows its own placeholder) */
@@ -312,14 +312,14 @@
         else if (im.bright || im.contrast) fx += `<a:lum bright="${Math.round((im.bright || 0) * 100000)}" contrast="${Math.round((im.contrast || 0) * 100000)}"/>`;
         if (svgRid) fx += `<a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="${svgRid}"/></a:ext></a:extLst>`;
         const blip = fx ? `<a:blip${blipAttr}>${fx}</a:blip>` : `<a:blip${blipAttr}/>`;
-        return `<p:pic><p:nvPicPr>${cNvPr(id, sh, ctx)}<p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr>${phXML(sh.ph)}</p:nvPicPr><p:blipFill>${blip}${crop}<a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(sh)}${geomXML(sh)}${sh.line && sh.line.t !== 'none' && sh.line.c ? lineXML(sh.line, design) : ''}${shadowXML(sh.shadow, design)}</p:spPr></p:pic>`;
+        return `<p:pic><p:nvPicPr>${cNvPr(id, sh, ctx)}<p:cNvPicPr><a:picLocks noChangeAspect="${sh.lockAspect === false ? 0 : 1}"/></p:cNvPicPr>${phXML(sh.ph)}</p:nvPicPr><p:blipFill>${blip}${crop}<a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(sh)}${geomXML(sh)}${sh.line && sh.line.t !== 'none' && sh.line.c ? lineXML(sh.line, design) : ''}${shadowXML(sh.shadow, design)}</p:spPr></p:pic>`;
       }
       case 'table': return tableXML(sh, id, ctx, design);
       case 'chart': return chartFrameXML(sh, id, ctx, design);
       case 'wordart': return wordartXML(sh, id, ctx, design);
       default: {
         const isTx = sh.type === 'text' && !sh.ph;
-        const spLocks = sh.ph ? '<p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr>' : isTx ? '<p:cNvSpPr txBox="1"/>' : '<p:cNvSpPr/>';
+        const spLocks = sh.lockAspect ? `<p:cNvSpPr${isTx ? ' txBox="1"' : ''}><a:spLocks${sh.ph ? ' noGrp="1"' : ''} noChangeAspect="1"/></p:cNvSpPr>` : sh.ph ? '<p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr>' : isTx ? '<p:cNvSpPr txBox="1"/>' : '<p:cNvSpPr/>';
         const fill = sh.fill ? fillXML(sh.fill, ctx, design) : '';
         const ln = sh.line ? lineXML(sh.line, design) : '';
         const geom = !sh.ph || (sh.geom && sh.geom !== 'rect') || (sh.fill && sh.fill.t !== 'none') ? geomXML(sh) : '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>';
@@ -354,12 +354,12 @@
     const wa = sh.wa || {};
     const lines = String(wa.text || '').split('\n');
     const fs = Math.max(8, Math.round(((sh.h / Math.max(lines.length, 1)) * 0.75) * 2) / 2);
-    const rp = { sz: fs, b: !!wa.b, i: !!wa.i, font: wa.font || 'Arial Black', fill: wa.fill || { t: 'solid', c: 'accent1' }, ln: wa.line && wa.line.t !== 'none' ? wa.line : undefined, spc: wa.spc, shdX: wa.shadow || undefined };
+    const rp = { sz: fs, b: !!wa.b, i: !!wa.i, font: wa.font || 'Arial Black', fill: wa.fill || { t: 'solid', c: 'accent1' }, ln: wa.line && wa.line.t !== 'none' ? wa.line : undefined, spc: wa.spc, shd: wa.shadow ? true : undefined, shdX: wa.shadow || undefined };
     const tx = { anchor: 'ctr', wrap: false, ins: [7.2, 3.6, 7.2, 3.6], ps: lines.map((t) => ({ lvl: 0, pp: { algn: wa.algn || 'ctr' }, rs: t ? [Object.assign({ t }, rp)] : [], end: rp })) };
     const warp = `<a:prstTxWarp prst="${wa.warp || 'textPlain'}"><a:avLst/></a:prstTxWarp>`;
     const body = txBodyXML(tx, ctx, design, 'p:txBody', { warp, attrs: 'fromWordArt="1"' + (wa.vert ? '' : '') });
     const withShadow = body;
-    return `<p:sp><p:nvSpPr>${cNvPr(id, sh, ctx)}<p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm(sh)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>${withShadow}</p:sp>`;
+    return `<p:sp><p:nvSpPr>${cNvPr(id, sh, ctx)}${sh.lockAspect ? '<p:cNvSpPr><a:spLocks noChangeAspect="1"/></p:cNvSpPr>' : '<p:cNvSpPr/>'}<p:nvPr/></p:nvSpPr><p:spPr>${xfrm(sh)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>${withShadow}</p:sp>`;
   }
 
   /* ---------- charts ---------- */

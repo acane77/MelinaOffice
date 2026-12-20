@@ -25,7 +25,7 @@
   P.drawingProperties = function (object, fragment) {
     if (!['img', 'shape', 'group', 'chart'].includes(object.t)) return null;
     const nodes = outer(K.parse(fragment.xml));
-    let fields = nodes.anchors.length ? [...meta, 'float'] : [];
+    let fields = nodes.anchors.length ? [...meta, 'float', 'lockAspect'] : [];
     if (nodes.frames.length && !object.diagram && !object.wordart) {
       const editable = nodes.frames.every(e => vml(e) ? e.localName !== 'group' : ['pic', 'wsp', 'sp'].includes(e.localName));
       if (editable && object.t === 'img' && nodes.frames.every(e => vml(e) ? !!child(e, 'imagedata') : e.localName === 'pic')) fields.push(...picture);
@@ -34,7 +34,7 @@
     if (nodes.frames.some(vml)) {
       // VML geometry and text layout have different models. Those edits still
       // convert; ordinary fill/line/shadow and picture adjustments have adapters.
-      fields = fields.filter(k => !['name', 'float', 'geom', 'adj', 'paths', 'alpha', 'ins', 'anchor', 'autofit', 'noWrap', 'vert'].includes(k));
+      fields = fields.filter(k => !['name', 'float', 'geom', 'adj', 'paths', 'alpha', 'ins', 'anchor', 'autofit', 'noWrap', 'vert', 'lockAspect'].includes(k));
       fields.push('alt', 'title', 'hidden', 'link');
     }
     return Object.fromEntries([...new Set(fields)].map(k => [k, value(object[k])]));
@@ -139,6 +139,11 @@
     xml = rewrite(xml, tree => outer(tree).frames, el => {
       if (vml(el)) return vmlProperties(el, object, changed);
       let result = raw(el);
+      if (changed('lockAspect')) result = rewrite(result, root => {
+        const nv = child(root, 'nvPicPr') || child(root, 'nvSpPr');
+        const sp = child(root, 'cNvSpPr') || child(nv, 'cNvSpPr') || child(nv, 'cNvPicPr');
+        return kids(sp).filter(c => ['spLocks', 'picLocks'].includes(c.localName));
+      }, e => K.attributes(raw(e), { noChangeAspect: object.lockAspect ? '1' : '0' }));
       if (['fill', 'line', 'border', 'shadow', 'geom', 'adj', 'paths'].some(changed)) result = rewrite(result, root => kids(root).filter(e => e.localName === 'spPr'), e => {
         const changes = {};
         if (changed('fill')) for (const name of ['noFill', 'solidFill', 'gradFill', 'blipFill', 'pattFill', 'grpFill']) changes[name] = raw(child(sp, name));
@@ -194,6 +199,16 @@
       for (const [field, name] of [['posH', 'positionH'], ['posV', 'positionV']]) if (!eq(field)) changes['{' + K.KNOWN_NS.wp + '}' + name] = raw(child(next, name));
       return K.merge(K.attributes(raw(e), attrs), changes, 'wp:CT_Anchor');
     });
+    if (changed('lockAspect')) {
+      K.schema.types['a:CT_NonVisualGraphicFrameProperties'] ||= [['a:graphicFrameLocks'], ['a:extLst']];
+      xml = rewrite(xml, tree => outer(tree).anchors, e => {
+        const nv = child(e, 'cNvGraphicFramePr');
+        const lock = child(nv, 'graphicFrameLocks');
+        const next = lock ? K.attributes(raw(lock), { noChangeAspect: object.lockAspect ? '1' : '0' }) : '<a:graphicFrameLocks xmlns:a="' + N.a + '" noChangeAspect="' + (object.lockAspect ? '1' : '0') + '"/>';
+        const shell = nv ? raw(nv) : '<wp:cNvGraphicFramePr xmlns:wp="' + K.KNOWN_NS.wp + '"/>';
+        return K.merge(raw(e), { ['{' + K.KNOWN_NS.wp + '}cNvGraphicFramePr']: K.merge(shell, { ['{' + N.a + '}graphicFrameLocks']: next }, 'a:CT_NonVisualGraphicFrameProperties') }, 'wp:CT_' + (e.localName === 'anchor' ? 'Anchor' : 'Inline'));
+      });
+    }
     return xml;
   };
 })();

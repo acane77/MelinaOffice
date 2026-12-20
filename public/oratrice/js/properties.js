@@ -311,7 +311,15 @@
       if (tag === 'nvPr' && changed('ph')) text = K.mergeBag(text, { ['{' + N.p + '}ph']: raw(find(nv, 'ph')) });
       if (changed('lockAspect')) {
         const lock = all(K.parse(text)).find(e => /Locks$/.test(e.localName));
-        if (lock) text = replace(text, lock, K.attributes(raw(lock), { noChangeAspect: shape.lockAspect === false ? '0' : '1' }));
+        if (lock) text = replace(text, lock, K.attributes(raw(lock), { noChangeAspect: shape.lockAspect ? '1' : '0' }));
+        else if (shape.lockAspect) {
+          const name = { cNvSpPr: 'spLocks', cNvPicPr: 'picLocks', cNvCxnSpPr: 'cxnSpLocks', cNvGrpSpPr: 'grpSpLocks' }[tag];
+          if (name) {
+            // Lock elements precede non-visual extensions and connector endpoints.
+            const tree = K.parse(text), first = kids(tree)[0], value = '<a:' + name + ' xmlns:a="' + N.a + '" noChangeAspect="1"/>';
+            text = first ? K.patch(text, [{ start: X.source.get(first).start, end: X.source.get(first).start, value }]) : K.mergeBag(text, { ['{' + N.a + '}' + name]: value });
+          }
+        }
       }
       replaceIn(tag, text, nv?.localName);
     }

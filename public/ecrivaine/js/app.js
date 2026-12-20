@@ -1413,7 +1413,7 @@
     if (fl) items.push({ label: 'Gro&uping', sub: ['groupObj', 'ungroupObj', 'regroupObj'] }, { label: '&Order', sub: ['bringFront', 'sendBack', 'bringForward', 'sendBackward', '-', 'bringFrontText', 'sendBehindText'] }, '-');
     items.push({ label: 'Text W&rapping', sub: () => A.wrapItems() });
     if (it.t === 'shape' && !it.wordart) items.push('setDefaults');
-    items.push('insertCaption', { cmd: 'formatObject', label: format }, '-', 'hyperlink');
+    items.push('insertCaption', ...(L.shapeFormat.supported() ? ['sizeAndPosition', 'formatShapePane'] : [{ cmd: 'formatObject', label: format }]), '-', 'hyperlink');
     return items;
   };
   /** Word's Synonyms submenu: the thesaurus' words for the one at the caret (a click puts it there), and Thesaurus… */

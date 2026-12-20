@@ -85,10 +85,13 @@ and it is saved as a shape with text (`wps:cNvSpPr` without `txBox`, which marks
 used to write every shape it had edited as a text box). A click in the empty part of a shape's or text
 box's text area puts the caret in its nearest line. The right-click menu of a selected object is Word's:
 Add Text, Grouping (Regroup puts back the shapes ungrouped last; Group needs several objects selected,
-which Ecrivaine doesn't do), Order, Text Wrapping, Set AutoShape Defaults, Caption, Format AutoShape / Picture
-/ Text Box, Hyperlink; it opens on the object's handles too. On text it adds Synonyms (the thesaurus' words
+which Ecrivaine doesn't do), Order, Text Wrapping, Set AutoShape Defaults, Caption, Size and Position, Format Shape / Picture, Hyperlink; it opens on the object's handles too. On text it adds Synonyms (the thesaurus' words
 for the one at the caret) and New Comment; in a table, Text Direction, AutoFit and Caption. Word's Select
 Text with Similar Formatting needs a selection of several separate pieces, which Ecrivaine doesn't have.
+
+**Format Shape / Format Picture.** Right-click a selected drawing object or use the contextual ribbon to open the modeless task pane. It follows the selected object and applies changes immediately with undo. Shape Options exposes fill (solid, gradient, picture and pattern via Fill Effects), line, supported shadow properties, size, rotation and aspect lock; Text Options exposes supported text color, outline/shadow and text-box alignment, direction, insets, wrapping and autofit. Normal Word text uses its existing character properties (not the full set of DrawingML text fills or advanced effects). Pictures also expose brightness, contrast, color mode and alternative text. The older Format Object dialog remains available from the classic Format menu. Unsupported effect types are not offered for editing in the new pane.
+
+**Size and Position** opens a Layout dialog with Position, Text Wrapping and Size tabs. Inline objects open on Size and cannot edit anchor coordinates until a floating wrapping style is selected. Floating positions are absolute or aligned relative to the document's page, margins, column, paragraph, character or line; wrapping and distance from text, overlap, lock anchor and layout in cell use the existing drawing anchor model. Existing percentage positions are displayed but not editable in this dialog. Size scales relative to original picture dimensions when known, otherwise the dimensions at the first pane visit or dialog opening. Cancel leaves the object unchanged; OK applies just the changed layout/size properties. Aspect locks are stored in OOXML and honored during corner resizing.
 
 ## Citations and bibliographies
 
@@ -760,6 +763,7 @@ compatibility results are archived with the run history rather than mixed into c
 | `js/autocorrect.js`, `../common/spell.js`, `js/spell.js` | AutoCorrect, AutoFormat as you type, AutoText; the shared spelling engine and Ecrivaine's Spelling and Grammar (offline) |
 | `../common/omml.js`, `../common/latexprev.js` | Office Math (OMML) to MathML and to LaTeX, the equation editor's preview and the OMML it writes, and the shared placement of a justified equation (also used by Oratrice) |
 | `../common/dict/` | Spelling word lists, thesaurus, licences (shared with Matheuse) |
+| `js/format-pane.js`, `../common/format-pane.js` | Format Shape/Picture task pane and document-relative Size and Position dialog |
 | `js/outline.js`, `js/rulers.js`, `js/panes.js` | Outline view, rulers, task panes (Research/Thesaurus, Clip Art, Styles…; Picture, Drawing or Table Tools for a selected object, Header & Footer Tools while one is edited, docs/suite.md), Document Map and search navigation shell, thumbnails, Print Preview, Reading Layout |
 | `js/mailmerge.js`, `js/templates.js` | Mail Merge wizard and toolbar, document templates |
 | `../common/ui.js`, `../common/search.js`, `../common/icons.js`, `../common/minibar.js`, `../common/looks.css`, `../common/ui.css` | Menus, toolbars, dialogs, colour pickers, Search commands, original 16×16 icon set, the formatting bar after a text selection, the looks (shared) |

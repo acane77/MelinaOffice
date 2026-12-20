@@ -98,17 +98,18 @@
       { id: 'drawing', set: 'Drawing Tools', when: ctx('shape'), tabs: [
         { id: 'drawingFormat', label: 'Format', groups: [
           { label: 'Insert Shapes', items: [{ drop: 'Shapes', icon: 'autoshapes', size: 'large', menu: (r) => A().menus.autoShapes(r) }, 'textBox', 'editPoints'] },
-          { label: 'Shape Styles', launcher: 'formatObject', items: [{ split: 'fillColor', label: 'Shape Fill', menu: (r, b) => A().menus.color('fill')(r, b) }, { split: 'lineColor', label: 'Shape Outline', menu: (r, b) => A().menus.color('line')(r, b) },
+          { label: 'Shape Styles', launcher: 'formatShapePane', items: [{ split: 'fillColor', label: 'Shape Fill', menu: (r, b) => A().menus.color('fill')(r, b) }, { split: 'lineColor', label: 'Shape Outline', menu: (r, b) => A().menus.color('line')(r, b) },
             { drop: 'Line Style', icon: 'lineStyle', menu: (r) => A().menus.lineStyle(r) }, { drop: 'Dash Style', icon: 'dashStyle', menu: (r) => A().menus.dash(r) }, { drop: 'Arrow Style', icon: 'arrowStyle', menu: (r) => A().menus.arrow(r) }, { drop: 'Shadow Style', icon: 'shadowStyle', menu: (r) => A().menus.shadow(r) }] },
           { label: 'Arrange', items: ['bringFront', 'sendBack', 'group', 'ungroup', { drop: 'Align', icon: 'alignC', menu: open(['distH', 'distV', 'alignToSlide']) }, 'rotateRight', 'flipH', 'flipV'] },
+          { label: 'Size', launcher: 'sizeAndPosition', items: ['sizeAndPosition'] },
         ] },
       ] },
       { id: 'picture', set: 'Picture Tools', when: ctx('picture'), tabs: [
         { id: 'pictureFormat', label: 'Format', groups: [
           { label: 'Adjust', items: [{ row: ['picMoreBright', 'picLessBright', 'picMoreContrast', 'picLessContrast'] }, { drop: 'Color', icon: 'colorPic', menu: (r) => A().menus.picColor(r) }, 'picTransparent', 'picReset'] },
-          { label: 'Picture Styles', launcher: 'formatObject', items: [{ drop: 'Picture Border', icon: 'lineStyle', menu: (r) => A().menus.lineStyle(r) }] },
+          { label: 'Picture Styles', launcher: 'formatShapePane', items: [{ drop: 'Picture Border', icon: 'lineStyle', menu: (r) => A().menus.lineStyle(r) }] },
           { label: 'Arrange', items: ['bringFront', 'sendBack', 'rotateLeft'] },
-          { label: 'Size', items: [{ cmd: 'picCrop', size: 'large', label: 'Crop' }] },
+          { label: 'Size', launcher: 'sizeAndPosition', items: [{ cmd: 'picCrop', size: 'large', label: 'Crop' }] },
         ] },
       ] },
       { id: 'table', set: 'Table Tools', when: ctx('table'), tabs: [

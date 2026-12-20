@@ -1461,6 +1461,8 @@
       }
       if (!it) return null;
       it.rPr = base;
+      const frameLock = kid(kid(inl, 'cNvGraphicFramePr'), 'graphicFrameLocks');
+      if (at(frameLock, 'noChangeAspect') != null) it.lockAspect = X.bool(at(frameLock, 'noChangeAspect'));
       it.w = it.w || w; it.h = it.h || h;
       if (docPr) { if (at(docPr, 'descr')) it.alt = at(docPr, 'descr'); if (at(docPr, 'name')) it.name = at(docPr, 'name'); if (at(docPr, 'title')) it.title = at(docPr, 'title'); if (X.bool(at(docPr, 'hidden'))) it.hidden = true; const hl = kid(docPr, 'hlinkClick'); if (hl) { const r = rid(hl); if (r && ctx.rels[r]) it.link = { url: ctx.rels[r].raw }; } }
       /* room Word keeps around the object for its effects (shadow, glow, a turned picture's corners): margins inline,
@@ -1483,6 +1485,8 @@
         media = mctx.media(r) || mctx.media(rid(blip, 'embed'));
       }
       const it = { t: 'img', media, w, h };
+      const lock = X.path(pic, 'nvPicPr', 'cNvPicPr', 'picLocks');
+      if (at(lock, 'noChangeAspect') != null) it.lockAspect = X.bool(at(lock, 'noChangeAspect'));
       const sr = kid(bf, 'srcRect');
       if (sr) { const c = { l: num(sr, 'l', 0) / 100000, t: num(sr, 't', 0) / 100000, r: num(sr, 'r', 0) / 100000, b: num(sr, 'b', 0) / 100000 }; if (c.l || c.t || c.r || c.b) it.crop = c; }
       const sp = kid(pic, 'spPr');
@@ -1530,6 +1534,7 @@
       if (ltx && !tx) it.tbLink = { id: at(ltx, 'id'), seq: +at(ltx, 'seq') || 1 };
       /* text in a shape that isn't a text box (an AutoShape with text: wps:cNvSpPr without txBox) */
       const nv = kid(wsp, 'cNvSpPr');
+      const lock = kid(nv, 'spLocks'); if (at(lock, 'noChangeAspect') != null) it.lockAspect = X.bool(at(lock, 'noChangeAspect'));
       if ((tx || ltx) && !(nv && X.bool(at(nv, 'txBox')))) it.txBox = false;
       const bp = kid(wsp, 'bodyPr');
       if (bp) {

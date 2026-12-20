@@ -415,6 +415,8 @@
   C('autoFormat', { label: '&AutoFormat...', enabled: canEdit, run: dlg('autoFormatDoc') });
   C('stylesPane', { label: '&Styles and Formatting...', icon: 'stylesPane', tip: 'Styles and Formatting', key: 'Ctrl+Alt+Shift+S', run: pane('styles') });
   C('revealFormatting', { label: 'Re&veal Formatting...', icon: 'reveal', key: 'Shift+F1', run: pane('reveal') });
+  C('formatShapePane', { get label() { return L.shapeFormat?.title() || 'Format Shape...'; }, icon: 'formatPicture', enabled: () => !!L.shapeFormat?.supported(), run: () => L.shapeFormat.open() });
+  C('sizeAndPosition', { label: 'Size and Position...', icon: 'pageSetup', enabled: () => !!L.shapeFormat?.supported(), run: () => L.shapeFormat.size() });
   C('formatObject', { get label() { const it = L.drawing && L.drawing.selectedItem(); return it ? (it.t === 'img' ? 'P&icture...' : it.tb ? 'Text B&ox...' : it.wordart ? 'Letters&Art...' : it.t === 'chart' ? 'Ch&art...' : 'AutoSha&pe...') : 'Obj&ect...'; }, icon: 'formatPicture', tip: 'Format Object', enabled: () => objSel(), run: () => A.formatObject() });
   /* character */
   C('bold', { label: 'Bold', icon: 'bold', key: 'Ctrl+B', enabled: canEdit, checked: () => !!run().b, run: () => E.toggleRun('b', undefined, L.N('Bold')) });

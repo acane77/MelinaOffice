@@ -2089,7 +2089,7 @@ addEventListener('resize',fit);fit();show(0);<\/script></body></html>`], { type:
     else if (s && s.type === 'chart') items.push('editChart');
     else if (s && (s.tx || s.type === 'shape')) items.push({ label: '&Edit Text', run: () => TE.begin(s.id, { atEnd: true }) });
     if (s && s.type === 'table') items.push({ label: '&Table', sub: ['colLeft', 'colRight', 'rowAbove', 'rowBelow', '-', 'deleteCols', 'deleteRows', '-', 'mergeCells', 'splitCell', { label: 'Te&xt Direction', sub: ['cellHorz', 'cellVert', 'cellVert270', 'cellStacked'] }, '-', 'tableBordersFill'] });
-    items.push('-', { label: '&Grouping', sub: ['group', 'ungroup', 'regroup'] }, { label: '&Order', sub: ['bringFront', 'sendBack', 'bringForward', 'sendBackward'] }, '-', 'setDefaults', 'customAnim', 'actionSettings', 'formatObject', 'hyperlink');
+    items.push('-', { label: '&Grouping', sub: ['group', 'ungroup', 'regroup'] }, { label: '&Order', sub: ['bringFront', 'sendBack', 'bringForward', 'sendBackward'] }, '-', 'setDefaults', 'customAnim', 'actionSettings', ...(L.shapeFormat.supported() ? ['sizeAndPosition', 'formatShapePane'] : ['formatObject']), 'hyperlink');
     ui.contextMenu(e, items);
   };
   A.contextSlide = (e) => ui.contextMenu(e, ['cut', 'copy', 'paste', ui.pasteSpecialSubmenu(), '-', 'ruler', 'gridGuides', '-', 'slideDesign', 'slideLayout', 'background', '-', 'transitionPane', 'newSlide']);

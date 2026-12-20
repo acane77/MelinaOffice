@@ -213,7 +213,7 @@
     if (rp.emb) shadows.push(`-1px -1px 0 rgba(255,255,255,0.7), 1px 1px 0 rgba(0,0,0,0.4)`);
     if (shadows.length) st.textShadow = shadows.join(',');
     if (rp.hl) st.backgroundColor = R.col(rp.hl, design);
-    if (rp.fill && (rp.fill.t === 'grad' || rp.fill.t === 'img')) {
+    if (rp.fill && (rp.fill.t === 'grad' || rp.fill.t === 'img' || rp.fill.t === 'patt')) {
       st.background = R.fillCSS(rp.fill, design);
       st.webkitBackgroundClip = 'text'; st.backgroundClip = 'text'; st.color = 'transparent';
     } else if (rp.fill && rp.fill.t === 'solid') st.color = L.color.rgba(R.col(rp.fill.c, design), rp.fill.a);

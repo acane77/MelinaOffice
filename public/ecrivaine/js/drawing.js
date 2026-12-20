@@ -668,7 +668,7 @@
     const corner = hn.length === 2;
     const ghost = el('div', 'resize-ghost');
     let nw = w0, nh = h0, dxl = 0, dyt = 0;
-    const lockAspect = it.t === 'img' || it.t === 'chart';
+    const lockAspect = it.lockAspect ?? (it.t === 'img' || it.t === 'chart');
     L.ui.drag(ev, {
       move(e2, d) {
         if (!ghost.parentNode && handles) handles.appendChild(ghost);

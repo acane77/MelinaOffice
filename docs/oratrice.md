@@ -36,6 +36,7 @@ In the web app, **Save** and **Save As** keep files in the browser’s Recent Fi
 | `../common/scout/` | Nikki, the assistant: Help ▸ Show the Assistant ([suite.md](suite.md#the-assistant-nikki)) |
 | `js/editor.js` | Slide editing surface: select, move, resize, rotate, crop, draw, grid |
 | `js/textedit.js` | Rich text editing, bullets, levels, AutoCorrect, tables |
+| `js/format-pane.js`, `../common/format-pane.js` | Format Shape/Picture task pane, live formatting and slide-relative Size and Position |
 | `js/dialogs.js` | Font, Bullets, Format AutoShape, Fill Effects, Header & Footer, Options (with Security), etc. |
 | `js/panes.js` | Slides/Outline tab, notes, sorter, notes page, print preview, task panes (while open, the selected object's Picture, Table or LettersArt Tools; docs/suite.md) |
 | `js/slideshow.js` | Full-screen show, 58 transitions, 50+ entrance/emphasis/exit/motion-path effects, pen, rehearse timings; a hyperlink clicked in the show shows its address to copy, never opens (docs/suite.md, Hyperlinks) |
@@ -95,6 +96,10 @@ worse by more than 0.6 of a point of score); of 257 slides in 53 other PowerPoin
 closer and none moved away.
 
 ## Shapes and fills as PowerPoint draws them
+
+Right-click a supported shape, text box or picture and choose **Format Shape / Format Picture**, or open it from the contextual ribbon. The task pane follows selection, with Shape Options and Text Options as appropriate. Fill & Line changes solid, gradient, picture or pattern fill, line color, width and dash; Effects exposes the editable shadow. Text Options formats the text independently of its shape, including fill, outline and shadow, and text-box alignment, direction, insets, wrapping and autofit. Pictures also expose brightness, contrast, color mode and alternative text. The classic Format Object dialog is still available. Other retained effects (reflection, glow and 3-D) are not editable in this pane.
+
+**Size and Position** opens that same pane directly on Size & Properties. A single object's width, height, scale, rotation, aspect lock and horizontal/vertical position are edited live; coordinates are relative to the slide's top-left or center. Picture scale uses the natural dimensions when available; for other objects scale uses the dimensions when the object's size controls were first opened in this session, not a persisted original-size record. Multiple supported shapes can share fill/line/text formatting; select one to edit size and position. Every property edit uses the presentation's undo history. Aspect locks are stored in OOXML, including changes to an imported shape's existing non-visual properties.
 
 Measured the same way over the 597 PowerPoint-made decks of the corpus that PowerPoint 2016 exports
 (821 slides, 2026-11-07, `tests/oratrice/drawn-as-powerpoint.test.mjs`): the summed difference from

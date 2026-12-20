@@ -107,6 +107,8 @@
   C('slideDesign', { label: 'Slide D&esign...', tbLabel: 'Design', icon: 'design', tip: 'Slide Design', run: () => L.panes.task.show('design') });
   C('slideLayout', { label: 'Slide &Layout...', icon: 'layout', run: () => L.panes.task.show('layout') });
   C('background', { label: 'Bac&kground...', icon: 'background', enabled: hasSlide, run: () => L.dlg.background() });
+  C('formatShapePane', { get label() { return L.shapeFormat?.title() || 'Format Shape...'; }, icon: 'formatPicture', enabled: () => !!L.shapeFormat?.supported(), run: () => L.shapeFormat.open() });
+  C('sizeAndPosition', { label: 'Size and Position...', icon: 'pageSetup', enabled: () => !!L.shapeFormat?.supported(), run: () => L.shapeFormat.size() });
   C('formatObject', { get label() { const s = E().selected()[0]; return s ? (s.type === 'image' ? 'P&icture...' : s.type === 'wordart' ? 'Letters&Art...' : s.ph ? 'Pla&ceholder...' : s.type === 'text' ? 'Text B&ox...' : s.type === 'table' ? 'Ta&ble...' : 'AutoSha&pe...') : 'AutoSha&pe...'; }, icon: 'formatPicture', enabled: hasSel, run: (arg) => L.dlg.formatShape(arg) });
   C('alignLeft', { label: 'Align &Left', icon: 'alignLeft', key: 'Ctrl+L', radio: true, enabled: textCtx, checked: () => { const s = fmtState(); return !!s && s.algn === 'l'; }, run: () => A().setAlign('l') });
   C('alignCenter', { label: '&Center', icon: 'alignCenter', key: 'Ctrl+E', radio: true, enabled: textCtx, checked: () => { const s = fmtState(); return !!s && s.algn === 'ctr'; }, run: () => A().setAlign('ctr') });

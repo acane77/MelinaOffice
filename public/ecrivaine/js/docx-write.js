@@ -598,7 +598,7 @@
     const blip = rid ? `<a:blip r:embed="${rid}"${eff ? `>${eff}</a:blip>` : '/>'}` : '<a:blip/>';
     const ln = it.border && it.border.val && it.border.val !== 'nil' ? `<a:ln w="${emu(it.border.sz || 0.75)}"><a:solidFill>${clr('#' + hex(it.border.color === 'auto' ? '000000' : it.border.color))}</a:solidFill></a:ln>` : '';
     const geom = it.geom && it.geom.geom ? geomXML(it.geom) : '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>';
-    return `<pic:pic xmlns:pic="${NS.pic}"><pic:nvPicPr><pic:cNvPr id="${id}" name="${X(it.name || 'Picture ' + id)}"${it.alt ? ` descr="${X(it.alt)}"` : ''}/><pic:cNvPicPr><a:picLocks noChangeAspect="1" noChangeArrowheads="1"/></pic:cNvPicPr></pic:nvPicPr><pic:blipFill>${blip}${src}<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr bwMode="auto">${xfrmXML(it, x, y)}${geom}${ln}</pic:spPr></pic:pic>`;
+    return `<pic:pic xmlns:pic="${NS.pic}"><pic:nvPicPr><pic:cNvPr id="${id}" name="${X(it.name || 'Picture ' + id)}"${it.alt ? ` descr="${X(it.alt)}"` : ''}/><pic:cNvPicPr><a:picLocks noChangeAspect="${it.lockAspect === false ? 0 : 1}" noChangeArrowheads="1"/></pic:cNvPicPr></pic:nvPicPr><pic:blipFill>${blip}${src}<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr bwMode="auto">${xfrmXML(it, x, y)}${geom}${ln}</pic:spPr></pic:pic>`;
   }
   function shapeXML(it, ctx, x, y, id) {
     const isLine = it.geom === 'line' || L.geom.isLine(it.geom);
@@ -695,7 +695,7 @@
     const e = it.eff || { l: 0, t: 0, r: 0, b: 0 };
     const ext = `<wp:extent cx="${Math.max(0, emu(it.w))}" cy="${Math.max(0, emu(it.h))}"/><wp:effectExtent l="${emu(e.l)}" t="${emu(e.t)}" r="${emu(e.r)}" b="${emu(e.b)}"/>`;
     const docPr = `<wp:docPr id="${id}" name="${X(it.name || (it.t === 'img' ? 'Picture ' : it.t === 'chart' ? 'Chart ' : 'Shape ') + id)}"${it.alt ? ` descr="${X(it.alt)}"` : ''}${it.title ? ` title="${X(it.title)}"` : ''}${it.hidden ? ' hidden="1"' : ''}>${it.link && it.link.url ? `<a:hlinkClick xmlns:a="${NS.a}" r:id="${ctx.rels.add(RT('hyperlink'), it.link.url, true)}"/>` : ''}</wp:docPr>`;
-    const lock = it.t === 'img' ? `<wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="${NS.a}" noChangeAspect="1"/></wp:cNvGraphicFramePr>` : '<wp:cNvGraphicFramePr/>';
+    const lock = it.t === 'img' || it.lockAspect ? `<wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="${NS.a}" noChangeAspect="${it.lockAspect === false ? 0 : 1}"/></wp:cNvGraphicFramePr>` : '<wp:cNvGraphicFramePr/>';
     const graphicEl = `<a:graphic xmlns:a="${NS.a}">${graphic}</a:graphic>`;
     if (!it.float) return `<w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">${ext}${docPr}${lock}${graphicEl}</wp:inline></w:drawing>`;
     const f = it.float;

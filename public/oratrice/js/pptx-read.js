@@ -913,6 +913,8 @@
       const nv = kids(el).find((c) => /^nv/.test(c.localName));
       const cNvPr = nv ? kid(nv, 'cNvPr') : null;
       const base = { id: L.uid('s'), name: at(cNvPr, 'name') || ln, numId: num(cNvPr, 'id', 0) };
+      const locks = kids(nv).flatMap(e => kids(e)).find(e => /Locks$/.test(e.localName));
+      if (at(locks, 'noChangeAspect') != null) base.lockAspect = bool(at(locks, 'noChangeAspect'));
       if (at(cNvPr, 'descr')) base.alt = at(cNvPr, 'descr');
       if (bool(at(cNvPr, 'hidden'))) base.hidden = true;
       const sl = cNvPr && kid(cNvPr, 'hlinkClick');
@@ -966,7 +968,7 @@
         const svgEl = blip && desc(blip, 'svgBlip');
         const svgId = svgEl ? ctx.media(rid(svgEl, 'embed')) : null;
         const mid = blip ? ctx.media(rid(blip, 'embed')) || svgId || ctx.media(rid(blip, 'link')) : null;
-        sh = Object.assign(base, { type: 'image', geom: 'rect', media: mid, crop: { l: 0, t: 0, r: 0, b: 0 }, lockAspect: true, img: {} });
+        sh = Object.assign(base, { type: 'image', geom: 'rect', media: mid, crop: { l: 0, t: 0, r: 0, b: 0 }, lockAspect: base.lockAspect ?? true, img: {} });
         if (svgId && svgId !== mid) sh.svgMedia = svgId;
         /* a picture linked to a file outside the presentation keeps its link */
         const lrel = blip && rid(blip, 'link') ? ctx.rels[rid(blip, 'link')] : null;
